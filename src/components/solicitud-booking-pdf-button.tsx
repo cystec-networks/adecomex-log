@@ -1,3 +1,4 @@
+import { DocumentoGeneradoVistaPrevia } from "@/components/documento-vista-previa";
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { FileText } from "lucide-react";
 import { toast } from "sonner";
@@ -47,15 +48,13 @@ export const SolicitudBookingPdfButton = forwardRef<SolicitudBookingPdfButtonHan
       <Dialog open={Boolean(previewUrl)} onOpenChange={(open) => { if (!open) cerrar(); }}>
         <DialogContent className="flex h-[90vh] w-[95vw] max-w-5xl flex-col gap-0 p-0">
           <DialogHeader className="border-b px-5 py-3">
-            <DialogTitle className="text-base">Vista previa — Solicitud de Booking</DialogTitle>
+            <DialogTitle className="text-base">Vista previa — Solicitud de Booking · {fileNameRef.current}</DialogTitle>
           </DialogHeader>
-          <div className="min-h-0 flex-1 bg-muted/30">
-            {previewUrl && <iframe src={previewUrl} title="Solicitud de Booking" className="h-full w-full border-0" />}
+          <div className="flex min-h-0 flex-1 flex-col bg-muted/30">
+            {previewUrl && <DocumentoGeneradoVistaPrevia url={previewUrl} nombre={fileNameRef.current} />}
           </div>
           <DialogFooter className="gap-2 border-t px-5 py-3 sm:justify-between">
-            <Button variant="outline" size="sm" onClick={() => docRef.current?.save(fileNameRef.current)}>
-              <FileText className="mr-1 h-4 w-4" /> Descargar
-            </Button>
+
             <Button size="sm" onClick={cerrar}>Cerrar</Button>
           </DialogFooter>
         </DialogContent>

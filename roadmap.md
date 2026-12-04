@@ -174,3 +174,5 @@
 
 - [x] Vinculación de Factura e-CF: sección en crear/editar, «Vincular» y filtro «Sin vincular» en la lista, reparto por renglón con montos exactos, Auditoría.
 - [x] Almacenamiento (18/11): paquetes regenerados sin copias (se borra el PDF anterior si nada lo usa, Auditoría) y pantalla «Archivos sin uso» con vista previa, Papelera de archivos 30 días, borrado definitivo solo Admin y Conservados (2 archivos de Francisco). Puntos 2 y 4 no aprobados.
+
+- [x] Vista previa: PDF.js principal para guardados, respaldo conservador a 10 s para generados, enlaces de una hora renovables, nombres y restricciones; 14 pruebas aprobadas, factura real 202611I403 (138 KB), paquete 202609I318 (11.6 MB/29 páginas/Range), factura generada E310000000460, imagen sintética, Office y portal restringido comprobados. Expiración 403 renovó con éxito; timeout sin círculo; cero escrituras. Sin adjuntos activos de correo para comprobar ese flujo real. No publicado.

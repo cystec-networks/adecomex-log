@@ -1,3 +1,4 @@
+import { DocumentoGeneradoVistaPrevia } from "@/components/documento-vista-previa";
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -433,15 +434,11 @@ function ReembolsosPage() {
       <Dialog open={vistaPreviaPdf !== null} onOpenChange={(open) => { if (!open) setVistaPreviaPdf(null); }}>
         <DialogContent className="max-w-4xl w-[95vw] h-[85vh] flex flex-col p-0 gap-0" aria-describedby={undefined}>
           <DialogHeader className="px-5 py-3 pr-10 border-b shrink-0">
-            <DialogTitle className="text-base">Estado de Cuenta de Reembolsos Pendientes</DialogTitle>
+            <DialogTitle className="text-base">Estado de Cuenta de Reembolsos Pendientes · {vistaPreviaPdf?.nombre}</DialogTitle>
           </DialogHeader>
-          <div className="flex-1 min-h-0 bg-muted/30 overflow-hidden">
+          <div className="flex min-h-0 flex-1 flex-col bg-muted/30 overflow-hidden">
             {vistaPreviaPdf && (
-              <iframe
-                src={vistaPreviaPdf.url}
-                title="Vista previa del estado de cuenta de reembolsos pendientes"
-                className="w-full h-full border-0"
-              />
+              <DocumentoGeneradoVistaPrevia url={vistaPreviaPdf.url} nombre={vistaPreviaPdf.nombre} />
             )}
           </div>
           <DialogFooter className="px-5 py-3 border-t gap-2 shrink-0 sm:justify-between">

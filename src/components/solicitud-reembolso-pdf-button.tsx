@@ -1,3 +1,4 @@
+import { DocumentoGeneradoVistaPrevia } from "@/components/documento-vista-previa";
 import { useRef, useState } from "react";
 import { conConsignatarioEfectivo } from "@/lib/consignatario-efectivo";
 import { useQuery } from "@tanstack/react-query";
@@ -137,17 +138,15 @@ export function SolicitudReembolsoPdfButton({ exp }: { exp: any }) {
       <Dialog open={!!previewUrl} onOpenChange={(o) => { if (!o) cerrar(); }}>
         <DialogContent className="max-w-5xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0">
           <DialogHeader className="px-5 py-3 border-b">
-            <DialogTitle className="text-base">Vista previa — Solicitud de Reembolso de Gastos</DialogTitle>
+            <DialogTitle className="text-base">Solicitud de Reembolso · {exp.numero} · {fileNameRef.current}</DialogTitle>
           </DialogHeader>
-          <div className="flex-1 min-h-0 bg-muted/30">
+          <div className="flex min-h-0 flex-1 flex-col bg-muted/30">
             {previewUrl && (
-              <iframe src={previewUrl} title="Solicitud de Reembolso" className="w-full h-full border-0" />
+              <DocumentoGeneradoVistaPrevia url={previewUrl} nombre={fileNameRef.current} />
             )}
           </div>
           <DialogFooter className="px-5 py-3 border-t gap-2 sm:justify-between">
-            <Button variant="outline" size="sm" onClick={() => docRef.current?.save(fileNameRef.current)}>
-              <FileText className="h-4 w-4 mr-1" /> Descargar
-            </Button>
+
             <Button size="sm" onClick={cerrar}>Cerrar</Button>
           </DialogFooter>
         </DialogContent>

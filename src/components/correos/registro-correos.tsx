@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Clock, Eye, FilePlus2, Info, ListChecks, Loader2, Paperclip, Replace, Trash2, X } from "lucide-react";
+import { Clock, FilePlus2, Info, ListChecks, Loader2, Paperclip, Replace, Trash2, X } from "lucide-react";
+import { DocumentoPreviewButton } from "@/components/documento-preview-dialog";
 import { avisoInformativoCorreo, motivoSinAvisoInformativo } from "@/lib/correo-cliente";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -122,11 +123,6 @@ export function RegistroCorreos({ filtroInicial, correoDestacado }: { filtroInic
     onSuccess: (r) => { toast.success(r.accion === "reemplazar" ? "Documento reemplazado en el Expediente." : "Archivo descartado; el Expediente no cambió."); refrescar(); },
     onError: (e: Error) => toast.error(e.message || "No se pudo aplicar la decisión"),
   });
-  const verPdf = async (ruta: string) => {
-    const { data: u, error } = await supabase.storage.from("documentos").createSignedUrl(ruta, 600);
-    if (error || !u?.signedUrl) { toast.error("No se pudo abrir el archivo"); return; }
-    window.open(u.signedUrl, "_blank", "noopener,noreferrer");
-  };
 
   const ids = useMemo(() => data.map((c) => c.id), [data]);
   const todos = ids.length > 0 && ids.every((i) => seleccion.has(i));
@@ -210,7 +206,7 @@ export function RegistroCorreos({ filtroInicial, correoDestacado }: { filtroInic
                           <div key={p.storage_path} className="rounded-md border border-warning/40 bg-warning/10 p-1.5 space-y-1">
                             <div className="text-[11px]">La casilla <b>{p.tipo}</b> ya tiene un archivo. Llegó <span className="break-all">{p.nombre}</span>:</div>
                             <div className="flex flex-wrap gap-1">
-                              <Button size="sm" variant="ghost" className="h-7 px-2 text-[12px]" onClick={() => verPdf(p.storage_path)}><Eye className="h-3.5 w-3.5" />Ver</Button>
+                              <DocumentoPreviewButton path={p.storage_path} nombreOriginal={p.nombre} tipoDocumento={p.tipo} expedienteNumero={c.expediente_numero} size="sm" variant="ghost" className="h-7 px-2 text-[12px]" />
                               <Button size="sm" variant="outline" className="h-7 px-2 text-[12px]" disabled={decidir.isPending} onClick={() => decidir.mutate({ registroId: c.id, ruta: p.storage_path, accion: "reemplazar" })}><Replace className="h-3.5 w-3.5" />Reemplazar</Button>
                               <Button size="sm" variant="ghost" className="h-7 px-2 text-[12px]" disabled={decidir.isPending} onClick={() => decidir.mutate({ registroId: c.id, ruta: p.storage_path, accion: "descartar" })}><X className="h-3.5 w-3.5" />Descartar</Button>
                             </div>

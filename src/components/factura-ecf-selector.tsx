@@ -507,7 +507,7 @@ export function FacturaEcfFormDialog({
             <div className="flex items-center gap-2">
               <Input type="file" accept="application/pdf" onChange={(e) => setPdfFile(e.target.files?.[0] ?? null)} />
               {(existingPdfUrl ?? preload?.pdf_url) && (
-                <DocumentoPreviewButton path={(existingPdfUrl ?? preload?.pdf_url) as string} label="Ver actual" />
+                <DocumentoPreviewButton path={(existingPdfUrl ?? preload?.pdf_url) as string} tipoDocumento="Factura e-CF" referencia={encf} label="Ver actual" />
               )}
 
             </div>

@@ -1,3 +1,4 @@
+import { DocumentoGeneradoVistaPrevia } from "@/components/documento-vista-previa";
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
 import { z } from "zod";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -451,6 +452,8 @@ function FacturacionPage() {
                         {f.pdf_url && (
                           <DocumentoPreviewButton
                             path={f.pdf_url as string}
+                            tipoDocumento="Factura e-CF"
+                            referencia={f.encf}
                             variant="ghost"
                             size="sm"
                             className="h-7"
@@ -484,15 +487,13 @@ function FacturacionPage() {
       <Dialog open={!!previewUrl} onOpenChange={(o) => { if (!o) cerrarPreview(); }}>
         <DialogContent className="max-w-5xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0">
           <DialogHeader className="px-5 py-3 border-b">
-            <DialogTitle className="text-base">Vista previa — Factura</DialogTitle>
+            <DialogTitle className="text-base">Factura e-CF · {fileNameRef.current.replace(/\.pdf$/i, "")} · {fileNameRef.current}</DialogTitle>
           </DialogHeader>
-          <div className="flex-1 min-h-0 bg-muted/30">
-            {previewUrl && <iframe src={previewUrl} title="Factura" className="w-full h-full border-0" />}
+          <div className="flex min-h-0 flex-1 flex-col bg-muted/30">
+            {previewUrl && <DocumentoGeneradoVistaPrevia url={previewUrl} nombre={fileNameRef.current} />}
           </div>
           <DialogFooter className="px-5 py-3 border-t gap-2 sm:justify-between">
-            <Button variant="outline" size="sm" onClick={() => docRef.current?.save(fileNameRef.current)}>
-              <FileText className="h-4 w-4 mr-1" /> Descargar
-            </Button>
+
             <Button size="sm" onClick={cerrarPreview}>Cerrar</Button>
           </DialogFooter>
         </DialogContent>

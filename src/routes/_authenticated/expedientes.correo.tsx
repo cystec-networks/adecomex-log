@@ -214,7 +214,7 @@ function BandejaCorreo() {
                             : <div key={a} className="mt-1 text-[11px] text-warning-foreground">⚠ {a}</div>)}
                           {(Array.isArray(s.adjuntos) ? s.adjuntos as { nombre: string; tipo: string; storage_path?: string; error?: string; procesando?: boolean }[] : []).map((d, i) => (
                             <div key={i} className="mt-1 text-[11px] text-muted-foreground">📎 {d.tipo === "Otro" ? "Otros documentos" : d.tipo}: {d.nombre}
-                              {d.storage_path && <DocumentoPreviewButton path={d.storage_path} label="Ver adjunto" className="ml-1 h-6" />}
+                              {d.storage_path && <DocumentoPreviewButton path={d.storage_path} nombreOriginal={d.nombre} tipoDocumento={d.tipo} label="Ver adjunto" className="ml-1 h-6" />}
                               {d.procesando && combinados.some((c) => c.solicitud_id === s.id && c.nombre === d.nombre && (c.estado === "pendiente" || c.estado === "procesando"))
                                 ? <div className="text-primary">⏳ Procesando documento combinado…</div>
                                 : d.error && <div className="text-warning-foreground">⚠ {d.error}</div>}

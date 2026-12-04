@@ -8,6 +8,7 @@ import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import "./pdf-visor.css";
 
 import { BYTES_INICIALES_PDF, TAMANO_PARTE_PDF, UMBRAL_CARGA_POR_PARTES } from "@/lib/normativa-visor";
+import { pedirArchivoVistaPrevia } from "@/lib/documento-vista-previa";
 
 type ViewerMod = typeof import("pdfjs-dist/legacy/web/pdf_viewer.mjs");
 let modViewer: Promise<ViewerMod> | null = null;
@@ -47,17 +48,11 @@ export type MotorPdfProps = {
 
 /** Pide al almacenamiento solo los bytes que pdf.js necesita (Range). */
 async function pedirRango(obtenerUrl: MotorPdfProps["obtenerUrl"], desde: number, hasta: number, signal: AbortSignal) {
-  for (const renovar of [false, true]) {
-    const url = await obtenerUrl(renovar);
-    const r = await fetch(url, { headers: { Range: `bytes=${desde}-${hasta - 1}` }, signal });
-    if (r.ok) return r;
-    if (r.status !== 400 && r.status !== 403) throw new Error(`HTTP ${r.status}`);
-  }
-  throw new Error("El enlace del documento caducó");
+  return pedirArchivoVistaPrevia(obtenerUrl, { headers: { Range: `bytes=${desde}-${hasta - 1}` }, signal });
 }
 
 async function tamanoArchivo(obtenerUrl: MotorPdfProps["obtenerUrl"]): Promise<number | null> {
-  const r = await fetch(await obtenerUrl(false), { method: "HEAD" });
+  const r = await pedirArchivoVistaPrevia(obtenerUrl, { method: "HEAD" });
   const n = Number(r.headers.get("content-length"));
   return r.ok && n > 0 ? n : null;
 }
@@ -140,6 +135,12 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
           viewer.currentScaleValue = "page-width";
           const p = cb.current.paginaInicial;
           if (p && p >= 1 && p <= viewer.pagesCount) viewer.currentPageNumber = p;
+        });
+        let primeraPaginaLista = false;
+        bus.on("pagerendered", (e: { error?: unknown }) => {
+          if (e.error) { cb.current.onError("No se pudo mostrar esta página del PDF."); return; }
+          if (primeraPaginaLista) return;
+          primeraPaginaLista = true;
           setCargando(false);
           cb.current.onListo();
         });
@@ -183,7 +184,10 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
           iccUrl: `${base}/iccs/`,
         };
         if (cb.current.sinRangos || !bytes || bytes <= UMBRAL_CARGA_POR_PARTES) {
-          tarea = pdfjs.getDocument({ ...comun, url: await obtener(false) });
+          const respuesta = await pedirArchivoVistaPrevia(obtener, { signal: abortar.signal });
+          const data = new Uint8Array(await respuesta.arrayBuffer());
+          if (cancelado) return;
+          tarea = pdfjs.getDocument({ ...comun, data });
         } else {
           const primera = await pedirRango(obtener, 0, Math.min(bytes, BYTES_INICIALES_PDF), abortar.signal);
           const datos = new Uint8Array(await primera.arrayBuffer());
@@ -195,9 +199,9 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
             class TransporteRangos extends pdfjs.PDFDataRangeTransport {
               requestDataRange(desde: number, hasta: number) {
                 pedirRango(obtener, desde, Math.min(hasta, total), abortar.signal)
-                  .then((r) => r.arrayBuffer())
-                  .then((b) => {
-                    if (!cancelado) this.onDataRange(desde, new Uint8Array(b));
+                  .then(async (r) => {
+                    const b = new Uint8Array(await r.arrayBuffer());
+                    if (!cancelado) this.onDataRange(desde, r.status === 200 ? b.slice(desde, Math.min(hasta, total)) : b);
                   })
                   .catch((e) => {
                     if (!cancelado && (e as Error).name !== "AbortError")

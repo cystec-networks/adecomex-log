@@ -31,6 +31,8 @@ export type VisorPdfProps = {
   extraPie?: ReactNode;
   onCerrar?: () => void;
   className?: string;
+  onError?: (mensaje: string) => void;
+  onListo?: () => void;
 };
 
 export function VisorPdf({
@@ -48,6 +50,8 @@ export function VisorPdf({
   extraPie,
   onCerrar,
   className,
+  onError,
+  onListo,
 }: VisorPdfProps) {
   const motor = useRef<MotorPdfApi>(null);
   const [total, setTotal] = useState<number | null>(paginasIniciales ?? null);
@@ -89,13 +93,13 @@ export function VisorPdf({
     <div className={cn("flex min-h-0 flex-col", className)}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-3 py-2">
         <form
-          className="flex min-w-0 flex-1 items-center gap-1"
+          className="flex min-w-0 basis-full items-center gap-1 lg:basis-auto lg:flex-1"
           onSubmit={(e) => {
             e.preventDefault();
             motor.current?.buscar(busqueda, { repetir: true });
           }}
         >
-          <div className="relative min-w-[10rem] flex-1">
+          <div className="relative min-w-0 flex-1">
             <Search className="absolute left-2 top-2 h-4 w-4 text-muted-foreground" />
             <Input
               value={busqueda}
@@ -153,7 +157,7 @@ export function VisorPdf({
           </Button>
           <span
             className={cn(
-              "min-w-[5.5rem] whitespace-nowrap text-[12px] text-muted-foreground",
+              "hidden min-w-[5.5rem] whitespace-nowrap text-[12px] text-muted-foreground sm:inline",
               resultado.estado === "sin-resultados" && "text-destructive",
             )}
             aria-live="polite"
@@ -162,7 +166,7 @@ export function VisorPdf({
           </span>
         </form>
 
-        <div className="flex items-center gap-1">
+        <div className="flex max-w-full flex-wrap items-center gap-1">
           <Button
             size="icon"
             variant="ghost"
@@ -241,7 +245,7 @@ export function VisorPdf({
             {error}
           </div>
         )}
-        {!cargando && !errorCarga && claveArchivo && (
+        {!cargando && !errorCarga && !error && claveArchivo && (
           <Suspense
             fallback={
               <div className="flex h-full items-center justify-center gap-2 text-[13px] text-muted-foreground">
@@ -259,8 +263,8 @@ export function VisorPdf({
               onPaginas={setTotal}
               onPagina={setActual}
               onBusqueda={(estado, a, t) => setResultado({ estado, actual: a, total: t })}
-              onError={setError}
-              onListo={() => setListo(true)}
+              onError={(mensaje) => { setError(mensaje); onError?.(mensaje); }}
+              onListo={() => { setListo(true); onListo?.(); }}
             />
           </Suspense>
         )}

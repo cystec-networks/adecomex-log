@@ -1,3 +1,4 @@
+import { DocumentoGeneradoVistaPrevia } from "@/components/documento-vista-previa";
 import { camposAplicadosParaFormulario, EVENTO_AUTOCOMPLETADO_APLICADO, type DetalleAutocompletadoAplicado } from "@/lib/autocompletar-operativo-formulario";
 import { fmtRD } from "@/lib/facturas-ecf";
 import { RequisitosCierrePanel } from "@/components/cierre-expediente";
@@ -379,7 +380,7 @@ function FilaDocumento({ label, obligatorio, doc, nombres = {}, onUpload, onMarc
             <PopoverContent className="w-96 max-w-[calc(100vw-2rem)]"><p className="text-xs font-semibold mb-2">Constancia oficial SIGA</p><p className="whitespace-pre-wrap break-words text-xs max-h-80 overflow-y-auto">{leerReferenciaCertificado(doc.observaciones)}</p></PopoverContent>
           </Popover>
         )}
-        {doc?.storage_path && <DocumentoPreviewButton path={doc.storage_path} variant="ghost" size="sm" label="Ver" />}
+        {doc?.storage_path && <DocumentoPreviewButton path={doc.storage_path} tipoDocumento={label} variant="ghost" size="sm" label="Ver" />}
         <Button variant="outline" size="sm" className="h-6 px-1.5 text-[11px]" onClick={onUpload}>
           <Upload className="h-3 w-3 mr-0.5" />{doc?.storage_path ? "Reemplazar" : "Subir"}
         </Button>
@@ -417,7 +418,7 @@ function FilaOtros({ archivos, nombres = {}, onAgregar, onEditar, onEstado, onEl
               <span className="truncate min-w-0">{o.storage_path ? nombreArchivo(o.storage_path) : "(sin archivo)"}</span>
               {o.storage_path && <DocumentoTamano path={o.storage_path} />}
             </div>
-            {o.storage_path && <DocumentoPreviewButton path={o.storage_path} variant="ghost" size="sm" label="Ver" />}
+            {o.storage_path && <DocumentoPreviewButton path={o.storage_path} tipoDocumento={o.tipo} variant="ghost" size="sm" label="Ver" />}
             <HistorialDocumentoButton doc={o} nombres={nombres} />
             <Select value={o.estado ?? "pendiente"} onValueChange={(v) => onEstado(o.id, v)}>
               <SelectTrigger className="w-[6.5rem] shrink-0 h-5 text-[10px] px-1.5"><SelectValue /></SelectTrigger>
@@ -1654,7 +1655,7 @@ function DetalleExpediente() {
           <HistorialProcesosSiga expedienteId={id} />
         </TabsContent>
 
-        
+
         <TabsContent value="liqfinal" forceMount={fichasVisitadas.includes("liqfinal") ? true : undefined} className="data-[state=inactive]:hidden"><LiquidacionFinalSection exp={expData} draft={liqDraft} setDraft={setLiqDraft} /></TabsContent>
         <TabsContent value="docs" forceMount={fichasVisitadas.includes("docs") ? true : undefined} className="data-[state=inactive]:hidden"><TabDocumentos expedienteId={id} /></TabsContent>
 
@@ -2208,7 +2209,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
     return {
       medio_transporte: uniq("medio_transporte", SUG_MEDIO),
       naviera: uniq("naviera", SUG_NAVIERA),
-      
+
       pais_origen: uniq("pais_origen", SUG_PAIS),
       factura_comercial: uniq("factura_comercial"),
       incoterm: uniq("incoterm", SUG_INCOTERM),
@@ -3430,7 +3431,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
               {...(isNuevo ? { localItems: productosNuevos, onLocalItemsChange: setProductosNuevos } : {})}
             />
           </div>
-          
+
           {(() => {
             const toN = (v: any) => (v === "" || v == null ? 0 : Number(v) || 0);
             const fob = isNuevo ? (productosNuevos.length ? sumFob : toN(form.total_fob)) : sumFob;
@@ -6878,19 +6879,13 @@ function PreLiquidacionPdfButton({ exp }: { exp: any }) {
       <Dialog open={!!previewUrl} onOpenChange={(o) => { if (!o) cerrarPreview(); }}>
         <DialogContent className="max-w-5xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0">
           <DialogHeader className="px-5 py-3 border-b">
-            <DialogTitle className="text-base">Vista previa — Pre-Liquidación</DialogTitle>
+            <DialogTitle className="text-base">Pre-Liquidación · {exp.numero} · {fileNameRef.current}</DialogTitle>
           </DialogHeader>
-          <div className="flex-1 min-h-0 bg-muted/30">
-            {previewUrl && <iframe src={previewUrl} title="Pre-Liquidación" className="w-full h-full border-0" />}
+          <div className="flex min-h-0 flex-1 flex-col bg-muted/30">
+            {previewUrl && <DocumentoGeneradoVistaPrevia url={previewUrl} nombre={fileNameRef.current} />}
           </div>
           <DialogFooter className="px-5 py-3 border-t gap-2 sm:justify-between">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => docRef.current?.save(fileNameRef.current)}
-            >
-              <FileText className="h-4 w-4 mr-1" /> Descargar
-            </Button>
+
             <Button size="sm" onClick={cerrarPreview}>Cerrar</Button>
           </DialogFooter>
         </DialogContent>
@@ -7203,15 +7198,13 @@ function LiquidacionFinalPdfButton({
       <Dialog open={!!previewUrl} onOpenChange={(o) => { if (!o) cerrarPreview(); }}>
         <DialogContent className="max-w-5xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0">
           <DialogHeader className="px-5 py-3 border-b">
-            <DialogTitle className="text-base">Vista previa — Liquidación Final</DialogTitle>
+            <DialogTitle className="text-base">Liquidación Final · {exp.numero} · {fileNameRef.current}</DialogTitle>
           </DialogHeader>
-          <div className="flex-1 min-h-0 bg-muted/30">
-            {previewUrl && <iframe src={previewUrl} title="Liquidación Final" className="w-full h-full border-0" />}
+          <div className="flex min-h-0 flex-1 flex-col bg-muted/30">
+            {previewUrl && <DocumentoGeneradoVistaPrevia url={previewUrl} nombre={fileNameRef.current} />}
           </div>
           <DialogFooter className="px-5 py-3 border-t gap-2 sm:justify-between">
-            <Button variant="outline" size="sm" onClick={() => docRef.current?.save(fileNameRef.current)}>
-              <Download className="h-4 w-4 mr-1" /> Descargar PDF
-            </Button>
+
             <Button size="sm" onClick={cerrarPreview}>Cerrar</Button>
           </DialogFooter>
         </DialogContent>

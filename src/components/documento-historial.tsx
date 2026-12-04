@@ -77,7 +77,7 @@ export function HistorialDocumentoButton({ doc, nombres }: { doc: DocVersionado;
                   <td className="pr-2 whitespace-nowrap">{fmtFechaHora(doc.actualizado_en)}</td>
                   <td className="pr-2">{quien(doc.actualizado_por)}{textoOrigen(doc.actualizado_origen) ? <span className="text-muted-foreground"> · {textoOrigen(doc.actualizado_origen)}</span> : null}</td>
                   <td className="pr-2 max-w-[14rem] truncate" title={nombreArchivo(doc.storage_path)}>{nombreArchivo(doc.storage_path)}</td>
-                  <td className="text-right">{doc.storage_path && <DocumentoPreviewButton path={doc.storage_path} variant="ghost" size="sm" label="Ver" />}</td>
+                  <td className="text-right">{doc.storage_path && <DocumentoPreviewButton path={doc.storage_path} tipoDocumento={doc.tipo} variant="ghost" size="sm" label="Ver" />}</td>
                 </tr>
                 {(versiones ?? []).map((v, i) => (
                   <tr key={v.id} className="border-b last:border-0">
@@ -85,7 +85,7 @@ export function HistorialDocumentoButton({ doc, nombres }: { doc: DocVersionado;
                     <td className="pr-2 whitespace-nowrap" title={`Reemplazada el ${fmtFechaHora(v.reemplazado_en)} por ${quien(v.reemplazado_por)}`}>{fmtFechaHora(v.subido_en)}</td>
                     <td className="pr-2">{quien(v.subido_por)}</td>
                     <td className="pr-2 max-w-[14rem] truncate" title={nombreArchivo(v.storage_path)}>{nombreArchivo(v.storage_path)}</td>
-                    <td className="text-right"><DocumentoPreviewButton path={v.storage_path} variant="ghost" size="sm" label="Ver" /></td>
+                    <td className="text-right"><DocumentoPreviewButton path={v.storage_path} tipoDocumento={doc.tipo} variant="ghost" size="sm" label="Ver" /></td>
                   </tr>
                 ))}
               </tbody>
