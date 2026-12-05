@@ -68,6 +68,7 @@ import { PaqueteRectificacionButton } from "@/components/paquete-rectificacion-b
 import { OficioRectificacionButton } from "@/components/oficio-rectificacion-button";
 import { CorreoDgaButton } from "@/components/correo-dga-button";
 import { PaqueteFacturaCliente } from "@/components/paquete-factura-cliente";
+import { EstadoEnvioPaquete, esTipoPaquete } from "@/components/estado-envio-paquete";
 import { EscanearPagoPuerto, type DocumentoPagoSubido } from "@/components/escanear-pago-puerto";
 import { esDocumentoResultadoDga, camposDesdeDocumentoDga, completarResultadoDga } from "@/lib/resultado-dga-documentos";
 import { TIPO_CARTA_RUTA, TIPO_SOLICITUD_DESPACHO, decidirDespachoCartaRuta, guardarReferenciaCartaRuta, leerReferenciaCartaRuta, guardarReferenciaSolicitudDespacho, leerReferenciaSolicitudDespacho, compararSolicitudDespacho, type CartaRuta } from "@/lib/carta-ruta";
@@ -4143,7 +4144,7 @@ function TabDocumentos({ expedienteId }: { expedienteId: string }) {
                     onEstado={(v) => cambiarEstado(d.id, v)}
                     onEliminar={() => eliminar(d)}
                     onCambiarTipo={() => setAMover(d)}
-                    extra={tipoOperativo(d.tipo) ? <LecturaOperativaDocumento doc={d} onRevisar={setRevisionOperativo} /> : undefined}
+                    extra={tipoOperativo(d.tipo) ? <LecturaOperativaDocumento doc={d} onRevisar={setRevisionOperativo} /> : esTipoPaquete(d.tipo) ? <EstadoEnvioPaquete doc={d} expedienteId={expedienteId} /> : undefined}
                   />
                 ))}
               </div>

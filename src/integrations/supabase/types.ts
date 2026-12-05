@@ -3317,6 +3317,8 @@ export type Database = {
           codigo_siga: string | null
           creado_por: string | null
           created_at: string
+          enviado_en: string | null
+          enviado_por: string | null
           estado: Database["public"]["Enums"]["doc_estado"]
           expediente_id: string
           fecha_recepcion: string | null
@@ -3342,6 +3344,8 @@ export type Database = {
           codigo_siga?: string | null
           creado_por?: string | null
           created_at?: string
+          enviado_en?: string | null
+          enviado_por?: string | null
           estado?: Database["public"]["Enums"]["doc_estado"]
           expediente_id: string
           fecha_recepcion?: string | null
@@ -3366,6 +3370,8 @@ export type Database = {
           codigo_siga?: string | null
           creado_por?: string | null
           created_at?: string
+          enviado_en?: string | null
+          enviado_por?: string | null
           estado?: Database["public"]["Enums"]["doc_estado"]
           expediente_id?: string
           fecha_recepcion?: string | null
@@ -10321,6 +10327,14 @@ export type Database = {
       paquete_archivo_retirable: {
         Args: { _expediente_id: string; _ruta: string }
         Returns: boolean
+      }
+      paquete_enviar_papelera: {
+        Args: { _expediente_id: string; _rutas: string[] }
+        Returns: number
+      }
+      paquete_marcar_enviado: {
+        Args: { _documento_id: string; _enviado: boolean }
+        Returns: undefined
       }
       pendientes_cierre_desde_hechos: {
         Args: { h: Json; p_omitir_checklist?: boolean }

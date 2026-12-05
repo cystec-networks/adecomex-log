@@ -1,15 +1,12 @@
-import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
-import { retirarArchivosPaqueteAnterior } from "@/lib/paquete-archivos.functions";
 import { unirPdfsRectificacion } from "@/lib/rectificacion-pdf";
 import { FileStack, Loader2 } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { OFICIO_RECTIFICACION } from "@/lib/oficios";
-import { generarPaqueteExclusivo, reemplazarPaquete, PAQUETE_TIPO_DOCUMENTO } from "@/lib/paquete-rectificacion";
-
+import { generarPaqueteExclusivo, PAQUETE_TIPO_DOCUMENTO } from "@/lib/paquete-rectificacion";
+import { describirPaqueteAnterior, guardarPaqueteRevisado } from "@/lib/paquete-guardado";
+import { PaqueteVistaPreviaDialog, usePaqueteVistaPrevia, type PaqueteArmado, type ProgresoPaquete } from "@/components/paquete-vista-previa";
 import { nombreArchivoStorage } from "@/lib/nombre-archivo-storage";
 export { PAQUETE_TIPO_DOCUMENTO } from "@/lib/paquete-rectificacion";
 
@@ -30,123 +27,85 @@ const esPdf = (p?: string | null) => !!p && p.toLowerCase().endsWith(".pdf");
 
 export function PaqueteRectificacionButton({ expedienteId }: { expedienteId: string }) {
   const qc = useQueryClient();
-  const [cargando, setCargando] = useState(false);
-  const retirar = useServerFn(retirarArchivosPaqueteAnterior);
-  // Solo se conserva el último paquete: el archivo anterior se borra (se puede regenerar con los documentos).
-  const retirarAnterior = async (rutas: string[]) => {
-    if (!rutas.length) return;
-    try { await retirar({ data: { expedienteId, tipo: PAQUETE_TIPO_DOCUMENTO, rutas } }); }
-    catch (e) { console.warn("No se pudo borrar el paquete anterior", e); }
-  };
+  const vista = usePaqueteVistaPrevia();
 
-  const generar = async () => {
-    setCargando(true);
-    try {
-      await generarPaqueteExclusivo(expedienteId, async () => {
-      const [docsRes, permRes, expRes] = await Promise.all([
-        supabase.from("documentos").select("tipo, storage_path, created_at").eq("expediente_id", expedienteId).order("created_at", { ascending: false }),
-        supabase.from("permisos").select("tipo, documento_url, created_at").eq("expediente_id", expedienteId).is("eliminado_en", null).order("created_at", { ascending: false }),
-        supabase.from("expedientes").select("numero").eq("id", expedienteId).maybeSingle(),
-      ]);
-      if (docsRes.error) throw docsRes.error;
-      const docs = docsRes.data ?? [];
-      const faltan: string[] = [];
-      const rutas: string[] = [];
-      const gruposFaltantes = new Map<string, string[]>();
-      const gruposPresentes = new Set<string>();
-      for (const item of ORDEN) {
-        const d = item.tipos.map((t) => docs.find((x) => x.tipo === t && esPdf(x.storage_path))).find(Boolean);
-        if (d?.storage_path) {
-          rutas.push(d.storage_path);
-          if (item.grupo) gruposPresentes.add(item.grupo);
-        } else if (item.grupo) gruposFaltantes.set(item.grupo, [...(gruposFaltantes.get(item.grupo) ?? []), item.etiqueta]);
-        else faltan.push(item.etiqueta);
-      }
-      for (const [grupo, etiquetas] of gruposFaltantes) {
-        if (!gruposPresentes.has(grupo)) faltan.push(etiquetas.join(" o "));
-      }
-      const permisos = (permRes.data ?? []).filter((p) => esPdf(p.documento_url));
-      const permiso =
-        permisos.find((p) => p.tipo === "agricola") ?? permisos.find((p) => p.tipo === "fitosanitario") ?? permisos[0];
-      if (permiso?.documento_url) rutas.push(permiso.documento_url);
-      else faltan.push("Permiso VUCE de Agricultura (módulo Permisos)");
-
-      if (faltan.length) {
-        toast.error(`Faltan documentos en PDF: ${faltan.join(", ")}.`, { duration: 10000 });
-        return;
-      }
-
-      const fuentes: { nombre: string; bytes: Uint8Array }[] = [];
-      for (const ruta of rutas) {
-        const { data, error } = await supabase.storage.from("documentos").download(ruta);
-        if (error || !data) throw new Error(`No se pudo descargar ${ruta.split("/").pop()}`);
-        fuentes.push({ nombre: ruta.split("/").pop() ?? ruta, bytes: new Uint8Array(await data.arrayBuffer()) });
-      }
-      const bytes = await unirPdfsRectificacion(fuentes);
-      const blob = new Blob([bytes as BlobPart], { type: "application/pdf" });
-      const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Santo_Domingo" });
-      const nombre = `Paquete Rectificacion Tecnica ${expRes.data?.numero ?? ""} ${hoy}`.replace(/\s+/g, " ").trim();
-      const path = `${expedienteId}/${Date.now()}_${nombreArchivoStorage(nombre).replace(/\s+/g, "_")}.pdf`;
-      const up = await supabase.storage.from("documentos").upload(path, blob, { contentType: "application/pdf" });
-      if (up.error) throw up.error;
-      const registro = {
-        expediente_id: expedienteId,
-        tipo: PAQUETE_TIPO_DOCUMENTO,
-        storage_path: path,
-        estado: "recibido" as const,
-        fecha_recepcion: hoy,
-        observaciones: `${PAQUETE_TIPO_DOCUMENTO} - ${hoy} (${rutas.length} documentos)`,
-      };
-      let rutasAnteriores: string[] = [];
-      try {
-        rutasAnteriores = await reemplazarPaquete({
-          listar: async () => {
-            const { data, error } = await supabase.from("documentos").select("id, storage_path")
-              .eq("expediente_id", expedienteId).eq("tipo", PAQUETE_TIPO_DOCUMENTO)
-              .order("created_at", { ascending: false }).order("id");
-            if (error) throw error;
-            return data ?? [];
-          },
-          actualizar: async (id) => {
-            const { error } = await supabase.from("documentos").update({ ...registro, file_hash: null, origen_cambio: "regenerado" })
-              .eq("id", id).eq("expediente_id", expedienteId).eq("tipo", PAQUETE_TIPO_DOCUMENTO);
-            if (error) throw error;
-          },
-          insertar: async () => {
-            const { error } = await supabase.from("documentos").insert(registro);
-            if (error) throw error;
-          },
-          eliminarDuplicados: async (ids) => {
-            const { error } = await supabase.from("documentos").delete().in("id", ids)
-              .eq("expediente_id", expedienteId).eq("tipo", PAQUETE_TIPO_DOCUMENTO);
-            if (error) throw error;
-          },
-        }, path);
-      } catch (error) {
-        // No retirar un archivo que ya pudiera haber quedado enlazado al actualizar.
-        qc.invalidateQueries({ queryKey: ["documentos", expedienteId] });
-        throw error;
-      }
-      qc.invalidateQueries({ queryKey: ["documentos", expedienteId] });
-      await retirarAnterior(rutasAnteriores);
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `${nombre}.pdf`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-      toast.success("Paquete generado y guardado en Documentos");
-      });
-    } catch (err: any) {
-      toast.error(err?.message ?? "No se pudo generar el paquete");
-    } finally {
-      setCargando(false);
+  /** Arma el paquete en memoria; solo `guardar` sube el archivo y reemplaza el anterior. */
+  const armar = async (progreso: ProgresoPaquete): Promise<PaqueteArmado> => {
+    const [docsRes, permRes, expRes] = await Promise.all([
+      supabase.from("documentos").select("tipo, storage_path, created_at").eq("expediente_id", expedienteId).order("created_at", { ascending: false }),
+      supabase.from("permisos").select("tipo, documento_url, created_at").eq("expediente_id", expedienteId).is("eliminado_en", null).order("created_at", { ascending: false }),
+      supabase.from("expedientes").select("numero").eq("id", expedienteId).maybeSingle(),
+    ]);
+    if (docsRes.error) throw docsRes.error;
+    const docs = docsRes.data ?? [];
+    const faltan: string[] = [];
+    const fuentesRuta: { etiqueta: string; ruta: string }[] = [];
+    const gruposFaltantes = new Map<string, string[]>();
+    const gruposPresentes = new Set<string>();
+    for (const item of ORDEN) {
+      const d = item.tipos.map((t) => docs.find((x) => x.tipo === t && esPdf(x.storage_path))).find(Boolean);
+      if (d?.storage_path) {
+        fuentesRuta.push({ etiqueta: item.etiqueta, ruta: d.storage_path });
+        if (item.grupo) gruposPresentes.add(item.grupo);
+      } else if (item.grupo) gruposFaltantes.set(item.grupo, [...(gruposFaltantes.get(item.grupo) ?? []), item.etiqueta]);
+      else faltan.push(item.etiqueta);
     }
+    for (const [grupo, etiquetas] of gruposFaltantes) {
+      if (!gruposPresentes.has(grupo)) faltan.push(etiquetas.join(" o "));
+    }
+    const permisos = (permRes.data ?? []).filter((p) => esPdf(p.documento_url));
+    const permiso =
+      permisos.find((p) => p.tipo === "agricola") ?? permisos.find((p) => p.tipo === "fitosanitario") ?? permisos[0];
+    if (permiso?.documento_url) fuentesRuta.push({ etiqueta: "Permiso VUCE de Agricultura", ruta: permiso.documento_url });
+    else faltan.push("Permiso VUCE de Agricultura (módulo Permisos)");
+
+    const numero = expRes.data?.numero ?? "";
+    const titulo = `${PAQUETE_TIPO_DOCUMENTO} · ${numero}`;
+    const incluidos = fuentesRuta.map((f) => f.etiqueta);
+    if (faltan.length) {
+      return { titulo, nombre: "", bytes: null, incluidos, faltantes: faltan, bloqueo: "No se puede generar el paquete: faltan documentos en PDF. Cárgalos y vuelve a generar." };
+    }
+
+    const fuentes: { nombre: string; bytes: Uint8Array }[] = [];
+    for (const [i, f] of fuentesRuta.entries()) {
+      progreso(i + 1, fuentesRuta.length + 1, f.etiqueta);
+      const { data, error } = await supabase.storage.from("documentos").download(f.ruta);
+      if (error || !data) throw new Error(`No se pudo descargar ${f.etiqueta} (${f.ruta.split("/").pop()}). Revisa la conexión y pulsa Reintentar.`);
+      fuentes.push({ nombre: f.etiqueta, bytes: new Uint8Array(await data.arrayBuffer()) });
+    }
+    progreso(fuentesRuta.length + 1, fuentesRuta.length + 1, "Uniendo páginas");
+    const bytes = await unirPdfsRectificacion(fuentes);
+    const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Santo_Domingo" });
+    const nombre = `Paquete Rectificacion Tecnica ${numero} ${hoy}`.replace(/\s+/g, " ").trim();
+    const avisos = await describirPaqueteAnterior(expedienteId, PAQUETE_TIPO_DOCUMENTO);
+    return {
+      titulo, nombre: `${nombre}.pdf`, bytes, incluidos, faltantes: [], avisos,
+      guardar: async () => {
+        let res: { avisoPapelera: string | null } = { avisoPapelera: null };
+        const ok = await generarPaqueteExclusivo(expedienteId, async () => {
+          try {
+            res = await guardarPaqueteRevisado({
+              expedienteId, tipo: PAQUETE_TIPO_DOCUMENTO, bytes,
+              path: `${expedienteId}/${Date.now()}_${nombreArchivoStorage(nombre).replace(/\s+/g, "_")}.pdf`,
+              registro: { estado: "recibido", fecha_recepcion: hoy, observaciones: `${PAQUETE_TIPO_DOCUMENTO} - ${hoy} (${fuentesRuta.length} documentos)` },
+            });
+          } finally {
+            qc.invalidateQueries({ queryKey: ["documentos", expedienteId] });
+          }
+        });
+        if (!ok) throw new Error("Ya se está guardando otro paquete de este Expediente; espera a que termine.");
+        return res;
+      },
+    };
   };
 
   return (
-    <Button type="button" variant="outline" size="sm" onClick={generar} disabled={cargando}>
-      {cargando ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <FileStack className="h-4 w-4 mr-1" />}
-      Generar Paquete Completo (PDF)
-    </Button>
+    <>
+      <Button type="button" variant="outline" size="sm" onClick={() => void vista.generar(armar)} disabled={vista.generando}>
+        {vista.generando ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <FileStack className="h-4 w-4 mr-1" />}
+        Generar Paquete Completo (PDF)
+      </Button>
+      <PaqueteVistaPreviaDialog estado={vista} titulo={PAQUETE_TIPO_DOCUMENTO} expedienteId={expedienteId} onReintentar={() => void vista.generar(armar)} />
+    </>
   );
 }

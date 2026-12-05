@@ -1100,6 +1100,13 @@
       "when": 1794972906318,
       "tag": "0156_archivos_sin_uso_papelera",
       "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1796492963546,
+      "tag": "0157_paquetes_enviado_papelera",
+      "breakpoints": true
     }
   ]
 }
