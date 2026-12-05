@@ -293,7 +293,7 @@ export function VisorPdf({
           <Suspense
             fallback={
               <div className="flex h-full items-center justify-center gap-2 text-[13px] text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" /> Preparando el visor…
+                <Loader2 className="h-4 w-4 animate-spin" /> Mostrando…
               </div>
             }
           >

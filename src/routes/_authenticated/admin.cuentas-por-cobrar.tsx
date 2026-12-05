@@ -1,6 +1,7 @@
-import { DocumentoGeneradoVistaPrevia } from "@/components/documento-vista-previa";
+import { PdfGeneradoPreviewButton } from "@/components/pdf-generado-preview-button";
+import { documentoPdfGenerado } from "@/lib/pdf-generado";
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
-import { Fragment, useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -627,9 +628,7 @@ function EstadoCuentaCard({ filas }: { filas: FilaCxC[] }) {
     return d.toISOString().slice(0, 10);
   });
   const [hasta, setHasta] = useState(() => new Date().toISOString().slice(0, 10));
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const docRef = useRef<any>(null);
-  const fileNameRef = useRef<string>("EstadoCuenta.pdf");
+
 
   const clientes = useMemo(() => {
     const s = new Set<string>();
@@ -637,19 +636,13 @@ function EstadoCuentaCard({ filas }: { filas: FilaCxC[] }) {
     return Array.from(s).sort((a, b) => a.localeCompare(b, "es"));
   }, [filas]);
 
-  const cerrarPreview = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setPreviewUrl(null);
-    docRef.current = null;
-  };
-
   const generar = async () => {
-    if (!cliente) { toast.error("Selecciona un cliente"); return; }
+    if (!cliente) throw new Error("Selecciona un cliente.");
     const sel = filas
       .filter((f) => (f.cliente_razon_social ?? "") === cliente)
       .filter((f) => f.fecha_emision >= desde && f.fecha_emision <= hasta)
       .sort((a, b) => a.fecha_emision.localeCompare(b.fecha_emision));
-    if (sel.length === 0) { toast.error("No hay facturas de ese cliente en el período"); return; }
+    if (sel.length === 0) throw new Error("No hay facturas de ese cliente en el período.");
 
     const { jsPDF } = await import("jspdf");
     const autoTable = (await import("jspdf-autotable")).default;
@@ -763,10 +756,8 @@ function EstadoCuentaCard({ filas }: { filas: FilaCxC[] }) {
       doc.text(`Página ${i} de ${pages}`, pageW - M, pageH - 20, { align: "right" });
     }
 
-    fileNameRef.current = `EstadoCuenta_${cliente.replace(/\s+/g, "")}_${desde}_${hasta}.pdf`;
-    docRef.current = doc;
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setPreviewUrl(doc.output("bloburl").toString());
+    const nombre = `EstadoCuenta_${cliente.replace(/\s+/g, "")}_${desde}_${hasta}.pdf`;
+    return documentoPdfGenerado(doc, nombre, `Estado de Cuenta · ${cliente} · ${nombre}`);
   };
 
   return (
@@ -792,25 +783,15 @@ function EstadoCuentaCard({ filas }: { filas: FilaCxC[] }) {
           <Label className="text-xs">Hasta</Label>
           <Input type="date" className="w-40" value={hasta} onChange={(e) => setHasta(e.target.value)} />
         </div>
-        <Button onClick={generar}>
-          <FileText className="h-4 w-4 mr-1" /> Generar PDF
-        </Button>
+        <PdfGeneradoPreviewButton
+          variant="default"
+          etiqueta="Generar PDF"
+          titulo="Estado de Cuenta"
+          icon={<FileText className="mr-1 h-4 w-4" />}
+          generar={generar}
+        />
       </CardContent>
 
-      <Dialog open={!!previewUrl} onOpenChange={(o) => { if (!o) cerrarPreview(); }}>
-        <DialogContent className="max-w-5xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0">
-          <DialogHeader className="px-5 py-3 border-b">
-            <DialogTitle className="text-base">Vista previa — Estado de Cuenta · {fileNameRef.current}</DialogTitle>
-          </DialogHeader>
-          <div className="flex min-h-0 flex-1 flex-col bg-muted/30">
-            {previewUrl && <DocumentoGeneradoVistaPrevia url={previewUrl} nombre={fileNameRef.current} />}
-          </div>
-          <DialogFooter className="px-5 py-3 border-t gap-2 sm:justify-between">
-
-            <Button size="sm" onClick={cerrarPreview}>Cerrar</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </Card>
   );
 }

@@ -1,4 +1,5 @@
-import { DocumentoGeneradoVistaPrevia } from "@/components/documento-vista-previa";
+import { PdfGeneradoPreviewButton } from "@/components/pdf-generado-preview-button";
+import { documentoPdfGenerado } from "@/lib/pdf-generado";
 import { camposAplicadosParaFormulario, EVENTO_AUTOCOMPLETADO_APLICADO, type DetalleAutocompletadoAplicado } from "@/lib/autocompletar-operativo-formulario";
 import { fmtRD } from "@/lib/facturas-ecf";
 import { RequisitosCierrePanel } from "@/components/cierre-expediente";
@@ -6787,17 +6788,10 @@ function CotizacionServiciosExpedienteButton({ exp }: { exp: any }) {
 
 function PreLiquidacionPdfButton({ exp }: { exp: any }) {
   const { user } = useCurrentUser();
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const docRef = useRef<any>(null);
-  const fileNameRef = useRef<string>("PreLiquidacion.pdf");
-
-  const cerrarPreview = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl.split("#")[0]);
-    setPreviewUrl(null);
-    docRef.current = null;
-  };
-
-  const generar = async () => {
+  return <PdfGeneradoPreviewButton
+    etiqueta="Pre-Liquidación (PDF)"
+    titulo={`Pre-Liquidación · ${exp.numero}`}
+    generar={async () => {
     // Siempre leer datos frescos de la base para que el PDF refleje los últimos cambios
     const [itemsRes, expRes, contRes] = await Promise.all([
       supabase
@@ -6818,10 +6812,7 @@ function PreLiquidacionPdfButton({ exp }: { exp: any }) {
       sello1: c.sello1,
       tipo: c.tipo_contenedor,
     }));
-    if (list.length === 0) {
-      toast.error("El expediente no tiene ítems de mercancía.");
-      return;
-    }
+    if (list.length === 0) throw new Error("El expediente no tiene ítems de mercancía.");
 
     const impuestosSuspendidos = (await esRegimenSuspensivo(expData.regimen_aduanero)) && !expData.impuestos_override_manual;
     const { doc } = await buildPreLiquidacionPdf({
@@ -6862,38 +6853,11 @@ function PreLiquidacionPdfButton({ exp }: { exp: any }) {
       servicioAduaneroUsd: await servicioAduaneroDeExpediente(expData),
     });
 
-    const fecha = new Date().toISOString().slice(0, 10);
-    fileNameRef.current = `PRE-LIQUIDACION DE EXP. ${expData.numero ?? "expediente"}_${fecha}.pdf`;
-    doc.setProperties({ title: fileNameRef.current.replace(/\.pdf$/, "") });
-    docRef.current = doc;
-    if (previewUrl) URL.revokeObjectURL(previewUrl.split("#")[0]);
-    setPreviewUrl(`${doc.output("bloburl").toString()}#toolbar=0`);
-  };
-
-
-  return (
-    <>
-      <Button variant="outline" size="sm" onClick={generar}>
-        <FileText className="h-4 w-4 mr-1" />
-        Descargar Pre-Liquidación (PDF)
-      </Button>
-
-      <Dialog open={!!previewUrl} onOpenChange={(o) => { if (!o) cerrarPreview(); }}>
-        <DialogContent className="max-w-5xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0">
-          <DialogHeader className="px-5 py-3 border-b">
-            <DialogTitle className="text-base">Pre-Liquidación · {exp.numero} · {fileNameRef.current}</DialogTitle>
-          </DialogHeader>
-          <div className="flex min-h-0 flex-1 flex-col bg-muted/30">
-            {previewUrl && <DocumentoGeneradoVistaPrevia url={previewUrl} nombre={fileNameRef.current} />}
-          </div>
-          <DialogFooter className="px-5 py-3 border-t gap-2 sm:justify-between">
-
-            <Button size="sm" onClick={cerrarPreview}>Cerrar</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
-  );
+    const nombre = `PRE-LIQUIDACION DE EXP. ${expData.numero ?? "expediente"}_${new Date().toISOString().slice(0, 10)}.pdf`;
+    doc.setProperties({ title: nombre.replace(/\.pdf$/, "") });
+    return documentoPdfGenerado(doc, nombre, `Pre-Liquidación · ${expData.numero ?? "Sin número"} · ${nombre}`, { expedienteId: exp.id });
+    }}
+  />;
 }
 
 function LiquidacionFinalPdfButton({
@@ -6917,28 +6881,18 @@ function LiquidacionFinalPdfButton({
 }) {
   const { user } = useCurrentUser();
   const qcLiq = useQueryClient();
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const docRef = useRef<any>(null);
-  const fileNameRef = useRef<string>("LiquidacionFinal.pdf");
-
-  const cerrarPreview = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl.split("#")[0]);
-    setPreviewUrl(null);
-    docRef.current = null;
-  };
-
-  const generar = async () => {
-    if (list.length === 0) {
-      toast.error("El expediente no tiene ítems de mercancía.");
-      return;
-    }
+  return <PdfGeneradoPreviewButton
+    etiqueta="Liquidación Final (PDF)"
+    titulo={`Liquidación Final · ${exp.numero}`}
+    generar={async () => {
+    if (list.length === 0) throw new Error("El expediente no tiene ítems de mercancía.");
     // Al generar la Liquidación Final se congela la tasa: un ajuste posterior del catálogo no debe mover el costo por unidad.
     if (!exp.tasa_cambio_congelada && tasaCambio > 0) {
       const { error: eTasa } = await supabase
         .from("expedientes")
         .update({ tasa_cambio_congelada: true, tasa_cambio_usada: tasaCambio })
         .eq("id", exp.id);
-      if (eTasa) { toast.error(`No se pudo congelar la tasa de cambio: ${eTasa.message}`); return; }
+      if (eTasa) throw new Error(`No se pudo congelar la tasa de cambio: ${eTasa.message}`);
       qcLiq.invalidateQueries({ queryKey: ["expediente", exp.id] });
     }
     const { jsPDF } = await import("jspdf");
@@ -7182,37 +7136,11 @@ function LiquidacionFinalPdfButton({
       doc.text(`Página ${i} de ${pages}`, pageW - M, pageH - 20, { align: "right" });
     }
 
-    const fecha = new Date().toISOString().slice(0, 10);
-    fileNameRef.current = `LIQUIDACION FINAL DE EXP. ${exp.numero ?? "expediente"}_${fecha}.pdf`;
-    doc.setProperties({ title: fileNameRef.current.replace(/\.pdf$/, "") });
-    docRef.current = doc;
-    if (previewUrl) URL.revokeObjectURL(previewUrl.split("#")[0]);
-    setPreviewUrl(`${doc.output("bloburl").toString()}#toolbar=0`);
-  };
-
-  return (
-    <>
-      <Button variant="outline" size="sm" onClick={generar}>
-        <FileText className="h-4 w-4 mr-1" />
-        Descargar Liquidación Final (PDF)
-      </Button>
-
-      <Dialog open={!!previewUrl} onOpenChange={(o) => { if (!o) cerrarPreview(); }}>
-        <DialogContent className="max-w-5xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0">
-          <DialogHeader className="px-5 py-3 border-b">
-            <DialogTitle className="text-base">Liquidación Final · {exp.numero} · {fileNameRef.current}</DialogTitle>
-          </DialogHeader>
-          <div className="flex min-h-0 flex-1 flex-col bg-muted/30">
-            {previewUrl && <DocumentoGeneradoVistaPrevia url={previewUrl} nombre={fileNameRef.current} />}
-          </div>
-          <DialogFooter className="px-5 py-3 border-t gap-2 sm:justify-between">
-
-            <Button size="sm" onClick={cerrarPreview}>Cerrar</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
-  );
+    const nombre = `LIQUIDACION FINAL DE EXP. ${exp.numero ?? "expediente"}_${new Date().toISOString().slice(0, 10)}.pdf`;
+    doc.setProperties({ title: nombre.replace(/\.pdf$/, "") });
+    return documentoPdfGenerado(doc, nombre, `Liquidación Final · ${exp.numero ?? "Sin número"} · ${nombre}`, { expedienteId: exp.id });
+    }}
+  />;
 }
 
 

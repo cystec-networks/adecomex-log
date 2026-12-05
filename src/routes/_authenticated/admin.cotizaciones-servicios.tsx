@@ -1,7 +1,8 @@
-import { DocumentoGeneradoVistaPrevia } from "@/components/documento-vista-previa";
+import { PdfGeneradoPreviewButton } from "@/components/pdf-generado-preview-button";
+import { documentoPdfGenerado } from "@/lib/pdf-generado";
 import { createFileRoute, redirect, useNavigate, Link } from "@tanstack/react-router";
 import { z } from "zod";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -325,11 +326,8 @@ function CotizacionesTab() {
   const canEdit = !!roles?.some((r) => r === "admin" || r === "finanzas");
   const [nueva, setNueva] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [borrarId, setBorrarId] = useState<string | null>(null);
   const navigate = useNavigate();
-  const docRef = useRef<any>(null);
-  const fileNameRef = useRef("Cotizacion.pdf");
 
   const { data: clientes } = useQuery({
     queryKey: ["clientes-lite-cotserv"],
@@ -450,12 +448,6 @@ function CotizacionesTab() {
     onError: (e: any) => toast.error(e.message ?? "No se pudo eliminar"),
   });
 
-  const cerrarPreview = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setPreviewUrl(null);
-    docRef.current = null;
-  };
-
   const generarPdf = async (c: any) => {
     const cliente = (clientes ?? []).find((x: any) => x.id === c.cliente_id);
     const lineas = [...(c.cotizaciones_servicios_lineas ?? [])].sort((a: any, b: any) => a.orden - b.orden);
@@ -486,10 +478,10 @@ function CotizacionesTab() {
       total: subtotal + impuesto,
     });
 
-    fileNameRef.current = `${c.numero}.pdf`;
-    docRef.current = doc;
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setPreviewUrl(doc.output("bloburl").toString());
+    const nombre = `${c.numero}.pdf`;
+    return documentoPdfGenerado(doc, nombre, `Cotización de Servicios · ${c.numero} · ${nombre}`, {
+      ...(c.expedientes?.id ? { expedienteId: c.expedientes.id } : {}),
+    });
   };
 
   const editando = (cotizaciones ?? []).find((c: any) => c.id === editId) ?? null;
@@ -556,9 +548,12 @@ function CotizacionesTab() {
                     <Button variant="ghost" size="sm" onClick={() => { setEditId(c.id); setNueva(true); }}>
                       <Pencil className="h-4 w-4 mr-1" /> Editar
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => generarPdf(c)}>
-                      <FileText className="h-4 w-4 mr-1" /> PDF
-                    </Button>
+                    <PdfGeneradoPreviewButton
+                      variant="ghost"
+                      etiqueta="PDF"
+                      titulo={`Cotización de Servicios · ${c.numero}`}
+                      generar={() => generarPdf(c)}
+                    />
                     {canEdit && (
                       c.factura_id && !c.facturas_ecf?.eliminado_en ? (
                         <Button
@@ -651,20 +646,6 @@ function CotizacionesTab() {
 
       )}
 
-      <Dialog open={!!previewUrl} onOpenChange={(o) => { if (!o) cerrarPreview(); }}>
-        <DialogContent className="max-w-5xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0">
-          <DialogHeader className="px-5 py-3 border-b">
-            <DialogTitle className="text-base">Vista previa — Cotización de Servicios · {fileNameRef.current}</DialogTitle>
-          </DialogHeader>
-          <div className="flex min-h-0 flex-1 flex-col bg-muted/30">
-            {previewUrl && <DocumentoGeneradoVistaPrevia url={previewUrl} nombre={fileNameRef.current} />}
-          </div>
-          <DialogFooter className="px-5 py-3 border-t gap-2 sm:justify-between">
-
-            <Button size="sm" onClick={cerrarPreview}>Cerrar</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </Card>
   );
 }

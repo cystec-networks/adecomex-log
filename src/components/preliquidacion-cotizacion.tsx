@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { DocumentoGeneradoVistaPrevia } from "@/components/documento-vista-previa";
+import { useEffect, useMemo, useState } from "react";
+import { PdfGeneradoPreviewButton } from "@/components/pdf-generado-preview-button";
+import { documentoPdfGenerado } from "@/lib/pdf-generado";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Calculator, FileText } from "lucide-react";
+import { Calculator } from "lucide-react";
 import { toast } from "sonner";
 import { calcImpuestosLinea } from "@/lib/impuestos";
 import { buildPreLiquidacionPdf } from "@/lib/pdf-preliquidacion";
@@ -245,70 +246,34 @@ export function CalcularEstimadoButton({ cotizacionId, readOnly }: { cotizacionI
 
 export function PreLiquidacionPdfButtonCotizacion({ cotizacionId }: { cotizacionId: string }) {
   const { user } = useCurrentUser();
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const docRef = useRef<any>(null);
-  const fileNameRef = useRef<string>("EstimadoImpuestos.pdf");
-
-  const cerrarPreview = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setPreviewUrl(null);
-    docRef.current = null;
-  };
-
-  const generar = async () => {
-    const [prodRes, cotRes] = await Promise.all([
-      supabase.from("cotizacion_productos").select("*").eq("cotizacion_id", cotizacionId).is("deleted_at", null).order("item_no"),
-      supabase.from("cotizaciones").select("*, clientes(nombre, rnc)").eq("id", cotizacionId).maybeSingle(),
-    ]);
-    const list = (prodRes.data ?? []) as any[];
-    const cot: any = cotRes.data;
-    if (list.length === 0) {
-      toast.error("La cotización no tiene productos.");
-      return;
-    }
-
-    const pesoTotal = list.reduce((s, p) => s + (Number(p.peso) || 0), 0);
-
-    const { doc } = await buildPreLiquidacionPdf({
-      infoCols: infoColsCotizacion(cot),
-      items: list.map((p) => ({ ...p, origen: p.pais_origen || cot?.origen || "—" })),
-      seguro: Number(cot?.seguro) || 0,
-      flete: Number(cot?.flete) || 0,
-      otros: Number(cot?.otros) || 0,
-      tasaCambio: Number(cot?.tasa_cambio_usada) || 0,
-      usuarioEmail: user?.email ?? null,
-      pesoBruto: pesoTotal > 0 ? pesoTotal : null,
-      pesoNeto: null,
-      avisoReferencial: AVISO_REFERENCIAL,
-    });
-
-    const fecha = new Date().toISOString().slice(0, 10);
-    fileNameRef.current = `Estimado_${cot?.numero ?? "cotizacion"}_${fecha}.pdf`;
-    docRef.current = doc;
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setPreviewUrl(doc.output("bloburl").toString());
-  };
-
-  return (
-    <>
-      <Button variant="outline" size="sm" onClick={generar}>
-        <FileText className="h-4 w-4 mr-1" />
-        Descargar Estimado (PDF)
-      </Button>
-
-      <Dialog open={!!previewUrl} onOpenChange={(o) => { if (!o) cerrarPreview(); }}>
-        <DialogContent className="max-w-5xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0">
-          <DialogHeader className="px-5 py-3 border-b">
-            <DialogTitle className="text-base">Estimado de Impuestos · {fileNameRef.current}</DialogTitle>
-          </DialogHeader>
-          <div className="flex min-h-0 flex-1 flex-col bg-muted/30">
-            {previewUrl && <DocumentoGeneradoVistaPrevia url={previewUrl} nombre={fileNameRef.current} />}
-          </div>
-          <DialogFooter className="px-5 py-3 border-t gap-2 sm:justify-between">
-            <Button size="sm" onClick={cerrarPreview}>Cerrar</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
-  );
+  return <PdfGeneradoPreviewButton
+    etiqueta="Estimado (PDF)"
+    titulo="Estimado de Impuestos"
+    generar={async () => {
+      const [prodRes, cotRes] = await Promise.all([
+        supabase.from("cotizacion_productos").select("*").eq("cotizacion_id", cotizacionId).is("deleted_at", null).order("item_no"),
+        supabase.from("cotizaciones").select("*, clientes(nombre, rnc)").eq("id", cotizacionId).maybeSingle(),
+      ]);
+      if (prodRes.error) throw prodRes.error;
+      if (cotRes.error) throw cotRes.error;
+      const list = (prodRes.data ?? []) as any[];
+      const cot: any = cotRes.data;
+      if (list.length === 0) throw new Error("La cotización no tiene productos.");
+      const pesoTotal = list.reduce((s, p) => s + (Number(p.peso) || 0), 0);
+      const { doc } = await buildPreLiquidacionPdf({
+        infoCols: infoColsCotizacion(cot),
+        items: list.map((p) => ({ ...p, origen: p.pais_origen || cot?.origen || "—" })),
+        seguro: Number(cot?.seguro) || 0,
+        flete: Number(cot?.flete) || 0,
+        otros: Number(cot?.otros) || 0,
+        tasaCambio: Number(cot?.tasa_cambio_usada) || 0,
+        usuarioEmail: user?.email ?? null,
+        pesoBruto: pesoTotal > 0 ? pesoTotal : null,
+        pesoNeto: null,
+        avisoReferencial: AVISO_REFERENCIAL,
+      });
+      const nombre = `Estimado_${cot?.numero ?? "cotizacion"}_${new Date().toISOString().slice(0, 10)}.pdf`;
+      return documentoPdfGenerado(doc, nombre, `Estimado de Impuestos · ${cot?.numero ?? "Sin número"} · ${nombre}`);
+    }}
+  />;
 }

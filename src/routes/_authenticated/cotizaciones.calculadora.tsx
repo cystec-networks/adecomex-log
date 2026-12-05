@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { PdfGeneradoPreviewButton } from "@/components/pdf-generado-preview-button";
+import { documentoPdfGenerado } from "@/lib/pdf-generado";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -707,7 +709,6 @@ function CalculadoraRapida() {
   const [escA, setEscA] = useState<Escenario>(VACIO);
   const [escB, setEscB] = useState<Escenario | null>(null);
   const [importador, setImportador] = useState("");
-  const [pdfLoading, setPdfLoading] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const qc = useQueryClient();
 
@@ -758,20 +759,6 @@ function CalculadoraRapida() {
       return data ?? [];
     },
   });
-
-  const descargarPdf = async () => {
-    setPdfLoading(true);
-    try {
-      const lista = escB ? [escA, escB] : [escA];
-      const doc = await generarPdf(lista, tarifas, importador);
-      doc.save(`Calculadora_Rapida_${new Date().toISOString().slice(0, 10)}.pdf`);
-      toast.success("PDF descargado");
-    } catch (e: any) {
-      toast.error(e.message ?? "No se pudo generar el PDF");
-    } finally {
-      setPdfLoading(false);
-    }
-  };
 
   const guardar = async () => {
     setGuardando(true);
@@ -835,9 +822,17 @@ function CalculadoraRapida() {
         <Button variant="outline" onClick={guardar} disabled={guardando}>
           <Save className="h-4 w-4 mr-1" />{guardando ? "Guardando…" : "Guardar cálculo"}
         </Button>
-        <Button onClick={descargarPdf} disabled={pdfLoading}>
-          <FileDown className="h-4 w-4 mr-1" />{pdfLoading ? "Generando…" : "Descargar PDF"}
-        </Button>
+        <PdfGeneradoPreviewButton
+          variant="default"
+          etiqueta="Pre-Liquidación (PDF)"
+          titulo="Calculadora Rápida — Pre-Liquidación estimada"
+          icon={<FileDown className="mr-1 h-4 w-4" />}
+          generar={async () => {
+            const doc = await generarPdf(escB ? [escA, escB] : [escA], tarifas, importador);
+            const nombre = `Calculadora_Rapida_${new Date().toISOString().slice(0, 10)}.pdf`;
+            return documentoPdfGenerado(doc, nombre, `Calculadora Rápida — Pre-Liquidación estimada · ${nombre}`);
+          }}
+        />
       </div>
 
       <div className="grid gap-1 max-w-md">

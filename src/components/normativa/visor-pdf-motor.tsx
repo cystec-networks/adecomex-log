@@ -273,7 +273,7 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
       </div>
       {cargando && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[13px] text-muted-foreground">
-          Abriendo documento…
+          Mostrando…
         </div>
       )}
     </div>

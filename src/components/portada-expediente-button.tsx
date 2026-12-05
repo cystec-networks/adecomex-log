@@ -1,10 +1,9 @@
-import { useState } from "react";
-import { FileBadge, Loader2 } from "lucide-react";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { FileBadge } from "lucide-react";
+import { PdfGeneradoPreviewButton } from "@/components/pdf-generado-preview-button";
 import { supabase } from "@/integrations/supabase/client";
 import { esc, htmlAPdf } from "@/lib/oficios";
 import { estadoLabel } from "@/lib/estados-expediente";
+import { documentoPdfGenerado, type DocumentoPdfGenerado } from "@/lib/pdf-generado";
 import membreteAsset from "@/assets/oficio-membrete.png.asset.json";
 
 const CHECKLIST = [
@@ -22,41 +21,43 @@ const fecha = (s?: string | null) => {
   return d ? `${d}/${m}/${y}` : s;
 };
 
-/** Genera y descarga la Portada del Expediente (PDF de una página carta, solo lectura). */
-export async function descargarPortadaExpediente(expedienteId: string): Promise<void> {
-    let host: HTMLDivElement | null = null;
-    try {
-      const { data: u } = await supabase.auth.getUser();
-      const [expRes, itemsRes, docsRes, contRes, profRes] = await Promise.all([
-        supabase.from("expedientes").select("*, clientes(nombre, rnc)").eq("id", expedienteId).maybeSingle(),
-        supabase.from("mercancia_items").select("valor_fob").eq("expediente_id", expedienteId).is("deleted_at", null),
-        supabase.from("documentos").select("tipo, estado, fecha_recepcion, created_at").eq("expediente_id", expedienteId),
-        supabase.from("expediente_contenedores").select("numero").eq("expediente_id", expedienteId).order("item_no"),
-        u.user ? supabase.from("profiles").select("nombre").eq("id", u.user.id).maybeSingle() : Promise.resolve({ data: null } as any),
-      ]);
-      if (expRes.error) throw expRes.error;
-      const e: any = expRes.data ?? {};
-      const items: any[] = itemsRes.data ?? [];
-      const fob = items.reduce((s, i) => s + (Number(i.valor_fob) || 0), 0);
-      const conts = (contRes.data ?? []).map((c: any) => c.numero).filter(Boolean).join(", ") || e.numeros_contenedores || "";
+async function prepararPortadaExpediente(expedienteId: string) {
+  let host: HTMLDivElement | null = null;
+  try {
+    const { data: u } = await supabase.auth.getUser();
+    const [expRes, itemsRes, docsRes, contRes, profRes] = await Promise.all([
+      supabase.from("expedientes").select("*, clientes(nombre, rnc)").eq("id", expedienteId).maybeSingle(),
+      supabase.from("mercancia_items").select("valor_fob").eq("expediente_id", expedienteId).is("deleted_at", null),
+      supabase.from("documentos").select("tipo, estado, fecha_recepcion, created_at").eq("expediente_id", expedienteId),
+      supabase.from("expediente_contenedores").select("numero").eq("expediente_id", expedienteId).order("item_no"),
+      u.user ? supabase.from("profiles").select("nombre").eq("id", u.user.id).maybeSingle() : Promise.resolve({ data: null } as any),
+    ]);
+    if (expRes.error) throw expRes.error;
+    if (itemsRes.error) throw itemsRes.error;
+    if (docsRes.error) throw docsRes.error;
+    if (!expRes.data) throw new Error("No se encontró el expediente o no tienes acceso a sus datos.");
+    const e: any = expRes.data;
+    const items: any[] = itemsRes.data ?? [];
+    const fob = items.reduce((s, i) => s + (Number(i.valor_fob) || 0), 0);
+    const conts = (contRes.data ?? []).map((c: any) => c.numero).filter(Boolean).join(", ") || e.numeros_contenedores || "";
 
-      const latest = new Map<string, any>();
-      for (const d of docsRes.data ?? []) {
-        const p = latest.get(d.tipo);
-        const t = (x: any) => new Date(x?.fecha_recepcion ?? x?.created_at ?? 0).getTime();
-        if (!p || t(d) >= t(p)) latest.set(d.tipo, d);
-      }
-      const ok = (t: string) => ["recibido", "aprobado", "observado"].includes(latest.get(t)?.estado);
-      const recibidos = CHECKLIST.filter(ok).length;
-      const usuario = profRes?.data?.nombre || u.user?.email || "—";
-      const ahora = new Date().toLocaleString("es-DO", { dateStyle: "short", timeStyle: "short" });
+    const latest = new Map<string, any>();
+    for (const d of docsRes.data ?? []) {
+      const p = latest.get(d.tipo);
+      const t = (x: any) => new Date(x?.fecha_recepcion ?? x?.created_at ?? 0).getTime();
+      if (!p || t(d) >= t(p)) latest.set(d.tipo, d);
+    }
+    const ok = (t: string) => ["recibido", "aprobado", "observado"].includes(latest.get(t)?.estado);
+    const recibidos = CHECKLIST.filter(ok).length;
+    const usuario = profRes?.data?.nombre || u.user?.email || "—";
+    const ahora = new Date().toLocaleString("es-DO", { dateStyle: "short", timeStyle: "short" });
 
-      const row = (l: string, val: string) =>
-        `<tr><td style="color:#555;padding:3px 8px 3px 0;white-space:nowrap;vertical-align:top;width:42%">${l}</td><td style="padding:3px 0;font-weight:600;word-break:break-word">${val}</td></tr>`;
-      const sec = (t: string, rows: string) =>
-        `<div style="border:1px solid #bbb;border-radius:4px;margin-bottom:12px"><div style="background:#1f3a5f;color:#fff;font-weight:700;font-size:10pt;padding:4px 8px;letter-spacing:.5px">${t}</div><table style="width:100%;border-collapse:collapse;font-size:9.5pt;margin:4px 8px;width:calc(100% - 16px)">${rows}</table></div>`;
+    const row = (l: string, val: string) =>
+      `<tr><td style="color:#555;padding:3px 8px 3px 0;white-space:nowrap;vertical-align:top;width:42%">${l}</td><td style="padding:3px 0;font-weight:600;word-break:break-word">${val}</td></tr>`;
+    const sec = (t: string, rows: string) =>
+      `<div style="border:1px solid #bbb;border-radius:4px;margin-bottom:12px"><div style="background:#1f3a5f;color:#fff;font-weight:700;font-size:10pt;padding:4px 8px;letter-spacing:.5px">${t}</div><table style="width:100%;border-collapse:collapse;font-size:9.5pt;margin:4px 8px;width:calc(100% - 16px)">${rows}</table></div>`;
 
-      const html = `<div style="font-family:Arial,Helvetica,sans-serif;color:#000;width:100%;height:9.6in;display:flex;flex-direction:column">
+    const html = `<div style="font-family:Arial,Helvetica,sans-serif;color:#000;width:100%;height:9.6in;display:flex;flex-direction:column">
 <div style="display:flex;align-items:flex-end;justify-content:space-between;border-bottom:2px solid #1f3a5f;padding-bottom:6px;margin-bottom:12px">
 <div><img src="${new URL(membreteAsset.url, window.location.origin).href}" crossorigin="anonymous" style="height:70px;display:block"><div style="font-size:9pt;margin-left:90px">RNC: 130-481301</div></div>
 <div style="text-align:right"><div style="font-size:16pt;font-weight:700;color:#1f3a5f">PORTADA DEL EXPEDIENTE</div><div style="font-size:20pt;font-weight:700;color:var(--brand-red)">${v(e.numero)}</div></div>
@@ -85,39 +86,36 @@ ${CHECKLIST.map((t) => `<div><span style="display:inline-block;width:16px;font-w
 <div style="border-top:1px solid #999;padding-top:4px;font-size:8.5pt;color:#444;display:flex;justify-content:space-between"><span>Generado: ${esc(ahora)}</span><span>Por: ${esc(usuario)}</span><span>ADECOMEX SRL</span></div>
 </div>`;
 
-      host = document.createElement("div");
-      host.style.cssText = "position:fixed;left:-10000px;top:0;width:8.5in;padding:0.1in;background:#fff";
-      host.innerHTML = html;
-      document.body.appendChild(host);
-      await Promise.all(Array.from(host.querySelectorAll("img")).map((img) =>
-        img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; })));
-      const pdf = await htmlAPdf(host);
-      pdf.save(`Portada Expediente ${e.numero ?? ""}.pdf`.trim());
-    } finally {
-      host?.remove();
-    }
+    host = document.createElement("div");
+    host.style.cssText = "position:fixed;left:-10000px;top:0;width:8.5in;padding:0.1in;background:#fff";
+    host.innerHTML = html;
+    document.body.appendChild(host);
+    await Promise.all(Array.from(host.querySelectorAll("img")).map((img) =>
+      img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; })));
+    const doc = await htmlAPdf(host);
+    const nombre = `Portada Expediente ${e.numero ?? ""}.pdf`.trim();
+    const avisos = [
+      !e.clientes?.nombre ? "Falta el consignatario" : null,
+      !e.bl_awb ? "Falta el BL / AWB" : null,
+      !e.descripcion_mercancia ? "Falta la descripción de la mercancía" : null,
+    ].filter((aviso): aviso is string => Boolean(aviso));
+    return { doc, e, nombre, avisos };
+  } finally {
+    host?.remove();
+  }
 }
 
-/** Portada del Expediente: PDF de una página carta, solo lectura. */
+export async function generarPortadaExpediente(expedienteId: string): Promise<DocumentoPdfGenerado> {
+  const { doc, e, nombre, avisos } = await prepararPortadaExpediente(expedienteId);
+  return documentoPdfGenerado(doc, nombre, `Portada del Expediente · ${e.numero ?? "Sin número"} · ${nombre}`, { avisos, expedienteId });
+}
+
+/** Portada del Expediente: generación y vista previa sin modificar datos. */
 export function PortadaExpedienteButton({ expedienteId }: { expedienteId: string }) {
-  const [cargando, setCargando] = useState(false);
-
-  const generar = async () => {
-    setCargando(true);
-    try {
-      await descargarPortadaExpediente(expedienteId);
-      toast.success("Portada descargada");
-    } catch (err: any) {
-      toast.error(err?.message ?? "No se pudo generar la portada");
-    } finally {
-      setCargando(false);
-    }
-  };
-
-  return (
-    <Button type="button" variant="outline" size="sm" onClick={generar} disabled={cargando}>
-      {cargando ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <FileBadge className="h-4 w-4 mr-1" />}
-      Descargar Portada (PDF)
-    </Button>
-  );
+  return <PdfGeneradoPreviewButton
+    generar={() => generarPortadaExpediente(expedienteId)}
+    etiqueta="Portada (PDF)"
+    titulo="Portada del Expediente"
+    icon={<FileBadge className="mr-1 h-4 w-4" />}
+  />;
 }

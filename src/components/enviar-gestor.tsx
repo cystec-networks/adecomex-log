@@ -9,7 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { fmtFechaHora } from "@/lib/documento-versiones";
-import { descargarPortadaExpediente } from "@/components/portada-expediente-button";
+import { generarPortadaExpediente } from "@/components/portada-expediente-button";
+import { PdfGeneradoPreviewButton } from "@/components/pdf-generado-preview-button";
 
 type Envio = { id: string; gestor_nombre: string; enviado_en: string; enviado_por: string | null; notas: string | null };
 
@@ -22,7 +23,6 @@ export function EnviarGestor({ expedienteId, fechaManual, yaAutomatico }: { expe
   const [abierto, setAbierto] = useState(false);
   const [gestorId, setGestorId] = useState("");
   const [notas, setNotas] = useState("");
-  const [portada, setPortada] = useState(false);
 
   const { data: gestores } = useQuery({
     queryKey: ["catalogo-gestores-activos"],
@@ -75,13 +75,6 @@ export function EnviarGestor({ expedienteId, fechaManual, yaAutomatico }: { expe
     onError: (e: any) => toast.error(e?.message ?? "No se pudo registrar el envío"),
   });
 
-  const bajarPortada = async () => {
-    setPortada(true);
-    try { await descargarPortadaExpediente(expedienteId); toast.success("Portada descargada"); }
-    catch (e: any) { toast.error(e?.message ?? "No se pudo generar la portada"); }
-    finally { setPortada(false); }
-  };
-
   const ultimo = envios?.[0];
 
   return (
@@ -89,9 +82,14 @@ export function EnviarGestor({ expedienteId, fechaManual, yaAutomatico }: { expe
       <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-[12px]" onClick={() => setAbierto(true)}>
         <Send className="mr-1 h-3.5 w-3.5" />Enviar al gestor
       </Button>
-      <button type="button" className="inline-flex items-center gap-1 text-primary hover:underline disabled:opacity-60" onClick={bajarPortada} disabled={portada}>
-        {portada ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileBadge className="h-3.5 w-3.5" />}Descargar Portada
-      </button>
+      <PdfGeneradoPreviewButton
+        generar={() => generarPortadaExpediente(expedienteId)}
+        etiqueta="Portada"
+        titulo="Portada del Expediente"
+        variant="ghost"
+        className="h-auto px-0 text-[12px] text-primary hover:bg-transparent hover:underline"
+        icon={<FileBadge className="mr-1 h-3.5 w-3.5" />}
+      />
       {ultimo && <span className="text-[11px] text-muted-foreground">Último envío: {ultimo.gestor_nombre} · {fmtFechaHora(ultimo.enviado_en)}</span>}
 
       <Dialog open={abierto} onOpenChange={setAbierto}>
