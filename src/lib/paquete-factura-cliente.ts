@@ -1,4 +1,5 @@
 import { PDFDocument } from "pdf-lib";
+import { esConceptoPagoPuerto } from "./pago-puerto";
 
 export const PAQUETE_FACTURA_CLIENTE = "Paquete de Envío Factura Cliente";
 export const CORREO_CONTABILIDAD = "contabilidad@adecomex.com";
@@ -15,11 +16,19 @@ export const ORDEN_FACTURA_CLIENTE = [
 ];
 
 /** Los documentos llegan ordenados del más reciente al más antiguo. */
-export function fuentesFacturaCliente(docs: { tipo: string; storage_path: string | null }[], pdfFactura?: string | null) {
+export function fuentesFacturaCliente(docs: { tipo: string; storage_path: string | null }[], pdfFactura?: string | null, aplica?: { contenedor: boolean; almacenaje: boolean }) {
   return ORDEN_FACTURA_CLIENTE.map((item, i) => ({
     etiqueta: item.etiqueta,
     ruta: i === 0 ? pdfFactura || null : docs.find((d) => item.tipos.includes(d.tipo) && d.storage_path?.toLowerCase().endsWith(".pdf"))?.storage_path ?? null,
+    noAplica: aplica ? (i === 4 && !aplica.contenedor) || (i === 5 && !aplica.almacenaje) : false,
   }));
+}
+
+export function serviciosFacturaCliente(conceptos: { concepto: string }[], exp: { pin_contenedor?: string | null; pin_contenedor_monto?: number | null; pin_almacenaje?: string | null; pin_almacenaje_monto?: number | null }) {
+  return {
+    contenedor: !!exp.pin_contenedor || (exp.pin_contenedor_monto ?? 0) > 0 || conceptos.some((g) => esConceptoPagoPuerto(g.concepto, "contenedor")),
+    almacenaje: !!exp.pin_almacenaje || (exp.pin_almacenaje_monto ?? 0) > 0 || conceptos.some((g) => esConceptoPagoPuerto(g.concepto, "almacenaje")),
+  };
 }
 
 /** Exige la factura; omite los demás faltantes conservando el orden. */
@@ -35,16 +44,17 @@ export async function combinarFacturaCliente(
   const faltantes: string[] = [];
   const incluidos: string[] = [];
   for (const fuente of fuentes) {
-    if (!fuente.ruta) { faltantes.push(fuente.etiqueta); continue; }
+    if (!fuente.ruta) { if (!fuente.noAplica) faltantes.push(fuente.etiqueta); continue; }
     try {
       const original = await PDFDocument.load(await descargar(fuente.ruta), { ignoreEncryption: true });
       if (!original.getPageCount()) throw new Error("PDF sin páginas");
       const pages = await pdf.copyPages(original, original.getPageIndices());
       pages.forEach((page) => pdf.addPage(page));
       incluidos.push(fuente.etiqueta);
-    } catch {
-      if (fuente === factura) throw new Error("No se puede generar el paquete: el PDF de la Factura de Gestión Aduanal no está disponible o es inválido. Revisa el archivo adjunto en Finanzas.");
-      faltantes.push(`${fuente.etiqueta} (archivo no disponible o PDF inválido)`);
+    } catch (error) {
+      const causa = error instanceof Error ? error.message : "archivo no disponible o PDF inválido";
+      if (fuente === factura) throw new Error(`El PDF de la Factura de Gestión Aduanal no está disponible o es inválido. ${causa}`);
+      faltantes.push(`${fuente.etiqueta} (${causa})`);
     }
   }
   return { bytes: incluidos.length ? await pdf.save() : null, faltantes, incluidos };

@@ -6,6 +6,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { DocumentoGeneradoVistaPrevia } from "@/components/documento-vista-previa";
 import { copiarBytesPdf, mensajeErrorGeneracion } from "@/lib/pdf-generado";
 import { programarPrecargaVisorPdf } from "@/components/normativa/visor-pdf";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 export type ProgresoPaquete = (actual: number, total: number, nombre: string) => void;
 
@@ -16,13 +18,21 @@ export type PaqueteArmado = {
   bytes: Uint8Array | null;
   incluidos: string[];
   faltantes: string[];
+  noAplica?: string[];
   /** Motivo por el que no se puede guardar (faltantes obligatorios). */
   bloqueo?: string;
   avisos?: string[];
   guardar?: () => Promise<{ avisoPapelera: string | null }>;
 };
 
-export function usePaqueteVistaPrevia() {
+export function usePaqueteVistaPrevia(expedienteId: string) {
+  const qc = useQueryClient();
+  const opcionesNumero = { queryKey: ["paquete-numero", expedienteId], queryFn: async () => {
+    const { data, error } = await supabase.from("expedientes").select("numero").eq("id", expedienteId).single();
+    if (error) throw new Error("No se pudo consultar el número del Expediente. Revisa la conexión.");
+    return data.numero;
+  } };
+  const { data: numero } = useQuery(opcionesNumero);
   useEffect(() => { programarPrecargaVisorPdf(); }, []);
   const [abierto, setAbierto] = useState(false);
   const [generando, setGenerando] = useState(false);
@@ -41,6 +51,8 @@ export function usePaqueteVistaPrevia() {
   const secuencia = useRef(0);
 
   const generar = useCallback(async (fn: (progreso: ProgresoPaquete) => Promise<PaqueteArmado>) => {
+    try { await qc.ensureQueryData(opcionesNumero); }
+    catch (e) { toast.error(mensajeErrorGeneracion(e)); return; }
     const actual = ++secuencia.current;
     setAbierto(true); setGenerando(true); setPaquete(null); setError(null); setProgreso(null);
     const inicio = performance.now();
@@ -54,7 +66,7 @@ export function usePaqueteVistaPrevia() {
     } finally {
       if (actual === secuencia.current) setGenerando(false);
     }
-  }, []);
+  }, [qc, expedienteId]);
 
   const cerrar = useCallback(() => {
     secuencia.current += 1;
@@ -62,7 +74,7 @@ export function usePaqueteVistaPrevia() {
   }, []);
 
   const leerBytes = useCallback(() => bytesRef.current, []);
-  return { abierto, generando, progreso, paquete: paqueteVisible, leerBytes, error, generar, cerrar };
+  return { abierto, generando, progreso, paquete: paqueteVisible, leerBytes, error, generar, cerrar, numero };
 }
 
 function descargarBytes(bytes: Uint8Array, nombre: string) {
@@ -71,15 +83,28 @@ function descargarBytes(bytes: Uint8Array, nombre: string) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-export function PaqueteVistaPreviaDialog({ estado, titulo, expedienteId, onReintentar, onGuardado }: {
+export function PaqueteVistaPreviaDialog({ estado, titulo, expedienteId, onReintentar, onGuardado, accionesFaltantes }: {
   estado: ReturnType<typeof usePaqueteVistaPrevia>;
   titulo: string;
   expedienteId: string;
   onReintentar: () => void;
   onGuardado?: () => void;
+  accionesFaltantes?: (nombre: string) => React.ReactNode;
 }) {
   const { abierto, generando, progreso, paquete, error, cerrar, leerBytes } = estado;
   const [guardando, setGuardando] = useState(false);
+  const [cargandoFaltante, setCargandoFaltante] = useState(false);
+  useEffect(() => {
+    const abrirCarga = (event: Event) => {
+      if ((event as CustomEvent<{ expedienteId: string }>).detail?.expedienteId === expedienteId) setCargandoFaltante(true);
+    };
+    const cerrarCarga = (event: Event) => {
+      if ((event as CustomEvent<{ expedienteId: string }>).detail?.expedienteId === expedienteId) setCargandoFaltante(false);
+    };
+    window.addEventListener("paquete-cargar-documento", abrirCarga);
+    window.addEventListener("paquete-carga-cerrada", cerrarCarga);
+    return () => { window.removeEventListener("paquete-cargar-documento", abrirCarga); window.removeEventListener("paquete-carga-cerrada", cerrarCarga); };
+  }, [expedienteId]);
 
   const guardar = async () => {
     const bytes = leerBytes();
@@ -98,10 +123,10 @@ export function PaqueteVistaPreviaDialog({ estado, titulo, expedienteId, onReint
   };
 
   return (
-    <Dialog open={abierto} onOpenChange={(o) => { if (!o && !guardando) cerrar(); }}>
-      <DialogContent className="flex h-[92vh] w-[95vw] max-w-5xl flex-col gap-0 p-0" aria-describedby={undefined}>
+    <Dialog open={abierto} modal={!cargandoFaltante} onOpenChange={(o) => { if (!o && !guardando && !cargandoFaltante) cerrar(); }}>
+      <DialogContent className={cargandoFaltante ? "hidden" : "flex h-[92vh] w-[95vw] max-w-5xl flex-col gap-0 p-0"} onInteractOutside={(e) => { if (cargandoFaltante) e.preventDefault(); }} aria-describedby={undefined}>
         <DialogHeader className="shrink-0 border-b px-5 py-3 pr-10">
-          <DialogTitle className="break-words text-[14px]">{paquete?.titulo ?? titulo}</DialogTitle>
+          <DialogTitle className="break-words text-[14px]">{paquete?.titulo ?? `${titulo} · ${estado.numero}`}</DialogTitle>
         </DialogHeader>
         {paquete && (
           <div className="max-h-[30vh] shrink-0 overflow-y-auto border-b bg-muted/40 px-5 py-2.5 text-[12px]" role="status">
@@ -114,10 +139,11 @@ export function PaqueteVistaPreviaDialog({ estado, titulo, expedienteId, onReint
               <div className="min-w-0">
                 <p className="font-medium">Faltan ({paquete.faltantes.length})</p>
                 {paquete.faltantes.length
-                  ? <ul className="space-y-0.5">{paquete.faltantes.map((d) => <li key={d} className="flex items-start gap-1"><XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" /><span className="min-w-0 break-words">{d}</span></li>)}</ul>
+                  ? <ul className="space-y-0.5">{paquete.faltantes.map((d) => <li key={d} className="flex flex-wrap items-start gap-1"><XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" /><span className="min-w-0 break-words">{d}</span>{accionesFaltantes?.(d)}</li>)}</ul>
                   : <p className="text-muted-foreground">Ninguno</p>}
               </div>
             </div>
+            {!!paquete.noAplica?.length && <p className="mt-1 text-muted-foreground">No aplica: {paquete.noAplica.join(" · ")}</p>}
             {paquete.avisos?.map((a) => <p key={a} className="mt-1.5 flex items-start gap-1.5 text-muted-foreground"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{a}</p>)}
           </div>
         )}
@@ -155,6 +181,7 @@ export function PaqueteVistaPreviaDialog({ estado, titulo, expedienteId, onReint
         </div>
         <DialogFooter className="shrink-0 gap-2 border-t px-5 py-2">
           <Button size="sm" variant="outline" onClick={cerrar} disabled={guardando}>Descartar</Button>
+          {!generando && !!paquete?.faltantes.length && <Button size="sm" variant="outline" onClick={onReintentar}>Revisar documentos de nuevo</Button>}
           <Button size="sm" onClick={guardar} disabled={guardando || generando || !paquete?.tieneBytes || !paquete.guardar || !!paquete.bloqueo}>
             {guardando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Save className="mr-1 h-4 w-4" />}Guardar y descargar
           </Button>

@@ -13,6 +13,9 @@ import { PaqueteVistaPreviaDialog, usePaqueteVistaPrevia, type PaqueteArmado, ty
 import { PAQUETE_FACTURA_CLIENTE, CORREO_CONTABILIDAD, FACTURA_PDF_OBLIGATORIA, fuentesFacturaCliente, combinarFacturaCliente, correoFacturaCliente } from "@/lib/paquete-factura-cliente";
 
 import { nombreArchivoStorage } from "@/lib/nombre-archivo-storage";
+import { serviciosFacturaCliente } from "@/lib/paquete-factura-cliente";
+import { descargarFuentePaquete } from "@/lib/paquete-descarga-storage";
+import { mapearDescargasLimitadas } from "@/lib/paquete-descarga";
 async function facturaVinculada(expedienteId: string, facturaEcfId: string | null) {
   let fid = facturaEcfId;
   if (!fid) {
@@ -28,33 +31,47 @@ async function facturaVinculada(expedienteId: string, facturaEcfId: string | nul
 
 export function PaqueteFacturaCliente({ expedienteId, menu = false }: { expedienteId: string; menu?: boolean }) {
   const qc = useQueryClient();
-  const vista = usePaqueteVistaPrevia();
+  const vista = usePaqueteVistaPrevia(expedienteId);
   const cargando = vista.generando;
   const [correoCargando, setCorreoCargando] = useState(false);
   const [avisoCorreo, setAvisoCorreo] = useState(false);
 
   /** Arma el paquete en memoria; solo `guardar` sube el archivo y reemplaza el anterior. */
   const armar = async (progreso: ProgresoPaquete): Promise<PaqueteArmado> => {
-    const [expRes, docsRes] = await Promise.all([
-      supabase.from("expedientes").select("numero, factura_ecf_id").eq("id", expedienteId).single(),
+    const [expRes, docsRes, costosRes, gastosRes] = await Promise.all([
+      supabase.from("expedientes").select("numero, factura_ecf_id, pin_contenedor, pin_contenedor_monto, pin_almacenaje, pin_almacenaje_monto").eq("id", expedienteId).single(),
       supabase.from("documentos").select("tipo, storage_path").eq("expediente_id", expedienteId).order("created_at", { ascending: false }),
+      supabase.from("costos_producto").select("concepto").eq("expediente_id", expedienteId),
+      supabase.from("gastos").select("concepto").eq("expediente_id", expedienteId).is("deleted_at", null),
     ]);
     if (expRes.error) throw expRes.error;
     if (docsRes.error) throw docsRes.error;
+    if (costosRes.error) throw costosRes.error;
+    if (gastosRes.error) throw gastosRes.error;
     const titulo = `${PAQUETE_FACTURA_CLIENTE} · ${expRes.data.numero}`;
     const factura = await facturaVinculada(expedienteId, expRes.data.factura_ecf_id);
-    const fuentes = fuentesFacturaCliente(docsRes.data ?? [], factura?.pdf_url?.trim() || null);
+    const aplica = serviciosFacturaCliente([...(costosRes.data ?? []), ...(gastosRes.data ?? [])], expRes.data);
+    const fuentes = fuentesFacturaCliente(docsRes.data ?? [], factura?.pdf_url?.trim() || null, aplica);
+    const noAplica = fuentes.filter((f) => !f.ruta && f.noAplica).map((f) => f.etiqueta);
     if (!factura?.pdf_url?.trim()) {
-      return { titulo, nombre: "", bytes: null, incluidos: fuentes.filter((f) => f.ruta).map((f) => f.etiqueta), faltantes: fuentes.filter((f) => !f.ruta).map((f) => f.etiqueta), bloqueo: FACTURA_PDF_OBLIGATORIA };
+      return { titulo, nombre: "", bytes: null, incluidos: fuentes.filter((f) => f.ruta).map((f) => f.etiqueta), faltantes: fuentes.filter((f) => !f.ruta && !f.noAplica).map((f) => f.etiqueta), noAplica, bloqueo: FACTURA_PDF_OBLIGATORIA };
     }
     const conRuta = fuentes.filter((f) => f.ruta);
     let n = 0;
-    const combinado = await combinarFacturaCliente(fuentes, async (ruta) => {
-      progreso(++n, conRuta.length, conRuta.find((f) => f.ruta === ruta)?.etiqueta ?? "Documento");
-      const { data, error } = await supabase.storage.from("documentos").download(ruta);
-      if (error || !data) throw error ?? new Error("Archivo no disponible");
-      return data.arrayBuffer();
+    const descargas = await mapearDescargasLimitadas(conRuta, async (f) => {
+      progreso(n + 1, conRuta.length, f.etiqueta);
+      try {
+        const bytes = await descargarFuentePaquete(f.etiqueta, f.ruta ?? "");
+        return { ruta: f.ruta, bytes, error: null };
+      } catch (error) { return { ruta: f.ruta, bytes: null, error }; }
+      finally { progreso(++n, conRuta.length, f.etiqueta); }
     });
+    const combinado = await combinarFacturaCliente(fuentes, async (ruta) => {
+      const d = descargas.find((f) => f.ruta === ruta);
+      if (!d?.bytes) throw d?.error ?? new Error("Archivo no disponible");
+      return d.bytes.buffer as ArrayBuffer;
+    });
+    const avisosDescargas = descargas.filter((d) => d.error).map((d) => d.error instanceof Error ? d.error.message : "No se pudo descargar un documento");
     if (!combinado.bytes) {
       return { titulo, nombre: "", bytes: null, incluidos: [], faltantes: combinado.faltantes, bloqueo: "No hay documentos disponibles: carga al menos un PDF para generar el paquete." };
     }
@@ -62,7 +79,7 @@ export function PaqueteFacturaCliente({ expedienteId, menu = false }: { expedien
     const nombre = `Paquete_Envio_Factura_Cliente_${expRes.data.numero}.pdf`;
     const avisos = await describirPaqueteAnterior(expedienteId, PAQUETE_FACTURA_CLIENTE);
     return {
-      titulo, nombre, bytes, incluidos: combinado.incluidos.map(String), faltantes: combinado.faltantes, avisos,
+      titulo, nombre, bytes, incluidos: combinado.incluidos.map(String), faltantes: combinado.faltantes, noAplica, avisos: [...avisos, ...avisosDescargas],
       guardar: async () => {
         let res: { avisoPapelera: string | null } = { avisoPapelera: null };
         const ok = await generarPaqueteExclusivo(`factura-cliente:${expedienteId}`, async () => {

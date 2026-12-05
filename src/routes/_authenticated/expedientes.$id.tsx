@@ -671,6 +671,17 @@ function DetalleExpediente() {
   const [tabActiva, setTabActiva] = useState("info");
   const [fichasVisitadas, setFichasVisitadas] = useState<string[]>(["info"]);
   const activarFicha = (value: string) => { setTabActiva(value); setFichasVisitadas((prev) => prev.includes(value) ? prev : [...prev, value]); };
+  const [cargaDesdePaquete, setCargaDesdePaquete] = useState<{ tipo: string; seq: number } | null>(null);
+  useEffect(() => {
+    const recibir = (event: Event) => {
+      const detail = (event as CustomEvent<{ expedienteId: string; tipo: string }>).detail;
+      if (detail?.expedienteId !== id || !detail.tipo) return;
+      activarFicha("docs");
+      setCargaDesdePaquete({ tipo: detail.tipo, seq: Date.now() });
+    };
+    window.addEventListener("paquete-cargar-documento", recibir);
+    return () => window.removeEventListener("paquete-cargar-documento", recibir);
+  }, [id]);
   // Enlaces del Panel (p. ej. documentos nuevos por correo) abren directamente una ficha.
   const { ficha: fichaParam } = Route.useSearch();
   useEffect(() => { if (fichaParam && fichaParam in TAB_LABELS) activarFicha(fichaParam); }, [fichaParam]);
@@ -1661,7 +1672,7 @@ function DetalleExpediente() {
 
 
         <TabsContent value="liqfinal" forceMount={fichasVisitadas.includes("liqfinal") ? true : undefined} className="data-[state=inactive]:hidden"><LiquidacionFinalSection exp={expData} draft={liqDraft} setDraft={setLiqDraft} /></TabsContent>
-        <TabsContent value="docs" forceMount={fichasVisitadas.includes("docs") ? true : undefined} className="data-[state=inactive]:hidden"><TabDocumentos expedienteId={id} /></TabsContent>
+        <TabsContent value="docs" forceMount={fichasVisitadas.includes("docs") ? true : undefined} className="data-[state=inactive]:hidden"><TabDocumentos expedienteId={id} cargaDesdePaquete={cargaDesdePaquete} /></TabsContent>
 
         <TabsContent value="permisos" forceMount={fichasVisitadas.includes("permisos") ? true : undefined} className="data-[state=inactive]:hidden"><TabPermisosExp expedienteId={id} /></TabsContent>
         <TabsContent value="transportes" forceMount={fichasVisitadas.includes("transportes") ? true : undefined} className="data-[state=inactive]:hidden"><TabTransportesExp expedienteId={id} /></TabsContent>
@@ -3625,7 +3636,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
 }
 
 
-function TabDocumentos({ expedienteId }: { expedienteId: string }) {
+function TabDocumentos({ expedienteId, cargaDesdePaquete }: { expedienteId: string; cargaDesdePaquete: { tipo: string; seq: number } | null }) {
   const qc = useQueryClient();
   const editorOrigen = useDeclaracionOrigen();
   const editorLiquidacion = useLiquidacionDga();
@@ -3659,6 +3670,17 @@ function TabDocumentos({ expedienteId }: { expedienteId: string }) {
   const resetForm = () => { setEditId(null); setEditPath(null); setTipo(TIPOS_DOC[0]); setVenc(""); setObs(""); setFile(null); };
 
   const openNuevo = (tipoPre?: string) => { resetForm(); if (tipoPre) setTipo(tipoPre); setOpen(true); };
+  useEffect(() => {
+    if (cargaDesdePaquete) openNuevo(cargaDesdePaquete.tipo);
+  }, [cargaDesdePaquete]);
+  const cargaPaqueteAbierta = useRef(false);
+  useEffect(() => {
+    if (open && cargaDesdePaquete) cargaPaqueteAbierta.current = true;
+    if (!open && cargaPaqueteAbierta.current) {
+      cargaPaqueteAbierta.current = false;
+      window.dispatchEvent(new CustomEvent("paquete-carga-cerrada", { detail: { expedienteId } }));
+    }
+  }, [open, expedienteId, cargaDesdePaquete]);
 
   const openEdit = (d: any) => {
     setEditId(d.id);
@@ -4058,9 +4080,9 @@ function TabDocumentos({ expedienteId }: { expedienteId: string }) {
         <DescargarDocumentosZip expedienteId={expedienteId} documentos={docs ?? []}
           declaracion={[...BLOQUE_DECLARACION.map((d) => d.tipo), TIPO_OTROS_DECLARACION]}
           liquidacion={[...BLOQUE_LIQUIDACION.map((d) => d.tipo), TIPO_OTROS_LIQUIDACION]} />
-        <Dialog modal={false} open={open} onOpenChange={setOpen}>
+        <Dialog modal={!!cargaDesdePaquete} open={open} onOpenChange={setOpen}>
           <Button size="sm" onClick={() => openNuevo()}><Upload className="h-4 w-4 mr-1" />Subir documento</Button>
-          <DialogContent>
+          <DialogContent className={cargaDesdePaquete ? "z-[70]" : undefined}>
             <DialogHeader><DialogTitle>{editId ? "Editar documento" : "Nuevo documento"}</DialogTitle></DialogHeader>
             <div className="grid gap-3">
               <div className="grid gap-1.5"><Label>Tipo</Label>

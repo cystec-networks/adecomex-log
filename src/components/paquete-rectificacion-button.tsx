@@ -8,6 +8,10 @@ import { generarPaqueteExclusivo, PAQUETE_TIPO_DOCUMENTO } from "@/lib/paquete-r
 import { describirPaqueteAnterior, guardarPaqueteRevisado } from "@/lib/paquete-guardado";
 import { PaqueteVistaPreviaDialog, usePaqueteVistaPrevia, type PaqueteArmado, type ProgresoPaquete } from "@/components/paquete-vista-previa";
 import { nombreArchivoStorage } from "@/lib/nombre-archivo-storage";
+import { descargarFuentePaquete } from "@/lib/paquete-descarga-storage";
+import { mapearDescargasLimitadas } from "@/lib/paquete-descarga";
+import { OficioRectificacionButton } from "@/components/oficio-rectificacion-button";
+import { Link } from "@tanstack/react-router";
 export { PAQUETE_TIPO_DOCUMENTO } from "@/lib/paquete-rectificacion";
 
 /** Orden fijo del paquete. `tipos` = tipos de documento aceptados (el primero es el oficial). */
@@ -27,7 +31,7 @@ const esPdf = (p?: string | null) => !!p && p.toLowerCase().endsWith(".pdf");
 
 export function PaqueteRectificacionButton({ expedienteId }: { expedienteId: string }) {
   const qc = useQueryClient();
-  const vista = usePaqueteVistaPrevia();
+  const vista = usePaqueteVistaPrevia(expedienteId);
 
   /** Arma el paquete en memoria; solo `guardar` sube el archivo y reemplaza el anterior. */
   const armar = async (progreso: ProgresoPaquete): Promise<PaqueteArmado> => {
@@ -37,6 +41,8 @@ export function PaqueteRectificacionButton({ expedienteId }: { expedienteId: str
       supabase.from("expedientes").select("numero").eq("id", expedienteId).maybeSingle(),
     ]);
     if (docsRes.error) throw docsRes.error;
+    if (permRes.error) throw new Error(`Permiso VUCE de Agricultura: ${permRes.error.message}`);
+    if (expRes.error) throw expRes.error;
     const docs = docsRes.data ?? [];
     const faltan: string[] = [];
     const fuentesRuta: { etiqueta: string; ruta: string }[] = [];
@@ -66,13 +72,13 @@ export function PaqueteRectificacionButton({ expedienteId }: { expedienteId: str
       return { titulo, nombre: "", bytes: null, incluidos, faltantes: faltan, bloqueo: "No se puede generar el paquete: faltan documentos en PDF. Cárgalos y vuelve a generar." };
     }
 
-    const fuentes: { nombre: string; bytes: Uint8Array }[] = [];
-    for (const [i, f] of fuentesRuta.entries()) {
-      progreso(i + 1, fuentesRuta.length + 1, f.etiqueta);
-      const { data, error } = await supabase.storage.from("documentos").download(f.ruta);
-      if (error || !data) throw new Error(`No se pudo descargar ${f.etiqueta} (${f.ruta.split("/").pop()}). Revisa la conexión y pulsa Reintentar.`);
-      fuentes.push({ nombre: f.etiqueta, bytes: new Uint8Array(await data.arrayBuffer()) });
-    }
+    let completadas = 0;
+    const fuentes = await mapearDescargasLimitadas(fuentesRuta, async (f) => {
+      progreso(completadas + 1, fuentesRuta.length + 1, f.etiqueta);
+      const bytes = await descargarFuentePaquete(f.etiqueta, f.ruta);
+      progreso(++completadas, fuentesRuta.length + 1, f.etiqueta);
+      return { nombre: f.etiqueta, bytes };
+    });
     progreso(fuentesRuta.length + 1, fuentesRuta.length + 1, "Uniendo páginas");
     const bytes = await unirPdfsRectificacion(fuentes);
     const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Santo_Domingo" });
@@ -105,7 +111,13 @@ export function PaqueteRectificacionButton({ expedienteId }: { expedienteId: str
         {vista.generando ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <FileStack className="h-4 w-4 mr-1" />}
         Generar Paquete Completo (PDF)
       </Button>
-      <PaqueteVistaPreviaDialog estado={vista} titulo={PAQUETE_TIPO_DOCUMENTO} expedienteId={expedienteId} onReintentar={() => void vista.generar(armar)} />
+      <PaqueteVistaPreviaDialog estado={vista} titulo={PAQUETE_TIPO_DOCUMENTO} expedienteId={expedienteId} onReintentar={() => void vista.generar(armar)}
+        accionesFaltantes={(nombre) => nombre === "Oficio de Rectificación Técnica"
+          ? <OficioRectificacionButton expedienteId={expedienteId} />
+          : nombre.startsWith("Permiso VUCE")
+            ? <Button variant="link" size="sm" asChild><Link to="/expedientes/$id" params={{ id: expedienteId }} search={{ ficha: "permisos" }} target="_blank">Abrir Permisos</Link></Button>
+            : <Button variant="link" size="sm" onClick={() => window.dispatchEvent(new CustomEvent("paquete-cargar-documento", { detail: { expedienteId, tipo: ORDEN.find((d) => nombre === d.etiqueta || nombre.startsWith(d.etiqueta))?.tipos[0] ?? "Certificado Sanitario/Fitosanitario" } }))}>Cargar PDF</Button>}
+      />
     </>
   );
 }
