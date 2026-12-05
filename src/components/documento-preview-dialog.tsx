@@ -11,11 +11,12 @@ type Props = {
   path: string; bucket?: string; label?: string; variant?: ButtonProps["variant"]; size?: ButtonProps["size"];
   className?: string; children?: React.ReactNode; icon?: React.ReactNode; restringido?: boolean;
   nombreOriginal?: string | null; tipoDocumento?: string | null; expedienteNumero?: string | null; referencia?: string | null;
+  visorInterno?: boolean;
 };
 
 /** One read-only preview for every saved file. Signing starts only after opening. */
 export function DocumentoPreviewButton({ path, bucket = "documentos", label = "Ver", variant = "outline", size = "sm", className,
-  children, icon, restringido = false, nombreOriginal, tipoDocumento, expedienteNumero, referencia }: Props) {
+  children, icon, restringido = false, nombreOriginal, tipoDocumento, expedienteNumero, referencia, visorInterno = false }: Props) {
   const [open, setOpen] = useState(false);
   const nombre = nombreOriginal || nombreOriginalVistaPrevia(path);
   const { data: metadata } = useQuery({
@@ -49,7 +50,7 @@ export function DocumentoPreviewButton({ path, bucket = "documentos", label = "V
     <DialogContent className="flex h-[85vh] w-[95vw] max-w-5xl flex-col gap-0 p-0" aria-describedby={undefined}>
       <DialogHeader className="shrink-0 border-b px-5 py-3 pr-10"><DialogTitle className="break-words text-[14px]" title={titulo}>{titulo}</DialogTitle></DialogHeader>
       {open && <div className="flex min-h-0 min-w-0 flex-1 flex-col" onContextMenu={(e) => { if (restringido) e.preventDefault(); }}>
-        <DocumentoVistaPrevia key={`${bucket}/${path}`} obtenerUrl={obtenerUrl} nombre={nombre} tipo={tipoVistaPrevia(nombre)} restringido={restringido} />
+        <DocumentoVistaPrevia key={`${bucket}/${path}`} obtenerUrl={obtenerUrl} nombre={nombre} titulo={titulo} tipo={tipoVistaPrevia(nombre)} restringido={restringido} visorInterno={visorInterno} visorGuardado={{ bucket, path }} />
       </div>}
       <DialogFooter className="shrink-0 border-t px-5 py-2"><Button size="sm" onClick={() => setOpen(false)}>Cerrar</Button></DialogFooter>
     </DialogContent>

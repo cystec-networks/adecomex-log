@@ -8,7 +8,8 @@ import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import "./pdf-visor.css";
 
 import { BYTES_INICIALES_PDF, TAMANO_PARTE_PDF, UMBRAL_CARGA_POR_PARTES } from "@/lib/normativa-visor";
-import { pedirArchivoVistaPrevia } from "@/lib/documento-vista-previa";
+import { mensajeErrorPdf, pedirArchivoVistaPrevia } from "@/lib/documento-vista-previa";
+import { imprimirDocumentoPdf } from "./visor-pdf-impresion";
 
 type ViewerMod = typeof import("pdfjs-dist/legacy/web/pdf_viewer.mjs");
 let modViewer: Promise<ViewerMod> | null = null;
@@ -29,11 +30,14 @@ export type MotorPdfApi = {
   buscar: (texto: string, opciones?: { anterior?: boolean; repetir?: boolean }) => void;
   limpiarBusqueda: () => void;
   zoom: (accion: "mas" | "menos" | "ancho") => void;
+  imprimir: (progreso?: (actual: number, total: number) => void) => Promise<void>;
 };
 
 export type MotorPdfProps = {
   /** Devuelve una URL firmada vigente (se llama de nuevo si la anterior caduca). */
   obtenerUrl: (renovar: boolean) => Promise<string>;
+  /** Bytes ya generados en memoria: evita Blob, iframe y cualquier lectura de red. */
+  obtenerBytes?: () => Promise<Uint8Array>;
   /** Tamaño conocido del archivo; si falta se consulta al almacenamiento. */
   bytes?: number | null;
   /** El archivo ya está completo en memoria (URL local): se abre sin pedir partes. */
@@ -62,6 +66,7 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
   const interior = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<InstanceType<ViewerMod["PDFViewer"]> | null>(null);
   const busRef = useRef<InstanceType<ViewerMod["EventBus"]> | null>(null);
+  const pdfRef = useRef<import("pdfjs-dist").PDFDocumentProxy | null>(null);
   const consulta = useRef("");
   const cb = useRef(props);
   cb.current = props;
@@ -104,6 +109,10 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
       if (!v) return;
       if (accion === "ancho") v.currentScaleValue = "page-width";
       else v.currentScale = Math.min(4, Math.max(0.4, v.currentScale * (accion === "mas" ? 1.2 : 1 / 1.2)));
+    },
+    imprimir: async (progreso) => {
+      if (!pdfRef.current) throw new Error("El documento todavía no está listo para imprimir.");
+      await imprimirDocumentoPdf(pdfRef.current, progreso);
     },
   }));
 
@@ -183,7 +192,11 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
           cMapPacked: true,
           iccUrl: `${base}/iccs/`,
         };
-        if (cb.current.sinRangos || !bytes || bytes <= UMBRAL_CARGA_POR_PARTES) {
+        if (cb.current.obtenerBytes) {
+          const data = await cb.current.obtenerBytes();
+          if (cancelado) return;
+          tarea = pdfjs.getDocument({ ...comun, data });
+        } else if (cb.current.sinRangos || !bytes || bytes <= UMBRAL_CARGA_POR_PARTES) {
           const respuesta = await pedirArchivoVistaPrevia(obtener, { signal: abortar.signal });
           const data = new Uint8Array(await respuesta.arrayBuffer());
           if (cancelado) return;
@@ -220,6 +233,7 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
           void pdf.destroy();
           return;
         }
+        pdfRef.current = pdf;
         cb.current.onPaginas(pdf.numPages);
         viewer.setDocument(pdf);
         linkService.setDocument(pdf, null);
@@ -227,11 +241,7 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
         if (cancelado) return;
         const msg = e instanceof Error ? e.message : String(e);
         console.error("[visor normativa] no se pudo abrir el PDF", msg);
-        cb.current.onError(
-          /password/i.test(msg)
-            ? "El PDF está protegido con contraseña."
-            : "No se pudo abrir el PDF. Revisa tu conexión o descarga el original.",
-        );
+        cb.current.onError(mensajeErrorPdf(msg));
         setCargando(false);
       }
     })();
@@ -240,6 +250,7 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
       cancelado = true;
       abortar.abort();
       void tarea?.destroy();
+      pdfRef.current = null;
       viewerRef.current?.cleanup?.();
       viewerRef.current = null;
       busRef.current = null;

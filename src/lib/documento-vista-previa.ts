@@ -5,7 +5,16 @@ export type TipoVistaPrevia = "pdf" | "image" | "other";
 export function accionesVistaPrevia(tipo: TipoVistaPrevia, restringido: boolean) {
   return { abrir: !restringido && tipo !== "other", descargar: !restringido };
 }
-export function motorInicialVistaPrevia(generado: boolean) { return generado ? "nativo" : "pdfjs"; }
+export function motorInicialVistaPrevia(generado: boolean, bytesDirectos = false) { return generado && !bytesDirectos ? "nativo" : "pdfjs"; }
+export function estrategiaReintentoVistaPrevia(generado: boolean) { return generado ? "paginas" as const : "archivo-completo" as const; }
+export function mensajeErrorPdf(error: unknown): string {
+  const detalle = error instanceof Error ? error.message : String(error);
+  if (/password/i.test(detalle)) return "El PDF está protegido con contraseña.";
+  if (/Invalid PDF|invalid pdf/i.test(detalle)) return "El archivo no tiene una estructura PDF válida.";
+  if (/AbortError|aborted/i.test(detalle)) return "La lectura del PDF fue cancelada antes de terminar.";
+  if (/Failed to fetch|NetworkError|network/i.test(detalle)) return `No se pudo leer el PDF por un problema de conexión. ${detalle}`;
+  return `PDF.js no pudo abrir el documento: ${detalle || "error desconocido"}`;
+}
 export function tipoVistaPrevia(nombre: string): TipoVistaPrevia {
   const ext = nombre.split(/[?#]/)[0]?.split(".").pop()?.toLowerCase();
   if (ext === "pdf") return "pdf";

@@ -1,9 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
-import { accionesVistaPrevia, crearEnlaceVistaPrevia, ESPERA_VISTA_PREVIA_MS, motorInicialVistaPrevia, pedirArchivoVistaPrevia, tipoVistaPrevia, VIGENCIA_VISTA_PREVIA_S } from "./documento-vista-previa";
+import { accionesVistaPrevia, crearEnlaceVistaPrevia, ESPERA_VISTA_PREVIA_MS, estrategiaReintentoVistaPrevia, mensajeErrorPdf, motorInicialVistaPrevia, pedirArchivoVistaPrevia, tipoVistaPrevia, VIGENCIA_VISTA_PREVIA_S } from "./documento-vista-previa";
 
 describe("preview policies", () => {
-  it("saved PDFs always start in PDF.js while generated PDFs start native", () => {
-    expect(motorInicialVistaPrevia(false)).toBe("pdfjs"); expect(motorInicialVistaPrevia(true)).toBe("nativo");
+  it("saved PDFs and byte-backed generated PDFs start directly in PDF.js", () => {
+    expect(motorInicialVistaPrevia(false)).toBe("pdfjs");
+    expect(motorInicialVistaPrevia(true, true)).toBe("pdfjs");
+    expect(motorInicialVistaPrevia(true)).toBe("nativo");
+  });
+  it("retry changes strategy instead of repeating the same renderer", () => {
+    expect(estrategiaReintentoVistaPrevia(false)).toBe("archivo-completo");
+    expect(estrategiaReintentoVistaPrevia(true)).toBe("paginas");
+  });
+  it("keeps concrete PDF failure causes visible", () => {
+    expect(mensajeErrorPdf(new Error("Invalid PDF structure"))).toContain("estructura PDF");
+    expect(mensajeErrorPdf(new Error("HTTP 403"))).toContain("HTTP 403");
+    expect(mensajeErrorPdf(new Error("PasswordException"))).toContain("contraseña");
   });
   it("read-only portals never expose open or download actions", () => {
     expect(accionesVistaPrevia("pdf", true)).toEqual({ abrir: false, descargar: false });

@@ -351,7 +351,7 @@ function FilaDocumento({ label, obligatorio, doc, nombres = {}, onUpload, onMarc
         {doc && fueReemplazado(doc) && (
           <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
             <ActualizadoBadge doc={doc} nombres={nombres} />
-            <HistorialDocumentoButton doc={doc} nombres={nombres} />
+            <HistorialDocumentoButton doc={doc} nombres={nombres} visorInterno />
           </div>
         )}
         {doc?.tipo === TIPO_CARTA_RUTA && leerReferenciaCartaRuta(doc.observaciones) && <div className="text-[11px] whitespace-normal break-words">{leerReferenciaCartaRuta(doc.observaciones)}</div>}
@@ -380,7 +380,7 @@ function FilaDocumento({ label, obligatorio, doc, nombres = {}, onUpload, onMarc
             <PopoverContent className="w-96 max-w-[calc(100vw-2rem)]"><p className="text-xs font-semibold mb-2">Constancia oficial SIGA</p><p className="whitespace-pre-wrap break-words text-xs max-h-80 overflow-y-auto">{leerReferenciaCertificado(doc.observaciones)}</p></PopoverContent>
           </Popover>
         )}
-        {doc?.storage_path && <DocumentoPreviewButton path={doc.storage_path} tipoDocumento={label} variant="ghost" size="sm" label="Ver" />}
+        {doc?.storage_path && <DocumentoPreviewButton path={doc.storage_path} tipoDocumento={label} variant="ghost" size="sm" label="Ver" visorInterno />}
         <Button variant="outline" size="sm" className="h-6 px-1.5 text-[11px]" onClick={onUpload}>
           <Upload className="h-3 w-3 mr-0.5" />{doc?.storage_path ? "Reemplazar" : "Subir"}
         </Button>
@@ -418,8 +418,8 @@ function FilaOtros({ archivos, nombres = {}, onAgregar, onEditar, onEstado, onEl
               <span className="truncate min-w-0">{o.storage_path ? nombreArchivo(o.storage_path) : "(sin archivo)"}</span>
               {o.storage_path && <DocumentoTamano path={o.storage_path} />}
             </div>
-            {o.storage_path && <DocumentoPreviewButton path={o.storage_path} tipoDocumento={o.tipo} variant="ghost" size="sm" label="Ver" />}
-            <HistorialDocumentoButton doc={o} nombres={nombres} />
+            {o.storage_path && <DocumentoPreviewButton path={o.storage_path} tipoDocumento={o.tipo} variant="ghost" size="sm" label="Ver" visorInterno />}
+            <HistorialDocumentoButton doc={o} nombres={nombres} visorInterno />
             <Select value={o.estado ?? "pendiente"} onValueChange={(v) => onEstado(o.id, v)}>
               <SelectTrigger className="w-[6.5rem] shrink-0 h-5 text-[10px] px-1.5"><SelectValue /></SelectTrigger>
               <SelectContent>{["pendiente", "recibido", "observado", "aprobado", "vencido"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>

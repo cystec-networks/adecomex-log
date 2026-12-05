@@ -26,6 +26,7 @@ import { Route as AuthenticatedCopilotoRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedMiCuentaRouteImport } from './routes/_authenticated/mi-cuenta'
 import { Route as AuthenticatedReportesRouteImport } from './routes/_authenticated/reportes'
+import { Route as AuthenticatedVisorRouteImport } from './routes/_authenticated/visor'
 import { Route as ApiAsistenteRouteImport } from './routes/api/asistente'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
@@ -196,6 +197,11 @@ const AuthenticatedMiCuentaRoute = AuthenticatedMiCuentaRouteImport.update({
 const AuthenticatedReportesRoute = AuthenticatedReportesRouteImport.update({
   id: '/reportes',
   path: '/reportes',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedVisorRoute = AuthenticatedVisorRouteImport.update({
+  id: '/visor',
+  path: '/visor',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const ApiAsistenteRoute = ApiAsistenteRouteImport.update({
@@ -719,6 +725,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/mi-cuenta': typeof AuthenticatedMiCuentaRoute
   '/reportes': typeof AuthenticatedReportesRoute
+  '/visor': typeof AuthenticatedVisorRoute
   '/api/asistente': typeof ApiAsistenteRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
@@ -821,6 +828,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/mi-cuenta': typeof AuthenticatedMiCuentaRoute
   '/reportes': typeof AuthenticatedReportesRoute
+  '/visor': typeof AuthenticatedVisorRoute
   '/api/asistente': typeof ApiAsistenteRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
@@ -927,6 +935,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/mi-cuenta': typeof AuthenticatedMiCuentaRoute
   '/_authenticated/reportes': typeof AuthenticatedReportesRoute
+  '/_authenticated/visor': typeof AuthenticatedVisorRoute
   '/api/asistente': typeof ApiAsistenteRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
@@ -1031,6 +1040,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/mi-cuenta'
     | '/reportes'
+    | '/visor'
     | '/api/asistente'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
@@ -1133,6 +1143,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/mi-cuenta'
     | '/reportes'
+    | '/visor'
     | '/api/asistente'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
@@ -1238,6 +1249,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/mi-cuenta'
     | '/_authenticated/reportes'
+    | '/_authenticated/visor'
     | '/api/asistente'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
@@ -1473,6 +1485,13 @@ declare module '@tanstack/react-router' {
       path: '/reportes'
       fullPath: '/reportes'
       preLoaderRoute: typeof AuthenticatedReportesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/visor': {
+      id: '/_authenticated/visor'
+      path: '/visor'
+      fullPath: '/visor'
+      preLoaderRoute: typeof AuthenticatedVisorRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/asistente': {
@@ -2088,6 +2107,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedMiCuentaRoute: typeof AuthenticatedMiCuentaRoute
   AuthenticatedReportesRoute: typeof AuthenticatedReportesRoute
+  AuthenticatedVisorRoute: typeof AuthenticatedVisorRoute
   AuthenticatedAcademiaAccesosEstudiantesRoute: typeof AuthenticatedAcademiaAccesosEstudiantesRoute
   AuthenticatedAcademiaEstudiantesRoute: typeof AuthenticatedAcademiaEstudiantesRoute
   AuthenticatedAcademiaInscripcionesRoute: typeof AuthenticatedAcademiaInscripcionesRoute
@@ -2159,6 +2179,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedMiCuentaRoute: AuthenticatedMiCuentaRoute,
   AuthenticatedReportesRoute: AuthenticatedReportesRoute,
+  AuthenticatedVisorRoute: AuthenticatedVisorRoute,
   AuthenticatedAcademiaAccesosEstudiantesRoute:
     AuthenticatedAcademiaAccesosEstudiantesRoute,
   AuthenticatedAcademiaEstudiantesRoute: AuthenticatedAcademiaEstudiantesRoute,

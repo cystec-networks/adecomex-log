@@ -7236,3 +7236,13 @@ button.hasPopupMenu[aria-expanded="false"] + menu{
   margin:0 auto;
   border:2px solid transparent;
 }
+
+/* Impresión PDF.js: todas las páginas se preparan como canvas sin plugin nativo. */
+.pdf-print-root{display:none}
+@media print{
+  body>*:not(.pdf-print-root){display:none!important}
+  body>.pdf-print-root{display:block!important;position:static!important}
+  .pdf-print-page{display:block;max-width:100%;height:auto;margin:0 auto;break-after:page;page-break-after:always}
+  .pdf-print-page:last-child{break-after:auto;page-break-after:auto}
+  @page{margin:0}
+}

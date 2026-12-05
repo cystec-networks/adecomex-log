@@ -1,5 +1,5 @@
 import { DocumentoGeneradoVistaPrevia } from "@/components/documento-vista-previa";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { conConsignatarioEfectivo } from "@/lib/consignatario-efectivo";
 import { useQuery } from "@tanstack/react-query";
 import { FileText } from "lucide-react";
@@ -13,7 +13,7 @@ import { buildSolicitudReembolsoPdf } from "@/lib/pdf-solicitud-reembolso";
 /** Genera la Solicitud de Reembolso de Gastos de un Expediente a partir de los
  *  gastos operativos marcados como "Es reembolso". */
 export function SolicitudReembolsoPdfButton({ exp }: { exp: any }) {
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [generando, setGenerando] = useState(false);
   const docRef = useRef<any>(null);
   const fileNameRef = useRef("Solicitud de Reembolso.pdf");
@@ -35,13 +35,19 @@ export function SolicitudReembolsoPdfButton({ exp }: { exp: any }) {
   const sinReembolsos = totalReembolsos === 0;
 
   const cerrar = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl.split("#")[0]);
-    setPreviewUrl(null);
+    setPreviewOpen(false);
     docRef.current = null;
   };
 
+  const obtenerBytes = useCallback(async (): Promise<Uint8Array> => {
+    if (!docRef.current) throw new Error("El documento ya no está en memoria. Vuelve a generar la Solicitud de Reembolso.");
+    return new Uint8Array(docRef.current.output("arraybuffer"));
+  }, []);
+
   const generar = async () => {
+    const inicio = performance.now();
     setGenerando(true);
+    console.debug("[visor] Generando documento…", { tipo: "Solicitud de Reembolso" });
     try {
       const [gastosRes, expRes, banco] = await Promise.all([
         supabase
@@ -107,8 +113,8 @@ export function SolicitudReembolsoPdfButton({ exp }: { exp: any }) {
       fileNameRef.current = `REEBGVEXP-${numeroExp || "SIN NUMERO"}.pdf`;
       doc.setProperties({ title: fileNameRef.current.replace(/\.pdf$/, "") });
       docRef.current = doc;
-      if (previewUrl) URL.revokeObjectURL(previewUrl.split("#")[0]);
-      setPreviewUrl(`${doc.output("bloburl").toString()}#toolbar=0`);
+      console.debug("[visor] Documento generado", { tipo: "Solicitud de Reembolso", ms: Math.round(performance.now() - inicio) });
+      setPreviewOpen(true);
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "No se pudo generar la Solicitud de Reembolso",
@@ -118,6 +124,7 @@ export function SolicitudReembolsoPdfButton({ exp }: { exp: any }) {
     }
   };
 
+  const titulo = `Solicitud de Reembolso · ${exp.numero} · ${fileNameRef.current}`;
   return (
     <>
       <Button
@@ -129,24 +136,23 @@ export function SolicitudReembolsoPdfButton({ exp }: { exp: any }) {
       >
         <FileText className="h-4 w-4 mr-1" />
         {generando
-          ? "Generando…"
+          ? "Generando documento…"
           : sinReembolsos
             ? "Solicitud de Reembolso (sin gastos marcados)"
             : "Generar Solicitud de Reembolso"}
       </Button>
 
-      <Dialog open={!!previewUrl} onOpenChange={(o) => { if (!o) cerrar(); }}>
-        <DialogContent className="max-w-5xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0">
+      <Dialog open={previewOpen} onOpenChange={(o) => { if (!o) cerrar(); }}>
+        <DialogContent className="max-w-5xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0" aria-describedby={undefined}>
           <DialogHeader className="px-5 py-3 border-b">
-            <DialogTitle className="text-base">Solicitud de Reembolso · {exp.numero} · {fileNameRef.current}</DialogTitle>
+            <DialogTitle className="text-base">{titulo}</DialogTitle>
           </DialogHeader>
           <div className="flex min-h-0 flex-1 flex-col bg-muted/30">
-            {previewUrl && (
-              <DocumentoGeneradoVistaPrevia url={previewUrl} nombre={fileNameRef.current} />
+            {previewOpen && (
+              <DocumentoGeneradoVistaPrevia nombre={fileNameRef.current} titulo={titulo} obtenerBytes={obtenerBytes} visorInterno expedienteId={exp.id} />
             )}
           </div>
           <DialogFooter className="px-5 py-3 border-t gap-2 sm:justify-between">
-
             <Button size="sm" onClick={cerrar}>Cerrar</Button>
           </DialogFooter>
         </DialogContent>

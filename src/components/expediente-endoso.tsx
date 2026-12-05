@@ -14,6 +14,7 @@ import { ChevronDown, ChevronRight, FileText, Repeat2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { nombreArchivoStorage } from "@/lib/nombre-archivo-storage";
+import { DocumentoPreviewButton } from "@/components/documento-preview-dialog";
 export type EndosoActivo = {
   id: string;
   expediente_id: string;
@@ -175,13 +176,6 @@ export function EndosoSection({ expedienteId, clienteOriginal, editable, solicit
     onError: (e: any) => toast.error(e.message),
   });
 
-  const verDoc = async () => {
-    const p = endoso?.documento?.storage_path;
-    if (!p) return;
-    const { data } = await supabase.storage.from("documentos").createSignedUrl(p, 300);
-    if (data?.signedUrl) window.open(data.signedUrl, "_blank");
-  };
-
   if (!abierto && !endoso) return null;
 
   return (
@@ -231,9 +225,7 @@ export function EndosoSection({ expedienteId, clienteOriginal, editable, solicit
           <div className="grid gap-1.5">
             <Label>Documento del endoso (BL endosado o carta de cesión)</Label>
             {endoso?.documento?.storage_path && (
-              <button type="button" onClick={verDoc} className="inline-flex items-center gap-1 justify-self-start text-xs text-primary underline">
-                <FileText className="h-3.5 w-3.5" /> Ver documento cargado
-              </button>
+              <DocumentoPreviewButton path={endoso.documento.storage_path} tipoDocumento="Documento de endoso" visorInterno variant="link" className="h-auto justify-self-start gap-1 p-0 text-xs underline" label="Ver documento cargado" icon={<FileText className="h-3.5 w-3.5" />} />
             )}
             {editable && <Input type="file" accept=".pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />}
           </div>

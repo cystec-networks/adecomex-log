@@ -2,7 +2,7 @@
 // páginas y zoom, área de páginas (pdf.js por partes) y pie con «Descargar
 // original». Lo usan la «Base normativa» y los avisos PDF de «Novedades».
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, Loader2, Maximize2, Search, X, ZoomIn, ZoomOut } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, Loader2, Maximize2, Printer, Search, X, ZoomIn, ZoomOut } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,11 +10,14 @@ import { cn } from "@/lib/utils";
 import type { EstadoBusqueda, MotorPdfApi } from "./visor-pdf-motor";
 
 const MotorPdf = lazy(() => import("./visor-pdf-motor"));
+const MotorPdfSimple = lazy(() => import("./visor-pdf-simple"));
 
 export type VisorPdfProps = {
   /** Identifica el archivo cargado; `null` mientras no hay archivo listo. */
   claveArchivo: string | null;
   obtenerUrl: (renovar: boolean) => Promise<string>;
+  obtenerBytes?: () => Promise<Uint8Array>;
+  modoSimple?: boolean;
   bytes?: number | null;
   /** Archivo completo en memoria (URL local): se abre sin pedir partes. */
   sinRangos?: boolean;
@@ -38,6 +41,8 @@ export type VisorPdfProps = {
 export function VisorPdf({
   claveArchivo,
   obtenerUrl,
+  obtenerBytes,
+  modoSimple = false,
   bytes,
   sinRangos,
   paginasIniciales,
@@ -65,6 +70,20 @@ export function VisorPdf({
     actual: 0,
     total: 0,
   });
+  const [impresion, setImpresion] = useState<string | null>(null);
+
+  const imprimir = async () => {
+    if (!motor.current) return;
+    setImpresion("Preparando impresión…");
+    try {
+      await motor.current.imprimir((pagina, totalPaginas) => setImpresion(`Preparando página ${pagina} de ${totalPaginas}…`));
+    } catch (error) {
+      setImpresion(null);
+      setError(`No se pudo imprimir: ${error instanceof Error ? error.message : "error desconocido"}`);
+      return;
+    }
+    setImpresion(null);
+  };
 
   // Una cita nueva sobre el documento ya abierto salta a su página.
   useEffect(() => {
@@ -116,7 +135,7 @@ export function VisorPdf({
               placeholder="Buscar en el documento…"
               aria-label="Buscar en el documento"
               className="h-8 pl-8 pr-7 text-[13px]"
-              disabled={!listo}
+              disabled={!listo || modoSimple}
             />
             {busqueda && (
               <button
@@ -139,7 +158,7 @@ export function VisorPdf({
             className="h-8 w-8"
             title="Resultado anterior (Mayús + Intro)"
             aria-label="Resultado anterior"
-            disabled={!busqueda.trim() || !listo}
+            disabled={!busqueda.trim() || !listo || modoSimple}
             onClick={() => motor.current?.buscar(busqueda, { repetir: true, anterior: true })}
           >
             <ChevronUp className="h-4 w-4" />
@@ -151,7 +170,7 @@ export function VisorPdf({
             className="h-8 w-8"
             title="Resultado siguiente (Intro)"
             aria-label="Resultado siguiente"
-            disabled={!busqueda.trim() || !listo}
+            disabled={!busqueda.trim() || !listo || modoSimple}
           >
             <ChevronDown className="h-4 w-4" />
           </Button>
@@ -253,10 +272,20 @@ export function VisorPdf({
               </div>
             }
           >
-            <MotorPdf
+            {modoSimple ? <MotorPdfSimple
               key={claveArchivo}
               ref={motor}
               obtenerUrl={obtenerUrl}
+              {...(obtenerBytes ? { obtenerBytes } : {})}
+              onPaginas={setTotal}
+              onPagina={setActual}
+              onError={(mensaje) => { setError(mensaje); onError?.(mensaje); }}
+              onListo={() => { setListo(true); onListo?.(); }}
+            /> : <MotorPdf
+              key={claveArchivo}
+              ref={motor}
+              obtenerUrl={obtenerUrl}
+              {...(obtenerBytes ? { obtenerBytes } : {})}
               bytes={bytes}
               sinRangos={sinRangos}
               paginaInicial={pagina}
@@ -265,13 +294,17 @@ export function VisorPdf({
               onBusqueda={(estado, a, t) => setResultado({ estado, actual: a, total: t })}
               onError={(mensaje) => { setError(mensaje); onError?.(mensaje); }}
               onListo={() => { setListo(true); onListo?.(); }}
-            />
+            />}
           </Suspense>
         )}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => void imprimir()} disabled={!listo || !!impresion}>
+            {impresion ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Printer className="mr-1 h-4 w-4" />}
+            {impresion || "Imprimir"}
+          </Button>
           {onDescargar && (
             <Button variant="outline" size="sm" onClick={onDescargar} disabled={!claveArchivo || !!errorCarga || descargando}>
               {descargando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Download className="mr-1 h-4 w-4" />}
