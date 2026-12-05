@@ -8,9 +8,34 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { EstadoBusqueda, MotorPdfApi } from "./visor-pdf-motor";
+import { importarModuloConReintento } from "@/lib/modulos-dinamicos";
 
-const MotorPdf = lazy(() => import("./visor-pdf-motor"));
-const MotorPdfSimple = lazy(() => import("./visor-pdf-simple"));
+const MotorPdf = lazy(() => importarModuloConReintento(() => import("./visor-pdf-motor")));
+const MotorPdfSimple = lazy(() => importarModuloConReintento(() => import("./visor-pdf-simple")));
+
+let precarga: Promise<unknown> | null = null;
+/** Calienta ambos motores y pdf_viewer sin abrir archivos ni bloquear la pantalla. */
+export function precargarVisorPdf(): Promise<unknown> {
+  if (typeof window === "undefined") return Promise.resolve();
+  if (!precarga) {
+    precarga = Promise.all([
+      import("./visor-pdf-motor").then((modulo) => modulo.precargarMotorPdf()),
+      import("./visor-pdf-simple"),
+    ]).catch((error) => {
+      precarga = null;
+      throw error;
+    });
+  }
+  return precarga;
+}
+
+export function programarPrecargaVisorPdf() {
+  if (typeof window === "undefined") return;
+  const iniciar = () => { void precargarVisorPdf().catch(() => undefined); };
+  const idle = (window as unknown as { requestIdleCallback?: (callback: () => void) => number }).requestIdleCallback;
+  if (idle) idle.call(window, iniciar);
+  else globalThis.setTimeout(iniciar, 300);
+}
 
 export type VisorPdfProps = {
   /** Identifica el archivo cargado; `null` mientras no hay archivo listo. */

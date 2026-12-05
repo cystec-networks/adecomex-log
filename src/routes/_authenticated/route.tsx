@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/app-shell";
 
@@ -57,9 +57,12 @@ export const Route = createFileRoute("/_authenticated")({
 
     return { user: data.user };
   },
-  component: () => (
-    <AppShell>
-      <Outlet />
-    </AppShell>
-  ),
+  component: LayoutAutenticado,
 });
+
+function LayoutAutenticado() {
+  const pathname = useRouterState({ select: (estado) => estado.location.pathname });
+  // El documento ocupa toda la pestaña; autenticación y roles siguen aplicando.
+  if (pathname === "/visor") return <Outlet />;
+  return <AppShell><Outlet /></AppShell>;
+}

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { VisorPdf } from "@/components/normativa/visor-pdf";
 import { accionesVistaPrevia, ESPERA_VISTA_PREVIA_MS, motorInicialVistaPrevia, pedirArchivoVistaPrevia, type TipoVistaPrevia } from "@/lib/documento-vista-previa";
 import { guardarDocumentoLocal } from "@/lib/visor-documento-local";
+import { esFalloModuloDinamico, recargarPorModuloDesactualizado } from "@/lib/modulos-dinamicos";
 
 type Props = {
   obtenerUrl: (renovar: boolean) => Promise<string>;
@@ -21,10 +22,10 @@ type Props = {
   enPagina?: boolean;
 };
 
-class ErrorVisorLocal extends Component<{ children: ReactNode; onError: (mensaje: string) => void }, { fallo: boolean }> {
+class ErrorVisorLocal extends Component<{ children: ReactNode; onError: (error: unknown) => void }, { fallo: boolean }> {
   state = { fallo: false };
   static getDerivedStateFromError() { return { fallo: true }; }
-  componentDidCatch(error: Error) { this.props.onError(`No se pudo iniciar PDF.js: ${error.message}`); }
+  componentDidCatch(error: Error) { this.props.onError(error); }
   render() { return this.state.fallo ? null : this.props.children; }
 }
 
@@ -43,22 +44,62 @@ export function DocumentoVistaPrevia({
   const [forzarSinRangos, setForzarSinRangos] = useState(false);
   const [intento, setIntento] = useState(0);
   const [descargando, setDescargando] = useState(false);
+  const [recuperando, setRecuperando] = useState(false);
   const listoRef = useRef(false);
   const inicioMostrar = useRef(0);
   const permisos = accionesVistaPrevia(tipo, restringido);
 
   const fallar = useCallback((mensaje: string) => {
     listoRef.current = true;
+    setRecuperando(false);
     setError(mensaje);
     console.error("[visor] Error de visualización", mensaje);
   }, []);
   const marcarListo = useCallback(() => {
     listoRef.current = true;
+    setRecuperando(false);
     setListo(true);
     setError(null);
     setAviso(null);
     console.debug("[visor] Primera página o imagen lista", { ms: Math.round(performance.now() - inicioMostrar.current) });
   }, []);
+  const recuperarModulo = useCallback(async () => {
+    if (recuperando) return;
+    listoRef.current = true;
+    setRecuperando(true);
+    setError(null);
+    try {
+      let destino: string | undefined;
+      if (obtenerBytes) {
+        // La copia temporal permite recargar incluso un PDF generado en memoria.
+        const bytes = await obtenerBytes();
+        const id = await guardarDocumentoLocal({
+          bytes, nombre, titulo: titulo || nombre, ...(expedienteId ? { expedienteId } : {}),
+        });
+        destino = router.buildLocation({ to: "/visor", search: { modo: "local", id } }).href;
+      } else if (!enPagina && visorGuardado) {
+        destino = router.buildLocation({
+          to: "/visor",
+          search: {
+            modo: "guardado", bucket: visorGuardado.bucket, path: visorGuardado.path,
+            nombre, titulo: titulo || nombre, ...(expedienteId ? { expedienteId } : {}),
+          },
+        }).href;
+      }
+      if (!recargarPorModuloDesactualizado(destino)) {
+        fallar("La actualización todavía no está disponible. Espera unos segundos y vuelve a abrir el documento.");
+      }
+    } catch (motivo) {
+      fallar(`No se pudo reabrir el documento tras actualizar: ${motivo instanceof Error ? motivo.message : "error desconocido"}`);
+    }
+  }, [recuperando, obtenerBytes, nombre, titulo, expedienteId, router, enPagina, visorGuardado, fallar]);
+  const procesarErrorVisor = useCallback((motivo: unknown) => {
+    if (esFalloModuloDinamico(motivo)) {
+      void recuperarModulo();
+      return;
+    }
+    fallar(typeof motivo === "string" ? motivo : `No se pudo iniciar PDF.js: ${motivo instanceof Error ? motivo.message : "error desconocido"}`);
+  }, [recuperarModulo, fallar]);
 
   useEffect(() => {
     let cancelado = false;
@@ -92,7 +133,7 @@ export function DocumentoVistaPrevia({
         to: "/visor",
         search: {
           modo: "guardado", bucket: visorGuardado.bucket, path: visorGuardado.path,
-          nombre, titulo: titulo || nombre,
+          nombre, titulo: titulo || nombre, ...(expedienteId ? { expedienteId } : {}),
         },
       }).href;
       const ventana = window.open(href, "_blank", "noopener,noreferrer");
@@ -176,6 +217,9 @@ export function DocumentoVistaPrevia({
   const descarga = permisos.descargar && <Button variant="outline" size="sm" disabled={descargando} onClick={() => void descargar()}>
     {descargando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Download className="mr-1 h-4 w-4" />}Descargar
   </Button>;
+  if (recuperando) return <div className="flex min-h-0 flex-1 items-center justify-center gap-2 px-4 text-center text-[13px] text-muted-foreground" role="status">
+    <Loader2 className="h-4 w-4 animate-spin" />Actualizando el visor y retomando el documento…
+  </div>;
   if (error) return <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-auto px-4 py-5 text-center text-[13px]" role="alert">
     <p className="max-w-2xl">{error}</p>
     <div className="flex flex-wrap justify-center gap-2">{acciones}{descarga}
@@ -184,14 +228,14 @@ export function DocumentoVistaPrevia({
   </div>;
   if (tipo === "pdf" && pdfjs) return <div className="flex min-h-0 min-w-0 flex-1 flex-col">
     {aviso && !listo && <div className="shrink-0 border-b px-4 py-2 text-[12px]" role="status"><p>{aviso}</p><div className="mt-2 flex flex-wrap gap-2">{acciones}{descarga}</div></div>}
-    <ErrorVisorLocal key={intento} onError={fallar}><VisorPdf
+    <ErrorVisorLocal key={intento} onError={procesarErrorVisor}><VisorPdf
       claveArchivo={`documento-${intento}`}
       obtenerUrl={obtenerUrl}
       {...(obtenerBytes ? { obtenerBytes } : {})}
       sinRangos={generado || forzarSinRangos}
       modoSimple={modoSimple}
       onListo={marcarListo}
-      onError={fallar}
+      onError={procesarErrorVisor}
       className="min-w-0 flex-1"
       extraPie={acciones}
       {...(!restringido ? { onDescargar: () => void descargar(), descargando } : {})}

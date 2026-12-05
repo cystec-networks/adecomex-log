@@ -13,6 +13,8 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
+import { ActualizacionApp } from "@/components/actualizacion-app";
+import { esFalloModuloDinamico, instalarRecuperacionModulos, recargarPorModuloDesactualizado } from "@/lib/modulos-dinamicos";
 
 function NotFoundComponent() {
   return (
@@ -37,26 +39,31 @@ function NotFoundComponent() {
 }
 
 function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
-  console.error(error);
   const router = useRouter();
+  const moduloObsoleto = esFalloModuloDinamico(error);
   useEffect(() => {
+    if (moduloObsoleto) {
+      recargarPorModuloDesactualizado();
+      return;
+    }
+    console.error(error);
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
+  }, [error, moduloObsoleto]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold">Ocurrió un error</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
+        <h1 className="text-xl font-semibold">{moduloObsoleto ? "Actualizando la aplicación…" : "Ocurrió un error"}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{moduloObsoleto ? "La página se recargará para continuar donde estabas." : error.message}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
-              router.invalidate();
-              reset();
+              if (moduloObsoleto) window.location.reload();
+              else { router.invalidate(); reset(); }
             }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
           >
-            Reintentar
+            {moduloObsoleto ? "Recargar ahora" : "Reintentar"}
           </button>
           <a href="/" className="inline-flex items-center justify-center rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent">
             Inicio
@@ -120,10 +127,12 @@ function RootComponent() {
     });
     return () => sub.subscription.unsubscribe();
   }, [router, queryClient]);
+  useEffect(() => instalarRecuperacionModulos(), []);
 
   return (
     <QueryClientProvider client={queryClient}>
       <Outlet />
+      <ActualizacionApp />
       <Toaster richColors position="top-right" />
     </QueryClientProvider>
   );

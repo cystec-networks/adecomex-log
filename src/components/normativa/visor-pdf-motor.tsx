@@ -10,6 +10,7 @@ import "./pdf-visor.css";
 import { BYTES_INICIALES_PDF, TAMANO_PARTE_PDF, UMBRAL_CARGA_POR_PARTES } from "@/lib/normativa-visor";
 import { mensajeErrorPdf, pedirArchivoVistaPrevia } from "@/lib/documento-vista-previa";
 import { imprimirDocumentoPdf } from "./visor-pdf-impresion";
+import { importarModuloConReintento } from "@/lib/modulos-dinamicos";
 
 type ViewerMod = typeof import("pdfjs-dist/legacy/web/pdf_viewer.mjs");
 let modViewer: Promise<ViewerMod> | null = null;
@@ -18,9 +19,17 @@ function cargarViewer(): Promise<ViewerMod> {
     pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
     // Los componentes del visor leen la librería desde globalThis.
     (globalThis as unknown as { pdfjsLib: typeof pdfjs }).pdfjsLib = pdfjs;
-    modViewer = import("pdfjs-dist/legacy/web/pdf_viewer.mjs");
+    modViewer = importarModuloConReintento(() => import("pdfjs-dist/legacy/web/pdf_viewer.mjs")).catch((error) => {
+      // Una precarga fallida no deja una promesa rota para el primer clic.
+      modViewer = null;
+      throw error;
+    });
   }
   return modViewer;
+}
+
+export function precargarMotorPdf(): Promise<ViewerMod> {
+  return cargarViewer();
 }
 
 export type EstadoBusqueda = "inactiva" | "buscando" | "encontrada" | "sin-resultados" | "vuelta";

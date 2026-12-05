@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -6,18 +6,22 @@ import { Button, type ButtonProps } from "@/components/ui/button";
 import { Eye } from "lucide-react";
 import { DocumentoVistaPrevia } from "@/components/documento-vista-previa";
 import { crearEnlaceVistaPrevia, nombreOriginalVistaPrevia, tipoVistaPrevia, VIGENCIA_VISTA_PREVIA_S } from "@/lib/documento-vista-previa";
+import { programarPrecargaVisorPdf } from "@/components/normativa/visor-pdf";
 
 type Props = {
   path: string; bucket?: string; label?: string; variant?: ButtonProps["variant"]; size?: ButtonProps["size"];
   className?: string; children?: React.ReactNode; icon?: React.ReactNode; restringido?: boolean;
   nombreOriginal?: string | null; tipoDocumento?: string | null; expedienteNumero?: string | null; referencia?: string | null;
+  expedienteId?: string;
   visorInterno?: boolean;
 };
 
 /** One read-only preview for every saved file. Signing starts only after opening. */
 export function DocumentoPreviewButton({ path, bucket = "documentos", label = "Ver", variant = "outline", size = "sm", className,
-  children, icon, restringido = false, nombreOriginal, tipoDocumento, expedienteNumero, referencia, visorInterno = false }: Props) {
+  children, icon, restringido = false, nombreOriginal, tipoDocumento, expedienteNumero, referencia, expedienteId, visorInterno = false }: Props) {
   const [open, setOpen] = useState(false);
+  useEffect(() => { programarPrecargaVisorPdf(); }, []);
+  const expedienteOrigen = expedienteId || (bucket === "documentos" && /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(path.split("/")[0] ?? "") ? path.split("/")[0] : undefined);
   const nombre = nombreOriginal || nombreOriginalVistaPrevia(path);
   const { data: metadata } = useQuery({
     queryKey: ["vista-previa-nombre", bucket, path], enabled: open && bucket === "documentos" && !expedienteNumero && !referencia,
@@ -50,7 +54,7 @@ export function DocumentoPreviewButton({ path, bucket = "documentos", label = "V
     <DialogContent className="flex h-[85vh] w-[95vw] max-w-5xl flex-col gap-0 p-0" aria-describedby={undefined}>
       <DialogHeader className="shrink-0 border-b px-5 py-3 pr-10"><DialogTitle className="break-words text-[14px]" title={titulo}>{titulo}</DialogTitle></DialogHeader>
       {open && <div className="flex min-h-0 min-w-0 flex-1 flex-col" onContextMenu={(e) => { if (restringido) e.preventDefault(); }}>
-        <DocumentoVistaPrevia key={`${bucket}/${path}`} obtenerUrl={obtenerUrl} nombre={nombre} titulo={titulo} tipo={tipoVistaPrevia(nombre)} restringido={restringido} visorInterno={visorInterno} visorGuardado={{ bucket, path }} />
+        <DocumentoVistaPrevia key={`${bucket}/${path}`} obtenerUrl={obtenerUrl} nombre={nombre} titulo={titulo} tipo={tipoVistaPrevia(nombre)} restringido={restringido} visorInterno={visorInterno} visorGuardado={{ bucket, path }} {...(expedienteOrigen ? { expedienteId: expedienteOrigen } : {})} />
       </div>}
       <DialogFooter className="shrink-0 border-t px-5 py-2"><Button size="sm" onClick={() => setOpen(false)}>Cerrar</Button></DialogFooter>
     </DialogContent>

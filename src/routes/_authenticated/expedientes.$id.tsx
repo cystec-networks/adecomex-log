@@ -121,6 +121,7 @@ import { duplicarExpediente } from "@/lib/duplicar-expediente";
 import { alertasExpedienteCompartidas } from "@/lib/alertas-expediente-compartidas";
 import { useDatosAlertasExpediente } from "@/lib/use-alertas-expediente";
 import { DocumentoPreviewButton } from "@/components/documento-preview-dialog";
+import { programarPrecargaVisorPdf } from "@/components/normativa/visor-pdf";
 import { EnviarPapeleraDialog, PapeleraDocumentosButton } from "@/components/documentos-papelera";
 import { CambiarTipoDocumentoDialog } from "@/components/cambiar-tipo-documento";
 import { DocumentoTamano } from "@/components/documento-tamano";
@@ -671,6 +672,7 @@ function DetalleExpediente() {
   // Enlaces del Panel (p. ej. documentos nuevos por correo) abren directamente una ficha.
   const { ficha: fichaParam } = Route.useSearch();
   useEffect(() => { if (fichaParam && fichaParam in TAB_LABELS) activarFicha(fichaParam); }, [fichaParam]);
+  useEffect(() => { programarPrecargaVisorPdf(); }, []);
   const [nuevoAccionesHost, setNuevoAccionesHost] = useState<HTMLDivElement | null>(null);
   const [inspeccionHost, setInspeccionHost] = useState<HTMLDivElement | null>(null);
   const [solicitudEndoso, setSolicitudEndoso] = useState(0);
