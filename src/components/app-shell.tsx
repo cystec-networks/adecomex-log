@@ -33,6 +33,7 @@ import { useEffect, useState } from "react";
 import { AdecomexFlowLogo } from "@/components/adecomex-flow-logo";
 import { AsistenteVirtual } from "@/components/asistente-virtual";
 import { borrarHistorialSesion } from "@/lib/asistente-virtual";
+import { useListadoExpedientesPreview } from "@/components/use-listado-expedientes-preview";
 
 type SubItem = {
   to: string;
@@ -478,6 +479,9 @@ function AppSidebarInner() {
 export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const pathname = useRouterState({ select: (r) => r.location.pathname });
+  const listadoPreview = useListadoExpedientesPreview();
+  const listadoCompacto = (pathname === "/expedientes" || pathname === "/expedientes/") && listadoPreview.activa;
 
   const signOut = async () => {
     await qc.cancelQueries();
@@ -493,7 +497,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="min-h-screen flex w-full bg-background">
         <AppSidebarInner />
         <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
-          <header className="h-14 border-b bg-card/50 backdrop-blur flex items-center gap-3 px-4">
+          <header data-testid="barra-superior" className={`${listadoCompacto ? "h-10 gap-2 px-3" : "h-14 gap-3 px-4"} border-b bg-card/50 backdrop-blur flex items-center`}>
             <SidebarTrigger />
             <GlobalSearch />
             <div className="flex-1" />

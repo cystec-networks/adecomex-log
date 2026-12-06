@@ -23,7 +23,7 @@ import { useListadoExpedientesPreview } from "@/components/use-listado-expedient
 import { ExpedientesListadoHeader } from "@/components/expedientes-listado-header";
 import { ExpedientesColumnas, useColumnasExpedientes } from "@/components/expedientes-columnas";
 import { ExpedientesTextoCompleto } from "@/components/expedientes-texto-completo";
-import { COLUMNAS_ANTERIORES, coincidenciasEnCompletados, hayFiltrosListado, type ColumnaExpediente } from "@/lib/listado-expedientes-presentacion";
+import { COLUMNAS_ANTERIORES, coincidenciasEnCompletados, hayFiltrosListado, tonoAtrasoEta, type ColumnaExpediente } from "@/lib/listado-expedientes-presentacion";
 import { indiceBusquedaExpediente, leerExpedientesCompletos, normalizarBusqueda } from "@/lib/expedientes-busqueda";
 import { toast } from "sonner";
 import { ESTADO_LABEL, ESTADOS_FILTRO } from "@/lib/estados-expediente";
@@ -301,6 +301,7 @@ function Expedientes() {
     tipo === "completados" ? ["completados"] :
     ["importacion", "exportacion", "facturados", "otros", "completados"]
   ) as Array<keyof typeof grupos>;
+  const mostrarBarrasTipo = !preview.activa || gruposVisibles.filter(g => grupos[g].length > 0).length > 1;
 
   const grupoLabel: Record<string, string> = {
     importacion: "Importaciones",
@@ -340,7 +341,10 @@ function Expedientes() {
   };
 
   const rowHighlight = (e: any) => {
-    if (preview.activa) return `expedientes-fila-clara expedientes-urgencia-${nivelUrgencia(e) ?? "ninguna"}`;
+    if (preview.activa) {
+      const dias = diasRestantes(e) && e.fecha_compromiso ? daysFromToday(e.fecha_compromiso) : null;
+      return `expedientes-fila-clara expedientes-atraso-${tonoAtrasoEta(dias)}`;
+    }
     const dias = e.fecha_compromiso ? daysFromToday(e.fecha_compromiso) : null;
     const transitoUrgente = e.estado === "en_transito" && dias != null && !isNaN(dias) && dias < 7;
 
@@ -395,8 +399,8 @@ function Expedientes() {
   const EstadoDivider = ({ label, groupKey, count }: { label: string; groupKey: string; count: number }) => {
     const colapsado = !!colapsados[groupKey];
     return (
-      <tr className="exp-fila-grupo bg-muted/40 cursor-pointer hover:bg-muted/60" onClick={() => toggleGrupo(groupKey)}>
-        <td colSpan={columnas.length} className="py-2 px-4">
+      <tr className={`exp-fila-grupo bg-muted/40 cursor-pointer hover:bg-muted/60 ${preview.activa ? "h-6" : ""}`} onClick={() => toggleGrupo(groupKey)}>
+        <td colSpan={columnas.length} className={preview.activa ? "h-6 py-0 px-3" : "py-2 px-4"}>
           <div className="flex items-center gap-3">
             <ChevronRight className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${colapsado ? "" : "rotate-90"}`} />
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
@@ -413,7 +417,7 @@ function Expedientes() {
   const { data: datosAlertasListado } = useDatosAlertasListado(data ?? []);
   const ExpedienteRow = ({ e }: { e: any }) => {
     const celdas: Record<ColumnaExpediente, React.ReactNode> = {
-      numero: (<td className="px-2 py-1 align-middle whitespace-nowrap">
+      numero: (<td className="expedientes-celda-numero px-2 py-1 align-middle whitespace-nowrap">
         <Link
           to="/expedientes/$id"
           params={{ id: e.id }}
@@ -453,7 +457,8 @@ function Expedientes() {
         {(() => {
           const d = diasRestantes(e);
           if (!d) return <span className="text-muted-foreground">—</span>;
-          const toneClass = preview.activa ? `expedientes-dias-${d.tone}` : d.tone === "success"
+          const tonoDias = tonoAtrasoEta(e.fecha_compromiso ? daysFromToday(e.fecha_compromiso) : null);
+          const toneClass = preview.activa ? `expedientes-dias-${tonoDias}` : d.tone === "success"
             ? "text-emerald-600 dark:text-emerald-400"
             : d.tone === "warning"
               ? "text-amber-600 dark:text-amber-400"
@@ -553,7 +558,7 @@ function Expedientes() {
           );
         })()}
       </td>),
-      acciones: (<td className="px-1 py-1 align-middle text-right whitespace-nowrap">
+      acciones: (<td className="expedientes-acciones-celda px-1 py-1 align-middle text-right whitespace-nowrap">
         <RastreosEnvioMenu variant="icon" className="h-7 w-7" />
         <WhatsAppButton
           phone={e.clientes?.telefono}
@@ -592,12 +597,12 @@ function Expedientes() {
         </Button>
       </td>)
     };
-    return <tr className={`hover:bg-muted/30 transition-colors ${rowHighlight(e)}`}>{columnas.map(c => <Fragment key={c}>{celdas[c]}</Fragment>)}</tr>;
+    return <tr data-estado={e.estado ?? "digitar"} className={`hover:bg-muted/30 transition-colors ${rowHighlight(e)}`}>{columnas.map(c => <Fragment key={c}>{celdas[c]}</Fragment>)}</tr>;
   };
 
   return (
-    <div ref={paginaRef} className={`p-3 md:p-4 space-y-3 max-w-[1600px] mx-auto h-full flex flex-col ${preview.activa ? "expedientes-listado-preview w-full min-w-0 overflow-x-hidden" : ""}`}>
-      <div className="space-y-1.5 shrink-0">
+    <div ref={paginaRef} data-densidad={preferenciasColumnas.densidad} data-colorear-filas={preferenciasColumnas.colorearFilas ? "true" : "false"} className={`max-w-[1600px] mx-auto h-full flex flex-col ${preview.activa ? "expedientes-listado-preview w-full min-w-0 overflow-x-hidden p-3 space-y-2" : "p-3 md:p-4 space-y-3"}`}>
+      <div className={`${preview.activa ? "space-y-1" : "space-y-1.5"} shrink-0`}>
         {preview.activa ? <ExpedientesListadoHeader tipoLabel={tipoLabel} exportacion={tipo === "exportacion"} contador={filtered.length} total={totalPestana} filtrando={filtrosActivos} cargando={isPending} query={q} onQuery={setQ} onAnterior={preview.alternar} /> : <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="min-w-0">
             <h1 className="font-display text-lg font-bold leading-tight truncate">Expedientes · {tipoLabel}</h1>
@@ -613,21 +618,21 @@ function Expedientes() {
             </Button>
           </div>
         </div>}
-        <div className="flex items-center justify-between gap-1 flex-wrap">
-          <div className="flex items-center gap-1 min-w-0 max-w-full flex-wrap">
-            <div className="flex gap-0.5 rounded-md border p-0.5 bg-card overflow-x-auto max-w-full">
-            <Link to="/expedientes" search={{ tipo: "todos", estado: estadoParam, eta: etaParam }} className={`shrink-0 whitespace-nowrap px-2 py-1 text-xs rounded inline-flex items-center gap-1.5 ${tipo === "todos" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>Todos <Badge variant="secondary" className="text-[10px] h-4 px-1">{countAll}</Badge></Link>
-            <Link to="/expedientes" search={{ tipo: "importacion", estado: estadoParam, eta: etaParam }} className={`shrink-0 whitespace-nowrap px-2 py-1 text-xs rounded inline-flex items-center gap-1.5 ${tipo === "importacion" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>Importación <Badge variant="secondary" className="text-[10px] h-4 px-1">{countImp}</Badge></Link>
-            <Link to="/expedientes" search={{ tipo: "exportacion", estado: estadoParam, eta: etaParam }} className={`shrink-0 whitespace-nowrap px-2 py-1 text-xs rounded inline-flex items-center gap-1.5 ${tipo === "exportacion" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>Exportación <Badge variant="secondary" className="text-[10px] h-4 px-1">{countExp}</Badge></Link>
-            <Link to="/expedientes" search={{ tipo: "facturados", estado: estadoParam, eta: etaParam }} className={`shrink-0 whitespace-nowrap px-2 py-1 text-xs rounded inline-flex items-center gap-1.5 ${tipo === "facturados" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>Facturados <Badge variant="secondary" className="text-[10px] h-4 px-1">{countFact}</Badge></Link>
-            <Link to="/expedientes" search={{ tipo: "completados", estado: estadoParam, eta: etaParam }} className={`shrink-0 whitespace-nowrap px-2 py-1 text-xs rounded inline-flex items-center gap-1.5 ${tipo === "completados" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>Completados <Badge variant="secondary" className="text-[10px] h-4 px-1">{countComp}</Badge></Link>
+        <div className="expedientes-listado-controles flex items-center justify-between gap-1.5 flex-wrap">
+          <div className={`expedientes-listado-pestanas flex items-center gap-1 min-w-0 max-w-full ${preview.activa ? "flex-nowrap shrink-0" : "flex-wrap"}`}>
+            <div className={`flex gap-0.5 rounded-md border p-0.5 bg-card overflow-x-auto max-w-full ${preview.activa ? "h-8 flex-nowrap" : ""}`}>
+            <Link to="/expedientes" search={{ tipo: "todos", estado: estadoParam, eta: etaParam }} className={`shrink-0 whitespace-nowrap rounded inline-flex items-center ${preview.activa ? "h-7 px-1.5 gap-1 text-xs" : "px-2 py-1 text-xs gap-1.5"} ${tipo === "todos" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>Todos {!preview.activa && <Badge variant="secondary" className="text-[10px] h-4 px-1">{countAll}</Badge>}</Link>
+            <Link to="/expedientes" search={{ tipo: "importacion", estado: estadoParam, eta: etaParam }} className={`shrink-0 whitespace-nowrap rounded inline-flex items-center ${preview.activa ? "h-7 px-1.5 gap-1 text-xs" : "px-2 py-1 text-xs gap-1.5"} ${tipo === "importacion" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>Importación <Badge variant="secondary" className="text-[10px] h-4 px-1">{countImp}</Badge></Link>
+            <Link to="/expedientes" search={{ tipo: "exportacion", estado: estadoParam, eta: etaParam }} className={`shrink-0 whitespace-nowrap rounded inline-flex items-center ${preview.activa ? "h-7 px-1.5 gap-1 text-xs" : "px-2 py-1 text-xs gap-1.5"} ${tipo === "exportacion" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>Exportación <Badge variant="secondary" className="text-[10px] h-4 px-1">{countExp}</Badge></Link>
+            <Link to="/expedientes" search={{ tipo: "facturados", estado: estadoParam, eta: etaParam }} className={`shrink-0 whitespace-nowrap rounded inline-flex items-center ${preview.activa ? "h-7 px-1.5 gap-1 text-xs" : "px-2 py-1 text-xs gap-1.5"} ${tipo === "facturados" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>Facturados <Badge variant="secondary" className="text-[10px] h-4 px-1">{countFact}</Badge></Link>
+            <Link to="/expedientes" search={{ tipo: "completados", estado: estadoParam, eta: etaParam }} className={`shrink-0 whitespace-nowrap rounded inline-flex items-center ${preview.activa ? "h-7 px-1.5 gap-1 text-xs" : "px-2 py-1 text-xs gap-1.5"} ${tipo === "completados" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>Completados <Badge variant="secondary" className="text-[10px] h-4 px-1">{countComp}</Badge></Link>
             </div>
-            <Link to="/expedientes/correo" className={`px-2 py-1 text-xs rounded border inline-flex items-center gap-1.5 hover:bg-muted ${pendientesCorreo > 0 ? "border-destructive/40 bg-destructive/5 text-destructive" : "bg-card text-muted-foreground"}`} title="Solicitudes recibidas por correo (borradores por confirmar)">Por correo <Badge variant={pendientesCorreo > 0 ? "destructive" : "secondary"} className="text-[10px] h-4 px-1">{pendientesCorreo}</Badge></Link>
+            <Link to="/expedientes/correo" className={`${preview.activa ? "h-8 px-1.5 gap-1" : "px-2 py-1 gap-1.5"} text-xs rounded border inline-flex items-center hover:bg-muted ${pendientesCorreo > 0 ? "border-destructive/40 bg-destructive/5 text-destructive" : "bg-card text-muted-foreground"}`} title="Solicitudes recibidas por correo (borradores por confirmar)">Por correo <Badge variant={pendientesCorreo > 0 ? "destructive" : "secondary"} className="text-[10px] h-4 px-1">{pendientesCorreo}</Badge></Link>
             {!preview.activa && <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">{filtered.length} expedientes</span>}
           </div>
-          <div className={`flex items-center gap-0.5 flex-wrap justify-end flex-1 ${preview.activa ? "min-w-[min(100%,430px)] [&>button]:shrink-0" : "min-w-[min(100%,520px)]"}`}>
+          <div className={`expedientes-listado-filtros flex items-center gap-0.5 justify-end ${preview.activa ? "flex-none flex-nowrap [&>button]:shrink-0" : "flex-wrap flex-1 min-w-[min(100%,520px)]"}`}>
             <Select value={estado} onValueChange={setEstado}>
-              <SelectTrigger className={`w-[136px] px-2 h-8 text-xs ${preview.activa && estado !== "todos" ? "border-primary bg-primary text-primary-foreground" : ""}`}><SelectValue /></SelectTrigger>
+              <SelectTrigger title={estado === "todos" ? "Todos los estados" : "Estado seleccionado"} className={`${preview.activa ? "w-[118px]" : "w-[136px]"} px-2 h-8 text-xs ${preview.activa && estado !== "todos" ? "border-primary bg-primary text-primary-foreground" : ""}`}>{preview.activa ? <span className="truncate">{estado === "todos" ? "Estado: todos" : `Estado: ${estado.includes(",") ? "Dashboard" : ESTADO_LABEL[estado] ?? estado}`}</span> : <SelectValue />}</SelectTrigger>
               <SelectContent>
                 <SelectItem value="todos">Todos los estados</SelectItem>
                 {estado.includes(",") && <SelectItem value={estado}>Estados del Dashboard</SelectItem>}
@@ -638,7 +643,7 @@ function Expedientes() {
               setEtaFilter(v);
               navigate({ search: (prev) => ({ ...prev, eta: v === "7" ? 7 : undefined }) });
             }}>
-              <SelectTrigger className={`w-[118px] px-2 h-8 text-xs ${preview.activa && etaFilter !== "all" ? "border-primary bg-primary text-primary-foreground" : ""}`}><SelectValue /></SelectTrigger>
+              <SelectTrigger title={etaFilter === "all" ? "Cualquier ETA" : "Por llegar en 7 días o menos"} className={`${preview.activa ? "w-[100px]" : "w-[118px]"} px-2 h-8 text-xs ${preview.activa && etaFilter !== "all" ? "border-primary bg-primary text-primary-foreground" : ""}`}>{preview.activa ? <span className="truncate">{etaFilter === "all" ? "ETA: todas" : "ETA: ≤7 días"}</span> : <SelectValue />}</SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Cualquier ETA</SelectItem>
                 <SelectItem value="7">Por llegar (≤7 días)</SelectItem>
@@ -675,16 +680,16 @@ function Expedientes() {
               if (rows.length === 0) return null;
               return (
                 <div key={g}>
-                  <div className="px-3 py-1 bg-muted/60 border-y flex items-center gap-2 sticky top-0 z-10 h-7">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-foreground/80">{grupoLabel[g]}</span>
+                  {mostrarBarrasTipo && <div className={`${preview.activa ? "h-5 px-3 py-0" : "h-7 px-3 py-1"} bg-muted/60 border-y flex items-center gap-2 sticky top-0 z-10`}>
+                    <span className={`${preview.activa ? "text-[11px]" : "text-xs"} font-semibold uppercase tracking-wide text-foreground/80`}>{grupoLabel[g]}</span>
                     <Badge variant="secondary" className="text-[10px]">{rows.length}</Badge>
-                  </div>
-                  <table className={`expedientes-tabla w-full text-[13px] border-separate border-spacing-0 ${preview.activa ? "expedientes-tabla-preview" : ""}`}>
+                  </div>}
+                  <table data-grupo-principal={preview.activa && mostrarBarrasTipo ? "true" : "false"} className={`expedientes-tabla w-full text-[13px] border-separate border-spacing-0 ${preview.activa ? "expedientes-tabla-preview" : ""}`}>
                     {preview.activa && <colgroup>{columnas.map(c => <col key={c} className={`expedientes-col-${c}`} />)}</colgroup>}
-                    <thead className="sticky-table-header bg-muted/30 border-b [&_th]:top-[33px]">
+                    <thead className={`sticky-table-header bg-muted/30 border-b ${preview.activa ? "" : "[&_th]:top-[33px]"}`}>
                       <tr>{columnas.map(c => {
                         const encabezados: Record<ColumnaExpediente, React.ReactNode> = {
-                          numero: (<Th k="numero" className="px-2 whitespace-nowrap">Expediente</Th>),
+                          numero: (<Th k="numero" className="expedientes-celda-numero px-2 whitespace-nowrap">Expediente</Th>),
                           cliente: (<Th k="cliente" className="px-2 whitespace-nowrap">Cliente</Th>),
                           mercancia: (<th className="px-2 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">Mercancía</th>),
                           dua: (<Th k="numero_dua" className="px-2 whitespace-nowrap">DUA</Th>),

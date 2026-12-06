@@ -47,14 +47,13 @@ export function ExpedientesListadoHeader({ tipoLabel, exportacion, contador, tot
 
   const compact = "px-2 gap-1 [&_svg]:m-0 text-[13px] whitespace-nowrap";
   const hiddenTool = "absolute invisible pointer-events-none";
+  const contadorVisible = cargando ? "…" : filtrando ? `${contador} de ${total}` : contador;
   return (
-    <div ref={rowRef} data-testid="expedientes-header-preview" className={`expedientes-listado-header relative grid min-w-0 items-center gap-1.5 sm:flex ${layout.dosLineas ? "sm:flex-wrap" : "sm:flex-nowrap"}`}>
-      <div ref={titleRef} className="w-[150px] min-w-[150px] shrink-0" title={`${tipoLabel} · ${contador} expedientes`}>
-        <h1 className="font-display text-base font-bold leading-tight">Expedientes</h1>
-        <p className="text-[11px] leading-4 text-muted-foreground">{tipoLabel}</p>
-        <p aria-live="polite" className="text-[11px] leading-4 text-muted-foreground">{cargando ? "Cargando…" : filtrando ? `${contador} de ${total} expedientes` : `${contador} expedientes`}</p>
+    <div ref={rowRef} data-testid="expedientes-header-preview" className={`expedientes-listado-header relative flex h-8 min-w-0 items-center gap-1.5 ${layout.dosLineas ? "h-auto flex-wrap" : "flex-nowrap"}`}>
+      <div ref={titleRef} className="w-auto min-w-[150px] max-w-[220px] shrink-0 whitespace-nowrap" title={`${tipoLabel} · ${filtrando ? `${contador} de ${total}` : contador} expedientes`}>
+        <h1 className="font-display text-base font-bold leading-8">Expedientes · <span aria-live="polite">{contadorVisible}</span></h1>
       </div>
-      <div className="expedientes-listado-busqueda relative min-w-[180px] max-w-[320px] flex-1">
+      <div className="expedientes-listado-busqueda relative h-8 min-w-[180px] max-w-[320px] flex-1">
         <Search aria-hidden="true" className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <Input ref={inputRef} aria-label="Buscar en expedientes" aria-keyshortcuts="/" placeholder="Buscar en expedientes…" value={query} onChange={e => onQuery(e.target.value)} className="h-8 min-w-0 pl-7 text-[13px] max-md:text-base" />
       </div>

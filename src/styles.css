@@ -325,6 +325,16 @@
   --sidebar-ring: oklch(0.78 0.16 70);
   --brand-surface: oklch(1 0 0);
   --brand-red: oklch(0.56 0.23 27);
+  /* Tintes claros y diferenciados del listado reversible de Expedientes. */
+  --expediente-fila-digitar: #edf1f5;
+  --expediente-fila-en-transito: #e6f4fb;
+  --expediente-fila-manifestado: #eee9f8;
+  --expediente-fila-presentar: #fff3d6;
+  --expediente-fila-verificar: #fde8e7;
+  --expediente-fila-despachado: #e5f0e9;
+  --expediente-fila-entregado: #e2f2f3;
+  --expediente-fila-facturar: #f4e8f6;
+  --expediente-fila-completado: #edf0df;
   /* Estados de transporte (mismos tonos que sus etiquetas del listado) */
   --estado-programado: oklch(0.554 0.046 257.4);
   --estado-en-transito: oklch(0.546 0.245 262.9);
@@ -431,10 +441,11 @@
 .expedientes-tabla .exp-estado-unica { display: none; }
 .expedientes-listado-preview { max-width: 1600px; }
 .expedientes-listado-preview > div { min-width: 0; }
-.expedientes-listado-header { grid-template-columns: minmax(150px, 1fr) auto; }
 @media (max-width: 639px) {
-  .expedientes-listado-header .expedientes-listado-busqueda { grid-column: 1 / -1; width: 100%; max-width: 320px; }
-  .expedientes-listado-header .expedientes-listado-acciones { grid-column: 1 / -1; flex-wrap: wrap; justify-content: flex-start; margin-left: 0; max-width: 100%; }
+  .expedientes-listado-header { height: auto; flex-wrap: wrap; }
+  .expedientes-listado-header .expedientes-listado-busqueda { flex-basis: 100%; width: 100%; max-width: 320px; }
+  .expedientes-listado-header .expedientes-listado-acciones { flex-wrap: wrap; justify-content: flex-start; margin-left: 0; max-width: 100%; }
+  .expedientes-listado-filtros { flex-wrap: wrap; justify-content: flex-start; }
 }
 .expedientes-tabla-preview { table-layout: fixed; width: 100%; min-width: 100%; }
 .expedientes-tabla-preview .expedientes-col-numero { width: 116px; }
@@ -451,13 +462,37 @@
 .expedientes-tabla-preview .expedientes-col-vuce { width: 150px; }
 .expedientes-tabla-preview .expedientes-col-acciones { width: 148px; }
 .expedientes-tabla-preview td { overflow: hidden; text-overflow: ellipsis; }
-.expedientes-tabla-preview .expedientes-fila-clara { background: var(--card); }
-.expedientes-tabla-preview .expedientes-fila-clara:hover { background: var(--muted); }
+.expedientes-tabla-preview thead th { top: 0; height: 32px; background: var(--muted); }
+.expedientes-tabla-preview[data-grupo-principal="true"] thead th { top: 20px; }
+.expedientes-tabla-preview .expedientes-fila-clara { --fila-fondo: var(--card); background: var(--fila-fondo); }
+.expedientes-tabla-preview .expedientes-fila-clara[data-estado="digitar"] { --fila-fondo: var(--expediente-fila-digitar); }
+.expedientes-tabla-preview .expedientes-fila-clara[data-estado="en_transito"] { --fila-fondo: var(--expediente-fila-en-transito); }
+.expedientes-tabla-preview .expedientes-fila-clara[data-estado="manifestado"] { --fila-fondo: var(--expediente-fila-manifestado); }
+.expedientes-tabla-preview .expedientes-fila-clara[data-estado="presentar"] { --fila-fondo: var(--expediente-fila-presentar); }
+.expedientes-tabla-preview .expedientes-fila-clara[data-estado="verificar"] { --fila-fondo: var(--expediente-fila-verificar); }
+.expedientes-tabla-preview .expedientes-fila-clara[data-estado="despachado"] { --fila-fondo: var(--expediente-fila-despachado); }
+.expedientes-tabla-preview .expedientes-fila-clara[data-estado="entregado"] { --fila-fondo: var(--expediente-fila-entregado); }
+.expedientes-tabla-preview .expedientes-fila-clara[data-estado="facturar"] { --fila-fondo: var(--expediente-fila-facturar); }
+.expedientes-tabla-preview .expedientes-fila-clara[data-estado="completado"] { --fila-fondo: var(--expediente-fila-completado); }
+.expedientes-listado-preview[data-colorear-filas="false"] .expedientes-fila-clara { --fila-fondo: var(--card); }
+.expedientes-tabla-preview .expedientes-fila-clara:hover { --fila-fondo: var(--muted); background: var(--fila-fondo); }
 .expedientes-tabla-preview .expedientes-fila-clara td { border-bottom: 1px solid var(--border); }
 .expedientes-tabla-preview .expedientes-fila-clara td:first-child { border-left: 3px solid transparent; }
-.expedientes-tabla-preview .expedientes-urgencia-critico td:first-child { border-left-color: var(--destructive); }
-.expedientes-tabla-preview .expedientes-urgencia-urgente td:first-child { border-left-color: var(--warning); }
-.expedientes-tabla-preview .expedientes-urgencia-atencion td:first-child { border-left-color: var(--info); }
+.expedientes-tabla-preview .expedientes-atraso-rojo td:first-child { border-left-color: var(--destructive); }
+.expedientes-tabla-preview .expedientes-atraso-naranja td:first-child { border-left-color: var(--warning); }
+.expedientes-tabla-preview .expedientes-atraso-neutro td:first-child { border-left-color: transparent; }
+.expedientes-tabla-preview td.expedientes-celda-numero {
+  position: sticky; left: 0; z-index: 2;
+  background: var(--fila-fondo, var(--card));
+  box-shadow: 1px 0 0 var(--border);
+}
+.expedientes-tabla-preview th.expedientes-celda-numero {
+  position: sticky; left: 0; z-index: 30;
+  background: var(--muted); box-shadow: 1px 0 0 var(--border);
+}
+.expedientes-listado-preview[data-densidad="compacta"] .expedientes-tabla-preview tbody tr:not(.exp-fila-grupo) > td { height: 32px; padding-top: 2px; padding-bottom: 2px; }
+.expedientes-listado-preview[data-densidad="compacta"] .expedientes-tabla-preview .expedientes-acciones-celda :is(button, a) { height: 24px; width: 24px; }
+.expedientes-listado-preview[data-densidad="comoda"] .expedientes-tabla-preview tbody tr:not(.exp-fila-grupo) > td { height: 40px; padding-top: 4px; padding-bottom: 4px; }
 .expedientes-tabla-preview .expedientes-estado-etiqueta {
   --estado-color: var(--estado-programado);
   color: var(--estado-color); background: color-mix(in oklch, var(--estado-color) 10%, var(--card));
@@ -472,9 +507,9 @@
 .expedientes-tabla-preview [data-estado="completado"] { --estado-color: var(--estado-entregado); }
 .expedientes-tabla-preview [data-estado="facturar"] { --estado-color: var(--estado-facturado); }
 .expedientes-tabla-preview .expedientes-dias-etiqueta { padding: 2px 4px; border-radius: 4px; }
-.expedientes-tabla-preview .expedientes-dias-success { color: var(--estado-entregado); background: color-mix(in oklch, var(--success) 12%, var(--card)); }
-.expedientes-tabla-preview .expedientes-dias-warning { color: var(--warning-text); background: color-mix(in oklch, var(--warning) 15%, var(--card)); }
-.expedientes-tabla-preview .expedientes-dias-danger { color: var(--destructive); background: color-mix(in oklch, var(--destructive) 10%, var(--card)); }
+.expedientes-tabla-preview .expedientes-dias-neutro { color: var(--muted-foreground); background: color-mix(in oklch, var(--muted) 65%, transparent); }
+.expedientes-tabla-preview .expedientes-dias-naranja { color: var(--warning-text); background: color-mix(in oklch, var(--warning) 15%, var(--card)); }
+.expedientes-tabla-preview .expedientes-dias-rojo { color: var(--destructive); background: color-mix(in oklch, var(--destructive) 10%, var(--card)); }
 .expedientes-listado-preview .expedientes-filtro-urgente[data-state="on"] { background: var(--primary); color: var(--primary-foreground); }
 /* Área de tabla angosta: estado y vigencia en una sola pill «Estado · Vigencia». */
 @container exp-tabla (max-width: 750px) {

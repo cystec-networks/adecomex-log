@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COLUMNAS_INICIALES, normalizarColumnas, coincidenciasEnCompletados, hayFiltrosListado } from "./listado-expedientes-presentacion";
+import { COLOREAR_FILAS_INICIAL, COLUMNAS_INICIALES, DENSIDAD_INICIAL, normalizarColorearFilas, normalizarColumnas, normalizarDensidad, coincidenciasEnCompletados, hayFiltrosListado, tonoAtrasoEta } from "./listado-expedientes-presentacion";
 import { indiceBusquedaExpediente } from "./expedientes-busqueda";
 
 describe("Columnas del listado", () => {
@@ -16,6 +16,34 @@ describe("Columnas del listado", () => {
   });
   it("restablece las columnas iniciales ante una preferencia inválida", () => {
     expect(normalizarColumnas(null)).toEqual(COLUMNAS_INICIALES);
+  });
+});
+describe("Apariencia recordada del listado", () => {
+  it("inicia en densidad Compacta y con filas coloreadas", () => {
+    expect(DENSIDAD_INICIAL).toBe("compacta");
+    expect(COLOREAR_FILAS_INICIAL).toBe(true);
+    expect(normalizarDensidad("desconocida")).toBe("compacta");
+    expect(normalizarColorearFilas(null)).toBe(true);
+  });
+  it("conserva Cómoda y la desactivación del color cuando son preferencias válidas", () => {
+    expect(normalizarDensidad("comoda")).toBe("comoda");
+    expect(normalizarColorearFilas(false)).toBe(false);
+  });
+});
+describe("Color de atraso de ETA, solo presentación", () => {
+  it("usa rojo desde diez días de atraso", () => {
+    expect(tonoAtrasoEta(-10)).toBe("rojo");
+    expect(tonoAtrasoEta(-25)).toBe("rojo");
+  });
+  it("usa naranja entre cinco y nueve días de atraso", () => {
+    expect(tonoAtrasoEta(-5)).toBe("naranja");
+    expect(tonoAtrasoEta(-9)).toBe("naranja");
+  });
+  it("usa neutro por debajo de cinco días, con ETA futura o sin ETA", () => {
+    expect(tonoAtrasoEta(-4)).toBe("neutro");
+    expect(tonoAtrasoEta(0)).toBe("neutro");
+    expect(tonoAtrasoEta(7)).toBe("neutro");
+    expect(tonoAtrasoEta(null)).toBe("neutro");
   });
 });
 describe("Coincidencias en Completados", () => {

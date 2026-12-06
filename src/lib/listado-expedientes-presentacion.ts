@@ -10,6 +10,26 @@ export function normalizarColumnas(valor: unknown): ColumnaExpediente[] {
   if (!Array.isArray(valor)) return [...COLUMNAS_INICIALES];
   return COLUMNAS_EXPEDIENTES.filter(c => COLUMNAS_OBLIGATORIAS.includes(c) || valor.includes(c));
 }
+
+export const DENSIDADES_EXPEDIENTES = ["compacta", "comoda"] as const;
+export type DensidadExpedientes = typeof DENSIDADES_EXPEDIENTES[number];
+export const DENSIDAD_INICIAL: DensidadExpedientes = "compacta";
+export const COLOREAR_FILAS_INICIAL = true;
+export function normalizarDensidad(valor: unknown): DensidadExpedientes {
+  return DENSIDADES_EXPEDIENTES.includes(valor as DensidadExpedientes) ? valor as DensidadExpedientes : DENSIDAD_INICIAL;
+}
+export function normalizarColorearFilas(valor: unknown) {
+  return typeof valor === "boolean" ? valor : COLOREAR_FILAS_INICIAL;
+}
+
+export type TonoAtrasoEta = "rojo" | "naranja" | "neutro";
+/** Presentation only: never feeds the existing urgency filter or alert rules. */
+export function tonoAtrasoEta(diasRestantes: number | null): TonoAtrasoEta {
+  if (diasRestantes !== null && diasRestantes <= -10) return "rojo";
+  if (diasRestantes !== null && diasRestantes <= -5) return "naranja";
+  return "neutro";
+}
+
 export function coincidenciasEnCompletados<T extends ExpedienteBuscable & { estado?: string | null }>(filas: T[], consulta: string) {
   const q = normalizarBusqueda(consulta.trim());
   if (!q) return [];
