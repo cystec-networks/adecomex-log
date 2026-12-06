@@ -317,6 +317,7 @@ export function VisorPdf({
               onPagina={setActual}
               onError={(mensaje) => { setError(mensaje); onError?.(mensaje); }}
               onListo={() => { setListo(true); onListo?.(); }}
+              onFase={onFase}
             /> : <MotorPdf
               key={claveArchivo}
               ref={motor}

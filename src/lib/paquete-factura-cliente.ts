@@ -60,6 +60,15 @@ export async function combinarFacturaCliente(
   return { bytes: incluidos.length ? await pdf.save() : null, faltantes, incluidos };
 }
 
+export function cambiosCorreoCliente(numero: string, destinatario: string, archivo: string, encf: string) {
+  return {
+    destinatario,
+    asunto: `Factura de Gestión Aduanal - Expediente ${numero}`,
+    archivo,
+    encf,
+  };
+}
+
 export function correoFacturaCliente(numero: string, cliente: { nombre?: string | null; email?: string | null }, encf: string) {
   if (!encf.trim()) throw new Error("Falta el e-NCF de la Factura de Gestión Aduanal en Finanzas para preparar el correo.");
   const params = new URLSearchParams({

@@ -260,8 +260,8 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
             marcarFase("lectura");
             tarea = pdfjs.getDocument({ ...comun, data });
           } else {
-            const total = bytes;
-            if (!total || total <= 0) throw new Error("Descarga: no se pudo determinar el tamaño necesario para leer por partes.");
+            const total = bytes ?? 0;
+            if (total <= 0) throw new Error("Descarga: no se pudo determinar el tamaño necesario para leer por partes.");
             const hasta = Math.min(total, BYTES_INICIALES_PDF);
             const primera = await pedirRango(obtener, 0, hasta, abortar.signal, eventos);
             const datos = await leerCuerpoCompleto(primera, progreso);
@@ -271,7 +271,7 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
               marcarFase("lectura");
               tarea = pdfjs.getDocument({ ...comun, data: datos });
             } else {
-              if (!respuestaRangoValida(primera, 0, hasta)) {
+              if (!respuestaRangoValida(primera, 0, hasta, datos.byteLength)) {
                 throw new Error("Descarga: el almacenamiento no confirmó correctamente la lectura parcial (se esperaba HTTP 206 y Content-Range). Reintenta con el archivo completo.");
               }
               marcarFase("lectura");
@@ -280,10 +280,11 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
                   const limite = Math.min(hastaSolicitado, total);
                   pedirRango(obtener, desde, limite, abortar.signal)
                     .then(async (r) => {
-                      if (!respuestaRangoValida(r, desde, limite)) {
+                      const b = await leerCuerpoCompleto(r);
+                      if (!respuestaRangoValida(r, desde, limite, b.byteLength)) {
                         throw new Error("Descarga: una lectura parcial no devolvió el intervalo solicitado. Reintenta con el archivo completo.");
                       }
-                      return leerCuerpoCompleto(r);
+                      return b;
                     })
                     .then((b) => { if (!cancelado) this.onDataRange(desde, b); })
                     .catch((e) => {

@@ -10,7 +10,7 @@ import { conConsignatarioEfectivo } from "@/lib/consignatario-efectivo";
 import { generarPaqueteExclusivo } from "@/lib/paquete-rectificacion";
 import { describirPaqueteAnterior, guardarPaqueteRevisado } from "@/lib/paquete-guardado";
 import { PaqueteVistaPreviaDialog, usePaqueteVistaPrevia, type PaqueteArmado, type ProgresoPaquete } from "@/components/paquete-vista-previa";
-import { PAQUETE_FACTURA_CLIENTE, CORREO_CONTABILIDAD, FACTURA_PDF_OBLIGATORIA, fuentesFacturaCliente, combinarFacturaCliente, correoFacturaCliente } from "@/lib/paquete-factura-cliente";
+import { PAQUETE_FACTURA_CLIENTE, CORREO_CONTABILIDAD, FACTURA_PDF_OBLIGATORIA, fuentesFacturaCliente, combinarFacturaCliente, correoFacturaCliente, cambiosCorreoCliente } from "@/lib/paquete-factura-cliente";
 import { ACCION_CORREO_CLIENTE } from "@/lib/paquete-envio";
 
 import { nombreArchivoStorage } from "@/lib/nombre-archivo-storage";
@@ -123,13 +123,12 @@ export function PaqueteFacturaCliente({ expedienteId, menu = false }: { expedien
       const factura = await facturaVinculada(expedienteId, expRes.data.factura_ecf_id);
       const url = correoFacturaCliente(exp.numero, exp.clientes ?? {}, factura?.encf ?? "");
       const archivo = paqueteRes.data.storage_path.split("/").pop() ?? PAQUETE_FACTURA_CLIENTE;
-      const asunto = `Factura de Gestión Aduanal - Expediente ${exp.numero}`;
       const auditoria = await supabase.from("auditoria").insert({
         entidad: "expedientes",
         entidad_id: expedienteId,
         accion: ACCION_CORREO_CLIENTE,
         usuario_id: authRes.data.user.id,
-        cambios: { destinatario: exp.clientes?.email?.trim() || CORREO_CONTABILIDAD, asunto, archivo, encf: factura?.encf ?? "" },
+        cambios: cambiosCorreoCliente(exp.numero, exp.clientes?.email?.trim() || CORREO_CONTABILIDAD, archivo, factura?.encf ?? ""),
       });
       if (auditoria.error) throw auditoria.error;
       qc.invalidateQueries({ queryKey: ["auditoria"] });

@@ -4,6 +4,10 @@ import { ACCION_CORREO_CLIENTE, ACCION_CORREO_DGA, accionCorreoPaquete, archivos
 const correos = archivosConCorreo([{ cambios: { archivo: "2_Paquete_Rectificacion_Tecnica_B.pdf" } }]);
 
 describe("paquetes enviados", () => {
+  it("usa la Auditoría del correo correspondiente a cada paquete", () => {
+    expect(accionCorreoPaquete("Paquete Rectificación Técnica")).toBe(ACCION_CORREO_DGA);
+    expect(accionCorreoPaquete("Paquete de Envío Factura Cliente")).toBe(ACCION_CORREO_CLIENTE);
+  });
   it("marca manual = enviado; correo DGA del mismo archivo = posiblemente enviado", () => {
     expect(estadoEnvioPaquete({ id: "a", storage_path: "e/1_x.pdf", enviado_en: "2026-12-01T10:00:00Z" }, correos).estado).toBe("enviado");
     expect(estadoEnvioPaquete({ id: "b", storage_path: "e/2_Paquete_Rectificacion_Tecnica_B.pdf" }, correos).estado).toBe("posible");

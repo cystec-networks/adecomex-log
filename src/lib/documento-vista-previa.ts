@@ -110,14 +110,17 @@ export async function leerCuerpoCompleto(
   return data;
 }
 
-/** Los rangos solo se usan cuando el servidor confirma 206 y el intervalo exacto. */
-export function respuestaRangoValida(respuesta: Response, desde: number, hastaExclusivo: number): boolean {
+/** Los rangos exigen 206 y la longitud exacta; Content-Range se valida cuando CORS lo expone. */
+export function respuestaRangoValida(respuesta: Response, desde: number, hastaExclusivo: number, bytesLeidos?: number): boolean {
   if (respuesta.status !== 206) return false;
+  const esperado = hastaExclusivo - desde;
+  const largo = Number(respuesta.headers.get("content-length")) || 0;
+  if (largo !== esperado || (bytesLeidos !== undefined && bytesLeidos !== esperado)) return false;
   const cabecera = respuesta.headers.get("content-range") ?? "";
+  if (!cabecera) return true; // Storage responde 206 correcto, pero CORS no expone este encabezado.
   const m = /^bytes\s+(\d+)-(\d+)\/(\d+|\*)$/i.exec(cabecera.trim());
   if (!m) return false;
   const inicio = Number(m[1]);
   const fin = Number(m[2]);
-  const largo = Number(respuesta.headers.get("content-length")) || 0;
-  return inicio === desde && fin >= inicio && fin < hastaExclusivo && (!largo || largo === fin - inicio + 1);
+  return inicio === desde && fin === hastaExclusivo - 1;
 }

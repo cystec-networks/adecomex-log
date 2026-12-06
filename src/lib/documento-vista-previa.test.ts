@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { accionesVistaPrevia, crearEnlaceVistaPrevia, ESPERA_VISTA_PREVIA_MS, estrategiaReintentoVistaPrevia, mensajeErrorPdf, motorInicialVistaPrevia, pedirArchivoVistaPrevia, tipoVistaPrevia, VIGENCIA_VISTA_PREVIA_S } from "./documento-vista-previa";
+import { accionesVistaPrevia, crearEnlaceVistaPrevia, ESPERA_VISTA_PREVIA_MS, estrategiaReintentoVistaPrevia, leerCuerpoCompleto, mensajeErrorPdf, motorInicialVistaPrevia, pedirArchivoVistaPrevia, respuestaRangoValida, siguienteEstrategiaGuardado, tipoVistaPrevia, UMBRAL_DESCARGA_COMPLETA_PDF, VIGENCIA_VISTA_PREVIA_S } from "./documento-vista-previa";
 
 describe("preview policies", () => {
   it("saved PDFs and byte-backed generated PDFs start directly in PDF.js", () => {
@@ -33,7 +33,31 @@ describe("preview policies", () => {
       expect(await obtener(true)).toBe("nuevo");
     } finally { vi.useRealTimers(); }
   });
-  it("caps the initial wait at 10 seconds", () => { expect(ESPERA_VISTA_PREVIA_MS).toBe(10_000); });
+  it("caps the post-download read/paint wait at 10 seconds and downloads up to 25 MB whole", () => {
+    expect(ESPERA_VISTA_PREVIA_MS).toBe(10_000);
+    expect(UMBRAL_DESCARGA_COMPLETA_PDF).toBe(25 * 1024 * 1024);
+  });
+  it("retry alternates whole-file and Range strategies", () => {
+    expect(siguienteEstrategiaGuardado("partes")).toBe("completo");
+    expect(siguienteEstrategiaGuardado("completo")).toBe("partes");
+  });
+  it("accepts only exact HTTP 206 ranges", () => {
+    const rango = new Response(new Uint8Array(4), { status: 206, headers: { "Content-Range": "bytes 0-3/100", "Content-Length": "4" } });
+    expect(respuestaRangoValida(rango, 0, 4, 4)).toBe(true);
+    expect(respuestaRangoValida(rango, 1, 4, 3)).toBe(false);
+    const sinContentRange = new Response(new Uint8Array(4), { status: 206, headers: { "Content-Length": "4" } });
+    expect(respuestaRangoValida(sinContentRange, 0, 4, 4)).toBe(true);
+    expect(respuestaRangoValida(sinContentRange, 0, 4, 3)).toBe(false);
+    expect(respuestaRangoValida(new Response(new Uint8Array(100), { status: 200 }), 0, 4)).toBe(false);
+  });
+  it("reads every byte and reports concrete download progress", async () => {
+    const originales = new Uint8Array([1, 2, 3, 4, 5]);
+    const respuesta = new Response(originales, { headers: { "Content-Length": "5" } });
+    const progreso: [number, number][] = [];
+    const leidos = await leerCuerpoCompleto(respuesta, (actual, total) => progreso.push([actual, total]));
+    expect([...leidos]).toEqual([...originales]);
+    expect(progreso.at(-1)).toEqual([5, 5]);
+  });
   it("uses one-hour links, signs lazily, renews before expiry and shares simultaneous requests", async () => {
     let reloj = 0; let llamadas = 0;
     const obtener = crearEnlaceVistaPrevia(async () => `url-${++llamadas}`, () => reloj);

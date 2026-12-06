@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PDFDocument } from "pdf-lib";
-import { combinarFacturaCliente, fuentesFacturaCliente, correoFacturaCliente, ORDEN_FACTURA_CLIENTE } from "./paquete-factura-cliente";
+import { combinarFacturaCliente, fuentesFacturaCliente, correoFacturaCliente, cambiosCorreoCliente, ORDEN_FACTURA_CLIENTE } from "./paquete-factura-cliente";
 
 describe("Paquete de Envío Factura Cliente", () => {
   const fuentes = () => fuentesFacturaCliente(ORDEN_FACTURA_CLIENTE.slice(1).map((d, i) => ({ tipo: d.tipos[0], storage_path: `${i + 1}.pdf` })), "0.pdf");
@@ -43,6 +43,14 @@ describe("Paquete de Envío Factura Cliente", () => {
     assert.deepEqual(result.incluidos, ["Factura de Gestión Aduanal"]);
     assert.ok(result.bytes);
     assert.equal((await PDFDocument.load(result.bytes)).getPageCount(), 1);
+  });
+  it("Auditoría del correo cita el paquete, expediente y e-NCF exactos", () => {
+    assert.deepEqual(cambiosCorreoCliente("202610I385", "cliente@example.com", "1796520105729_Paquete_Envio_Factura_Cliente_202610I385.pdf", "E310000000458"), {
+      destinatario: "cliente@example.com",
+      asunto: "Factura de Gestión Aduanal - Expediente 202610I385",
+      archivo: "1796520105729_Paquete_Envio_Factura_Cliente_202610I385.pdf",
+      encf: "E310000000458",
+    });
   });
   it("correo selecciona contabilidad y contacto capturado", () => {
     const url = new URL(correoFacturaCliente("202609I340", { email: "cliente@example.com" }, "E310000000001"));

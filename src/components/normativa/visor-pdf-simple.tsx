@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "re
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { pedirArchivoVistaPrevia, mensajeErrorPdf } from "@/lib/documento-vista-previa";
+import { pedirArchivoVistaPrevia, mensajeErrorPdf, type FaseVisorPdf } from "@/lib/documento-vista-previa";
 import type { MotorPdfApi } from "./visor-pdf-motor";
 import { imprimirDocumentoPdf } from "./visor-pdf-impresion";
 
@@ -13,6 +13,7 @@ export type MotorPdfSimpleProps = {
   onPagina: (n: number) => void;
   onError: (mensaje: string) => void;
   onListo: () => void;
+  onFase?: (fase: FaseVisorPdf) => void;
 };
 
 /** Respaldo PDF.js sin PDFViewer: una página canvas por vez y navegación propia. */
@@ -62,11 +63,13 @@ export const MotorPdfSimple = forwardRef<MotorPdfApi, MotorPdfSimpleProps>(funct
           cMapPacked: true,
           iccUrl: `${window.location.origin}/pdfjs/iccs/`,
         };
+        cb.current.onFase?.("lectura");
         tarea = pdfjs.getDocument({ ...comun, data: bytes });
         const documento = await tarea.promise;
         if (cancelado) { void documento.destroy(); return; }
         pdf.current = documento;
         cb.current.onPaginas(documento.numPages);
+        cb.current.onFase?.("pintado");
         renderizar.current = async (numero) => {
           const documentoActual = pdf.current;
           if (!documentoActual) return;

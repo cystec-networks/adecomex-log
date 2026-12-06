@@ -248,7 +248,7 @@ export function DocumentoVistaPrevia({
       setPdfjs(true);
     } else {
       setEstrategiaForzada(siguienteEstrategiaGuardado(estrategiaActualRef.current));
-      try { await obtenerUrl(true); } catch { /* el motor mostrará el error concreto */ }
+      void obtenerUrl(true).catch(() => undefined);
     }
     setIntento((n) => n + 1);
   };

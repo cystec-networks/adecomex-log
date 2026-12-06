@@ -25,6 +25,13 @@ describe("documento-versiones", () => {
   });
 });
 
+it("Auditoría legible del ciclo de paquetes y su restauración", () => {
+  expect(describirAuditoria({ entidad: "expedientes", accion: "paquete_anterior_papelera" })).toContain("30 días");
+  expect(describirAuditoria({ entidad: "expedientes", accion: "paquete_marcado_enviado", cambios: { tipo: "Paquete de Envío Factura Cliente" } })).toContain("marcado como enviado");
+  expect(describirAuditoria({ entidad: "almacenamiento", accion: "archivos_sin_uso_restaurados", cambios: { cantidad: 1, rutas: ["exp/1796497139830_Paquete.pdf"] } })).toBe("Archivo restaurado desde la Papelera: 1796497139830_Paquete.pdf");
+  expect(describirAuditoria({ entidad: "expedientes", accion: "correo_cliente_preparado" })).toBe("Correo de Factura cliente preparado");
+});
+
 it("Auditoría legible al vincular y desvincular facturas e-CF", () => {
   expect(describirAuditoria({ accion: "factura_ecf_vinculada", cambios: { encf: "E310000000400", monto: 5900, usuario: "Ana" } } as any)).toBe("Factura E310000000400 vinculada por RD$ 5,900.00 · Ana");
   expect(describirAuditoria({ accion: "factura_ecf_desvinculada", cambios: { encf: "E310000000400" } } as any)).toBe("Factura E310000000400 desvinculada");
