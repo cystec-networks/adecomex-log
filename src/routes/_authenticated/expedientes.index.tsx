@@ -11,16 +11,19 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ChevronRight, Repeat2, Trash2, AlarmClock, Plus, Copy, AlertTriangle } from "lucide-react";
+import { ChevronRight, Repeat2, Trash2, AlarmClock, Plus, Copy, AlertTriangle, Check, X } from "lucide-react";
 import { duplicarExpediente } from "@/lib/duplicar-expediente";
 import { Toggle } from "@/components/ui/toggle";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { HerramientasDgaVuceMenu, RastreosEnvioMenu } from "@/components/accesos-rapidos-expediente";
 import { EmailButton } from "@/components/email-button";
 import { TruncatedCell } from "@/components/truncated-cell";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useListadoExpedientesPreview } from "@/components/use-listado-expedientes-preview";
 import { ExpedientesListadoHeader } from "@/components/expedientes-listado-header";
+import { ExpedientesColumnas, useColumnasExpedientes } from "@/components/expedientes-columnas";
+import { ExpedientesTextoCompleto } from "@/components/expedientes-texto-completo";
+import { COLUMNAS_ANTERIORES, coincidenciasEnCompletados, hayFiltrosListado, type ColumnaExpediente } from "@/lib/listado-expedientes-presentacion";
 import { indiceBusquedaExpediente, leerExpedientesCompletos, normalizarBusqueda } from "@/lib/expedientes-busqueda";
 import { toast } from "sonner";
 import { ESTADO_LABEL, ESTADOS_FILTRO } from "@/lib/estados-expediente";
@@ -57,6 +60,22 @@ export const Route = createFileRoute("/_authenticated/expedientes/")({
 
 function Expedientes() {
   const preview = useListadoExpedientesPreview();
+  const preferenciasColumnas = useColumnasExpedientes(preview.usuarioId);
+  const columnas = preview.activa ? preferenciasColumnas.columnas : COLUMNAS_ANTERIORES;
+  const paginaRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!preview.activa) return;
+    const pagina = paginaRef.current;
+    const main = pagina?.closest("main");
+    if (!pagina || !main) return;
+    // Only the table may scroll horizontally; inherited main offsets clip every left-hand label.
+    const anterior = main.style.overflowX;
+    main.style.overflowX = "hidden";
+    main.scrollLeft = 0;
+    const observer = new ResizeObserver(() => { main.scrollLeft = 0; });
+    observer.observe(pagina);
+    return () => { observer.disconnect(); main.style.overflowX = anterior; };
+  }, [preview.activa]);
   const { tipo = "todos", estado: estadoParam, eta: etaParam } = Route.useSearch();
   const navigate = useNavigate({ from: "/expedientes/" });
   const [q, setQ] = useState("");
@@ -200,6 +219,18 @@ function Expedientes() {
     return true;
   });
 
+  const filtrosActivos = hayFiltrosListado(q, estado, etaFilter, soloUrgentes);
+  const totalPestana = (data ?? []).filter(e => tipo === "completados" ? e.estado === "completado" : e.estado !== "completado" && (tipo === "todos" || detectTipo(e) === tipo)).length;
+  const completadosCoincidentes = preview.activa && tipo !== "completados" ? coincidenciasEnCompletados(data ?? [], q).length : 0;
+  const quitarFiltros = () => {
+    setQ(""); setEstado("todos"); setEtaFilter("all"); setSoloUrgentes(false);
+    void navigate({ search: prev => ({ ...prev, estado: undefined, eta: undefined }) });
+  };
+  const verCompletados = () => {
+    setEstado("todos"); setEtaFilter("all"); setSoloUrgentes(false);
+    void navigate({ search: { tipo: "completados" } });
+  };
+
   const tipoLabel = tipo === "importacion" ? "Importaciones" : tipo === "exportacion" ? "Exportaciones" : tipo === "facturados" ? "Facturados" : tipo === "completados" ? "Completados" : "Todos los expedientes";
 
   type SortKey = "numero" | "cliente" | "numero_dua" | "bl_awb" | "fecha_compromiso" | "puerto_arribo" | "numero_vuce" | "numero_igra" | "estado";
@@ -246,14 +277,14 @@ function Expedientes() {
   const Th = ({ k, children, align = "center", className = "" }: { k: SortKey; children: React.ReactNode; align?: "left" | "right" | "center"; className?: string }) => {
     const active = isActive(k);
     const def = isDefault(k);
-    const icon = active ? (sort!.dir === "asc" ? "▲" : "▼") : def ? "▲" : "↕";
+    const icon = active ? (sort?.dir === "asc" ? "▲" : "▼") : def ? "▲" : "↕";
     const alignClass = align === "right" ? "text-right" : align === "center" ? "text-center" : "text-left";
     return (
       <th className={`px-4 py-1.5 ${alignClass} ${className}`}>
         <button
           type="button"
           onClick={() => toggleSort(k)}
-          title={active ? `Ordenado ${sort!.dir === "asc" ? "ascendente" : "descendente"} · clic para ${sort!.dir === "asc" ? "descendente" : "quitar orden"}` : def ? "Orden por defecto: ETA ascendente · clic para cambiar" : "Clic para ordenar"}
+          title={active ? `Ordenado ${sort?.dir === "asc" ? "ascendente" : "descendente"} · clic para ${sort?.dir === "asc" ? "descendente" : "quitar orden"}` : def ? "Orden por defecto: ETA ascendente · clic para cambiar" : "Clic para ordenar"}
           className={`inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider transition-colors ${active ? "text-primary" : def ? "text-foreground/80" : "text-muted-foreground hover:text-foreground"}`}
         >
           {children}
@@ -300,7 +331,8 @@ function Expedientes() {
     };
     return (
       <span
-        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium border whitespace-nowrap ${variants[estadoRaw ?? ""] ?? variants.digitar}`}
+        data-estado={estadoRaw ?? "digitar"}
+        className={`expedientes-estado-etiqueta inline-flex items-center py-0.5 rounded-full font-medium border whitespace-nowrap ${preview.activa ? "px-2 text-[12px]" : `px-2.5 text-[11px] ${variants[estadoRaw ?? ""] ?? variants.digitar}`}`}
       >
         {label}
       </span>
@@ -308,6 +340,7 @@ function Expedientes() {
   };
 
   const rowHighlight = (e: any) => {
+    if (preview.activa) return `expedientes-fila-clara expedientes-urgencia-${nivelUrgencia(e) ?? "ninguna"}`;
     const dias = e.fecha_compromiso ? daysFromToday(e.fecha_compromiso) : null;
     const transitoUrgente = e.estado === "en_transito" && dias != null && !isNaN(dias) && dias < 7;
 
@@ -341,6 +374,7 @@ function Expedientes() {
     const active = (items ?? [])
       .filter((it: any) => it.deleted_at == null)
       .sort((a: any, b: any) => (a.item_no ?? 0) - (b.item_no ?? 0));
+    if (preview.activa && active.length > 0) return <ExpedientesTextoCompleto texto={active.map((it: any) => it.detalle_producto ?? "—").join("\n")}><span className="text-muted-foreground">{active[0]?.detalle_producto ?? "—"}{active.length > 1 ? ` +${active.length - 1} más` : ""}</span></ExpedientesTextoCompleto>;
     if (active.length === 0) return <span className="text-muted-foreground">—</span>;
     const first = active[0].detalle_producto ?? "—";
     if (active.length === 1) {
@@ -362,7 +396,7 @@ function Expedientes() {
     const colapsado = !!colapsados[groupKey];
     return (
       <tr className="exp-fila-grupo bg-muted/40 cursor-pointer hover:bg-muted/60" onClick={() => toggleGrupo(groupKey)}>
-        <td colSpan={12} className="py-2 px-4">
+        <td colSpan={columnas.length} className="py-2 px-4">
           <div className="flex items-center gap-3">
             <ChevronRight className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${colapsado ? "" : "rotate-90"}`} />
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
@@ -377,9 +411,9 @@ function Expedientes() {
 
   const { data: plazosReg } = usePlazosRegimen();
   const { data: datosAlertasListado } = useDatosAlertasListado(data ?? []);
-  const ExpedienteRow = ({ e }: { e: any }) => (
-    <tr key={e.id} className={`hover:bg-muted/30 transition-colors ${rowHighlight(e)}`}>
-      <td className="px-2 py-1 align-middle whitespace-nowrap">
+  const ExpedienteRow = ({ e }: { e: any }) => {
+    const celdas: Record<ColumnaExpediente, React.ReactNode> = {
+      numero: (<td className="px-2 py-1 align-middle whitespace-nowrap">
         <Link
           to="/expedientes/$id"
           params={{ id: e.id }}
@@ -388,10 +422,11 @@ function Expedientes() {
         >
           {e.numero}
         </Link>
-      </td>
-      <td className="px-2 py-1 align-middle whitespace-nowrap text-foreground/90">
+      </td>),
+      cliente: (<td className="px-2 py-1 align-middle whitespace-nowrap text-foreground/90">
         {(() => {
           const end = (e.expediente_endosos ?? []).find((x: any) => x.activo && x.endosado);
+          if (preview.activa) return <ExpedientesTextoCompleto texto={`${e.clientes?.nombre ?? "—"}${end ? `\nEndosado a: ${end.endosado.nombre}` : ""}`}><span>{e.clientes?.nombre ?? "—"}</span>{end && <Repeat2 className="ml-1 inline size-3.5 shrink-0 text-warning-text" />}</ExpedientesTextoCompleto>;
           return end ? (
             <span className="inline-flex max-w-full items-center gap-1">
               <TruncatedCell value={e.clientes?.nombre} />
@@ -401,30 +436,30 @@ function Expedientes() {
             </span>
           ) : <TruncatedCell value={e.clientes?.nombre} />;
         })()}
-      </td>
-      <td className="px-2 py-1 align-middle text-muted-foreground text-xs whitespace-nowrap">
+      </td>),
+      mercancia: (<td className="px-2 py-1 align-middle text-muted-foreground text-xs whitespace-nowrap">
         <MercanciaCell items={e.mercancia_items} />
-      </td>
-      <td className="px-2 py-1 align-middle text-right tabular-nums text-muted-foreground text-xs whitespace-nowrap">
+      </td>),
+      dua: (<td className="px-2 py-1 align-middle text-right tabular-nums text-muted-foreground text-xs whitespace-nowrap">
         {e.numero_dua ?? "—"}
-      </td>
-      <td className="px-2 py-1 align-middle text-muted-foreground whitespace-nowrap">
+      </td>),
+      bl: (<td className="px-2 py-1 align-middle text-muted-foreground whitespace-nowrap">
         {e.bl_awb ?? "—"}
-      </td>
-      <td className="px-2 py-1 align-middle text-right tabular-nums text-muted-foreground whitespace-nowrap">
+      </td>),
+      eta: (<td className="px-2 py-1 align-middle text-right tabular-nums text-muted-foreground whitespace-nowrap">
         {(() => { const d = parseLocalDate(e.fecha_compromiso); return d ? d.toLocaleDateString("es-DO", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "—"; })()}
-      </td>
-      <td className="px-2 py-1 align-middle text-center whitespace-nowrap w-12 min-w-12">
+      </td>),
+      dias: (<td className="px-2 py-1 align-middle text-center whitespace-nowrap w-12 min-w-12">
         {(() => {
           const d = diasRestantes(e);
           if (!d) return <span className="text-muted-foreground">—</span>;
-          const toneClass = d.tone === "success"
+          const toneClass = preview.activa ? `expedientes-dias-${d.tone}` : d.tone === "success"
             ? "text-emerald-600 dark:text-emerald-400"
             : d.tone === "warning"
               ? "text-amber-600 dark:text-amber-400"
               : "text-destructive";
           return (
-            <span title={d.full} className={`inline-flex items-center gap-1 text-xs font-medium tabular-nums ${toneClass}`}>
+            <span title={d.full} className={`expedientes-dias-etiqueta inline-flex items-center gap-1 text-xs font-medium tabular-nums ${toneClass}`}>
               {(() => {
                 const n = nivelUrgencia(e);
                 if (!n) return null;
@@ -440,7 +475,7 @@ function Expedientes() {
                     : "Atención: plazo legal de presentación en curso (5 días hábiles)";
                 return (
                   <span title={label} aria-label={label}>
-                    <AlarmClock className={`h-3.5 w-3.5 ${cls}`} />
+                    <AlarmClock className={`h-3.5 w-3.5 ${preview.activa ? "" : cls}`} />
                   </span>
                 );
               })()}
@@ -448,19 +483,19 @@ function Expedientes() {
             </span>
           );
         })()}
-      </td>
-      <td className="exp-puerto-celda px-2 py-1 align-middle text-muted-foreground text-xs whitespace-nowrap">
+      </td>),
+      puerto: (<td className="exp-puerto-celda px-2 py-1 align-middle text-muted-foreground text-xs whitespace-nowrap">
         {/* Texto plano del puerto, al ancho justo de los nombres cortos; los
             largos se truncan con el nombre completo en el tooltip (criterio CLIENTE). */}
         <TruncatedCell value={e.puerto_arribo} maxClass="max-w-[5rem]" />
-      </td>
-      <td className="px-2 py-1 align-middle text-right text-muted-foreground text-xs tabular-nums whitespace-nowrap">
+      </td>),
+      vuce: (<td className="px-2 py-1 align-middle text-right text-muted-foreground text-xs tabular-nums whitespace-nowrap">
         {e.numero_vuce ?? "—"}
-      </td>
-      <td className="px-2 py-1 align-middle text-right text-muted-foreground text-xs tabular-nums whitespace-nowrap">
+      </td>),
+      despacho: (<td className="px-2 py-1 align-middle text-right text-muted-foreground text-xs tabular-nums whitespace-nowrap">
         {String(e.numero_igra ?? "").trim() ? e.numero_igra : "—"}
-      </td>
-      <td className="px-2 py-1 align-middle text-center whitespace-nowrap">
+      </td>),
+      estado: (<td className="px-2 py-1 align-middle text-center whitespace-nowrap">
         {(() => {
           const fv = e.estado === "verificar" ? fechaVerificacion(e) : null;
           const m = fv ? String(fv).match(/^(\d{4})-(\d{2})-(\d{2})/) : null;
@@ -486,8 +521,8 @@ function Expedientes() {
             </div>
           );
         })()}
-      </td>
-      <td className="w-14 min-w-14 max-w-14 px-2 py-1 align-middle text-center whitespace-nowrap">
+      </td>),
+      alerta: (<td className="w-14 min-w-14 max-w-14 px-2 py-1 align-middle text-center whitespace-nowrap">
         {(() => {
           const alertas = alertasExpedienteCompartidas(e, plazosReg, datosAlertasListado?.[e.id]);
           const pin = alertas.find(a => a.id === "pin-dga");
@@ -517,9 +552,8 @@ function Expedientes() {
             </TooltipProvider>
           );
         })()}
-      </td>
-
-      <td className="px-1 py-1 align-middle text-right whitespace-nowrap">
+      </td>),
+      acciones: (<td className="px-1 py-1 align-middle text-right whitespace-nowrap">
         <RastreosEnvioMenu variant="icon" className="h-7 w-7" />
         <WhatsAppButton
           phone={e.clientes?.telefono}
@@ -556,14 +590,15 @@ function Expedientes() {
         >
           <Trash2 className="h-4 w-4" />
         </Button>
-      </td>
-    </tr>
-  );
+      </td>)
+    };
+    return <tr className={`hover:bg-muted/30 transition-colors ${rowHighlight(e)}`}>{columnas.map(c => <Fragment key={c}>{celdas[c]}</Fragment>)}</tr>;
+  };
 
   return (
-    <div className="p-3 md:p-4 space-y-3 max-w-[1600px] mx-auto h-full flex flex-col">
+    <div ref={paginaRef} className={`p-3 md:p-4 space-y-3 max-w-[1600px] mx-auto h-full flex flex-col ${preview.activa ? "expedientes-listado-preview w-full min-w-0 overflow-x-hidden" : ""}`}>
       <div className="space-y-1.5 shrink-0">
-        {preview.activa ? <ExpedientesListadoHeader tipoLabel={tipoLabel} exportacion={tipo === "exportacion"} contador={filtered.length} cargando={isPending} query={q} onQuery={setQ} onAnterior={preview.alternar} /> : <div className="flex items-center justify-between gap-3 flex-wrap">
+        {preview.activa ? <ExpedientesListadoHeader tipoLabel={tipoLabel} exportacion={tipo === "exportacion"} contador={filtered.length} total={totalPestana} filtrando={filtrosActivos} cargando={isPending} query={q} onQuery={setQ} onAnterior={preview.alternar} /> : <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="min-w-0">
             <h1 className="font-display text-lg font-bold leading-tight truncate">Expedientes · {tipoLabel}</h1>
             <p className="expediente-nuevo-subtitle">Expedientes aduanales agrupados por tipo de solicitud.</p>
@@ -592,7 +627,7 @@ function Expedientes() {
           </div>
           <div className={`flex items-center gap-0.5 flex-wrap justify-end flex-1 ${preview.activa ? "min-w-[min(100%,430px)] [&>button]:shrink-0" : "min-w-[min(100%,520px)]"}`}>
             <Select value={estado} onValueChange={setEstado}>
-              <SelectTrigger className="w-[136px] px-2 h-8 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger className={`w-[136px] px-2 h-8 text-xs ${preview.activa && estado !== "todos" ? "border-primary bg-primary text-primary-foreground" : ""}`}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="todos">Todos los estados</SelectItem>
                 {estado.includes(",") && <SelectItem value={estado}>Estados del Dashboard</SelectItem>}
@@ -603,7 +638,7 @@ function Expedientes() {
               setEtaFilter(v);
               navigate({ search: (prev) => ({ ...prev, eta: v === "7" ? 7 : undefined }) });
             }}>
-              <SelectTrigger className="w-[118px] px-2 h-8 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger className={`w-[118px] px-2 h-8 text-xs ${preview.activa && etaFilter !== "all" ? "border-primary bg-primary text-primary-foreground" : ""}`}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Cualquier ETA</SelectItem>
                 <SelectItem value="7">Por llegar (≤7 días)</SelectItem>
@@ -613,19 +648,22 @@ function Expedientes() {
               pressed={soloUrgentes}
               onPressedChange={setSoloUrgentes}
               size="sm"
-              className="px-2 gap-1 data-[state=on]:bg-orange-100 data-[state=on]:text-orange-700 dark:data-[state=on]:bg-orange-950/40 dark:data-[state=on]:text-orange-300"
+              className={preview.activa ? "expedientes-filtro-urgente px-2 gap-1" : "px-2 gap-1 data-[state=on]:bg-orange-100 data-[state=on]:text-orange-700 dark:data-[state=on]:bg-orange-950/40 dark:data-[state=on]:text-orange-300"}
               title="Filtrar expedientes urgentes: plazo legal de presentación (5 días hábiles desde la llegada real) o ETA a menos de 3 días"
             >
-              <AlarmClock className="h-3.5 w-3.5" />
+              {preview.activa && soloUrgentes ? <Check className="h-3.5 w-3.5" /> : <AlarmClock className="h-3.5 w-3.5" />}
               <span className="text-xs">Solo urgentes ETA</span>
             </Toggle>
+            {preview.activa && <ExpedientesColumnas {...preferenciasColumnas} />}
+            {preview.activa && filtrosActivos && <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-[13px]" onClick={quitarFiltros}><X className="size-3.5" />{[q.trim().length > 0, estado !== "todos", etaFilter !== "all", soloUrgentes].filter(Boolean).length > 1 ? "Quitar filtros" : "Quitar filtro"}</Button>}
             {!preview.activa && <Input placeholder="Buscar por BL/AWB, expediente, cliente, mercancía o contenedor..." value={q} onChange={(e) => setQ(e.target.value)} className="min-w-[120px] flex-1 max-w-xs h-8 text-[13px]" />}
           </div>
         </div>
       </div>
 
-      <Card className="overflow-hidden flex-1 min-h-0 flex flex-col">
-        <CardContent className="p-0 flex-1 min-h-0">
+      {completadosCoincidentes > 0 && <div role="status" className="flex min-w-0 flex-wrap items-center gap-2 text-[13px] text-muted-foreground"><span>Hay {completadosCoincidentes} {completadosCoincidentes === 1 ? "coincidencia" : "coincidencias"} en Completados</span><Button variant="link" size="sm" className="h-6 px-1" onClick={verCompletados}>Ver</Button></div>}
+      <Card className="overflow-hidden flex-1 min-w-0 min-h-0 flex flex-col">
+        <CardContent className="p-0 flex-1 min-w-0 min-h-0">
           {preview.activa && isPending && <p role="status" className="px-4 py-8 text-center text-sm text-muted-foreground">Cargando expedientes…</p>}
           {preview.activa && isError && <div role="alert" className="px-4 py-8 text-center text-sm text-destructive">No se pudieron cargar todos los expedientes.<Button variant="outline" size="sm" className="ml-2" onClick={() => { void refetch(); }}>Reintentar</Button></div>}
           {filtered.length === 0 && !(preview.activa && (isPending || isError)) && (
@@ -641,23 +679,27 @@ function Expedientes() {
                     <span className="text-xs font-semibold uppercase tracking-wide text-foreground/80">{grupoLabel[g]}</span>
                     <Badge variant="secondary" className="text-[10px]">{rows.length}</Badge>
                   </div>
-                  <table className="expedientes-tabla w-full text-[13px] border-separate border-spacing-0">
+                  <table className={`expedientes-tabla w-full text-[13px] border-separate border-spacing-0 ${preview.activa ? "expedientes-tabla-preview" : ""}`}>
+                    {preview.activa && <colgroup>{columnas.map(c => <col key={c} className={`expedientes-col-${c}`} />)}</colgroup>}
                     <thead className="sticky-table-header bg-muted/30 border-b [&_th]:top-[33px]">
-                      <tr>
-                        <Th k="numero" className="px-2 whitespace-nowrap">Expediente</Th>
-                        <Th k="cliente" className="px-2 whitespace-nowrap">Cliente</Th>
-                        <th className="px-2 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">Mercancía</th>
-                        <Th k="numero_dua" className="px-2 whitespace-nowrap">DUA</Th>
-                        <Th k="bl_awb" className="px-2 whitespace-nowrap">BL / AWB</Th>
-                        <Th k="fecha_compromiso" className="px-2 whitespace-nowrap">ETA</Th>
-                        <th className="px-2 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap w-12 min-w-12">Días</th>
-                        <Th k="puerto_arribo" className="px-2 whitespace-nowrap exp-puerto-col">Puerto</Th>
-                        <Th k="numero_vuce" className="px-2 whitespace-nowrap">Permiso VUCE</Th>
-                        <Th k="numero_igra" className="px-2 whitespace-nowrap">N.º Despacho</Th>
-                        <Th k="estado" className="px-2 whitespace-nowrap">Estado</Th>
-                        <th className="w-14 min-w-14 max-w-14 px-2 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">Alerta</th>
-                        <th className="px-1 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"></th>
-                      </tr>
+                      <tr>{columnas.map(c => {
+                        const encabezados: Record<ColumnaExpediente, React.ReactNode> = {
+                          numero: (<Th k="numero" className="px-2 whitespace-nowrap">Expediente</Th>),
+                          cliente: (<Th k="cliente" className="px-2 whitespace-nowrap">Cliente</Th>),
+                          mercancia: (<th className="px-2 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">Mercancía</th>),
+                          dua: (<Th k="numero_dua" className="px-2 whitespace-nowrap">DUA</Th>),
+                          bl: (<Th k="bl_awb" className="px-2 whitespace-nowrap">BL / AWB</Th>),
+                          eta: (<Th k="fecha_compromiso" className="px-2 whitespace-nowrap">ETA</Th>),
+                          dias: (<th className="px-2 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap w-12 min-w-12">Días</th>),
+                          puerto: (<Th k="puerto_arribo" className="px-2 whitespace-nowrap exp-puerto-col">Puerto</Th>),
+                          vuce: (<Th k="numero_vuce" className="px-2 whitespace-nowrap">Permiso VUCE</Th>),
+                          despacho: (<Th k="numero_igra" className="px-2 whitespace-nowrap">N.º Despacho</Th>),
+                          estado: (<Th k="estado" className="px-2 whitespace-nowrap">Estado</Th>),
+                          alerta: (<th className="w-14 min-w-14 max-w-14 px-2 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">Alerta</th>),
+                          acciones: (<th className="px-1 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"></th>)
+                        };
+                        return <Fragment key={c}>{encabezados[c]}</Fragment>;
+                      })}</tr>
                     </thead>
 
                     {(() => {

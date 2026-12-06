@@ -429,6 +429,53 @@
   gap: 0.25rem; min-width: 0;
 }
 .expedientes-tabla .exp-estado-unica { display: none; }
+.expedientes-listado-preview { max-width: 1600px; }
+.expedientes-listado-preview > div { min-width: 0; }
+.expedientes-listado-header { grid-template-columns: minmax(150px, 1fr) auto; }
+@media (max-width: 639px) {
+  .expedientes-listado-header .expedientes-listado-busqueda { grid-column: 1 / -1; width: 100%; max-width: 320px; }
+  .expedientes-listado-header .expedientes-listado-acciones { grid-column: 1 / -1; flex-wrap: wrap; justify-content: flex-start; margin-left: 0; max-width: 100%; }
+}
+.expedientes-tabla-preview { table-layout: fixed; width: 100%; min-width: 100%; }
+.expedientes-tabla-preview .expedientes-col-numero { width: 116px; }
+.expedientes-tabla-preview .expedientes-col-cliente { width: 176px; }
+.expedientes-tabla-preview .expedientes-col-estado { width: 136px; }
+.expedientes-tabla-preview .expedientes-col-alerta { width: 56px; }
+.expedientes-tabla-preview .expedientes-col-eta { width: 80px; }
+.expedientes-tabla-preview .expedientes-col-dias { width: 58px; }
+.expedientes-tabla-preview .expedientes-col-mercancia { width: 176px; }
+.expedientes-tabla-preview .expedientes-col-bl { width: 160px; }
+.expedientes-tabla-preview .expedientes-col-puerto { width: 88px; }
+.expedientes-tabla-preview .expedientes-col-despacho { width: 148px; }
+.expedientes-tabla-preview .expedientes-col-dua { width: 190px; }
+.expedientes-tabla-preview .expedientes-col-vuce { width: 150px; }
+.expedientes-tabla-preview .expedientes-col-acciones { width: 148px; }
+.expedientes-tabla-preview td { overflow: hidden; text-overflow: ellipsis; }
+.expedientes-tabla-preview .expedientes-fila-clara { background: var(--card); }
+.expedientes-tabla-preview .expedientes-fila-clara:hover { background: var(--muted); }
+.expedientes-tabla-preview .expedientes-fila-clara td { border-bottom: 1px solid var(--border); }
+.expedientes-tabla-preview .expedientes-fila-clara td:first-child { border-left: 3px solid transparent; }
+.expedientes-tabla-preview .expedientes-urgencia-critico td:first-child { border-left-color: var(--destructive); }
+.expedientes-tabla-preview .expedientes-urgencia-urgente td:first-child { border-left-color: var(--warning); }
+.expedientes-tabla-preview .expedientes-urgencia-atencion td:first-child { border-left-color: var(--info); }
+.expedientes-tabla-preview .expedientes-estado-etiqueta {
+  --estado-color: var(--estado-programado);
+  color: var(--estado-color); background: color-mix(in oklch, var(--estado-color) 10%, var(--card));
+  border-color: color-mix(in oklch, var(--estado-color) 20%, var(--border));
+}
+.expedientes-tabla-preview [data-estado="en_transito"] { --estado-color: var(--info); }
+.expedientes-tabla-preview [data-estado="manifestado"] { --estado-color: var(--estado-facturado); }
+.expedientes-tabla-preview [data-estado="presentar"] { --estado-color: var(--estado-en-transito); }
+.expedientes-tabla-preview [data-estado="verificar"] { --estado-color: var(--warning-text); }
+.expedientes-tabla-preview [data-estado="despachado"],
+.expedientes-tabla-preview [data-estado="entregado"],
+.expedientes-tabla-preview [data-estado="completado"] { --estado-color: var(--estado-entregado); }
+.expedientes-tabla-preview [data-estado="facturar"] { --estado-color: var(--estado-facturado); }
+.expedientes-tabla-preview .expedientes-dias-etiqueta { padding: 2px 4px; border-radius: 4px; }
+.expedientes-tabla-preview .expedientes-dias-success { color: var(--estado-entregado); background: color-mix(in oklch, var(--success) 12%, var(--card)); }
+.expedientes-tabla-preview .expedientes-dias-warning { color: var(--warning-text); background: color-mix(in oklch, var(--warning) 15%, var(--card)); }
+.expedientes-tabla-preview .expedientes-dias-danger { color: var(--destructive); background: color-mix(in oklch, var(--destructive) 10%, var(--card)); }
+.expedientes-listado-preview .expedientes-filtro-urgente[data-state="on"] { background: var(--primary); color: var(--primary-foreground); }
 /* Área de tabla angosta: estado y vigencia en una sola pill «Estado · Vigencia». */
 @container exp-tabla (max-width: 750px) {
   .expedientes-tabla .exp-estado-doble { display: none; }

@@ -9,8 +9,9 @@ import { HerramientasDgaVuceItems, HerramientasDgaVuceMenu, RastreosEnvioItems, 
 import { compactacionListado } from "@/lib/expedientes-busqueda";
 import { esAtajoBusqueda, puedeEnfocarBusqueda } from "@/lib/busqueda-atajos";
 
-export function ExpedientesListadoHeader({ tipoLabel, exportacion, contador, cargando, query, onQuery, onAnterior }: {
+export function ExpedientesListadoHeader({ tipoLabel, exportacion, contador, total, filtrando, cargando, query, onQuery, onAnterior }: {
   tipoLabel: string; exportacion: boolean; contador: number; cargando: boolean;
+  total: number; filtrando: boolean;
   query: string; onQuery: (value: string) => void; onAnterior: () => void;
 }) {
   const rowRef = useRef<HTMLDivElement>(null);
@@ -47,17 +48,17 @@ export function ExpedientesListadoHeader({ tipoLabel, exportacion, contador, car
   const compact = "px-2 gap-1 [&_svg]:m-0 text-[13px] whitespace-nowrap";
   const hiddenTool = "absolute invisible pointer-events-none";
   return (
-    <div ref={rowRef} data-testid="expedientes-header-preview" className={`relative flex min-w-0 items-center gap-1.5 ${layout.dosLineas ? "flex-wrap" : "flex-nowrap"}`}>
-      <div ref={titleRef} className="w-[100px] min-w-0 shrink-0" title={`${tipoLabel} · ${contador} expedientes`}>
+    <div ref={rowRef} data-testid="expedientes-header-preview" className={`expedientes-listado-header relative grid min-w-0 items-center gap-1.5 sm:flex ${layout.dosLineas ? "sm:flex-wrap" : "sm:flex-nowrap"}`}>
+      <div ref={titleRef} className="w-[150px] min-w-[150px] shrink-0" title={`${tipoLabel} · ${contador} expedientes`}>
         <h1 className="font-display text-base font-bold leading-tight">Expedientes</h1>
-        <p className="truncate text-[11px] leading-4 text-muted-foreground">{tipoLabel}</p>
-        <p aria-live="polite" className="text-[11px] leading-4 text-muted-foreground">{cargando ? "Cargando…" : `${contador} expedientes`}</p>
+        <p className="text-[11px] leading-4 text-muted-foreground">{tipoLabel}</p>
+        <p aria-live="polite" className="text-[11px] leading-4 text-muted-foreground">{cargando ? "Cargando…" : filtrando ? `${contador} de ${total} expedientes` : `${contador} expedientes`}</p>
       </div>
-      <div className={`relative min-w-[180px] flex-1 ${layout.dosLineas ? "max-md:basis-[calc(100%-110px)]" : ""}`}>
+      <div className="expedientes-listado-busqueda relative min-w-[180px] max-w-[320px] flex-1">
         <Search aria-hidden="true" className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <Input ref={inputRef} aria-label="Buscar en expedientes" aria-keyshortcuts="/" placeholder="Buscar en expedientes…" value={query} onChange={e => onQuery(e.target.value)} className="h-8 min-w-0 pl-7 text-[13px] max-md:text-base" />
       </div>
-      <div className={`flex shrink-0 items-center gap-1 ${layout.dosLineas ? "ml-auto flex-wrap justify-end" : ""}`}>
+      <div className={`expedientes-listado-acciones ml-auto flex shrink-0 items-center gap-1 ${layout.dosLineas ? "flex-wrap justify-end" : ""}`}>
         <div ref={dgaRef} inert={layout.ocultarDga} aria-hidden={layout.ocultarDga} className={layout.ocultarDga ? hiddenTool : "shrink-0"}>
           <HerramientasDgaVuceMenu compacto className={compact} />
         </div>
