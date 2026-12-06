@@ -4,6 +4,8 @@ export type EditorExpediente = {
   guardar: () => Promise<unknown>;
   /** Solo los formularios de ventana (borradores) se pueden descartar desde el encabezado. */
   descartar?: () => void;
+  /** Restablece únicamente cambios locales de la ficha al último guardado. */
+  cancelar?: () => void;
 };
 
 /** Los editores se consultan justo antes de guardar, no al cambiar de ficha. */
@@ -41,5 +43,14 @@ export class GuardadoExpediente {
     this.guardando = Promise.resolve().then(trabajo);
     this.emitir();
     return this.guardando;
+  };
+  cancelarEdicion = (): boolean => {
+    if (this.pendiente) return false;
+    const cambios = [...this.editores.values()].filter((e) => e.hayCambios);
+    if (cambios.some((e) => !e.cancelar && !e.descartar)) return false;
+    for (const editor of cambios) (editor.cancelar ?? editor.descartar)?.();
+    this.estado = null;
+    this.emitir();
+    return true;
   };
 }

@@ -156,12 +156,12 @@ export function RequisitosCierrePanel({ exp, onIrFicha, accionHost = null, accio
   const permiteReabrir = puedeReabrir(roles);
   const pendientesSnap: string[] = Array.isArray(snap?.pendientes) ? snap.pendientes : [];
 
-  const accionCompletar = permiteCompletar && <Button type="button" size="sm" className={accionesEnBarra ? "h-8" : "h-7"}
+  const accionCompletar = permiteCompletar && <span className="inline-flex" title={completado ? "El expediente ya está Completado" : !ev ? "Revisando requisitos de cierre" : undefined}><Button type="button" size="sm" className={accionesEnBarra ? "h-8" : "h-7"}
     variant={!completado && ev ? "default" : "outline"} disabled={completado || !ev}
     title={completado ? "El expediente ya está Completado" : !ev ? "Revisando requisitos de cierre" : undefined}
     onClick={() => { setMotivo(""); setDialogo("completar"); }}>
     <CheckCircle2 className="mr-1 h-3.5 w-3.5" />{completado ? "Completado" : "Marcar Completado"}
-  </Button>;
+  </Button></span>;
   return (
     <section aria-label="Requisitos de cierre" className={cn("mb-3 rounded-md border px-3 py-2", completado ? "border-[var(--success)]/40 bg-[var(--success)]/5" : ev?.listo ? "border-[var(--success)]/40" : "border-border")}>
       <Collapsible open={abierto} onOpenChange={setAbierto}>

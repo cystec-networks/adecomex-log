@@ -36,4 +36,19 @@ describe("Guardado global del expediente", () => {
     assert.equal(r.hayDescartables, false);
     r.descartar(); assert.equal(r.hayCambios, true);
   });
+  it("cancelar edición restaura fichas y ventanas sin guardar ni tocar datos confirmados", () => {
+    const r = new GuardadoExpediente(); let generales = "nuevo"; let ventana = "borrador"; let guardados = 0;
+    r.registrar("generales", { hayCambios: true, pendiente: false, guardar: async () => { guardados++; }, cancelar: () => { generales = "último guardado"; } });
+    r.registrar("ventana", { hayCambios: true, pendiente: false, guardar: async () => { guardados++; }, descartar: () => { ventana = ""; } });
+    r.registrar("confirmado", { hayCambios: false, pendiente: false, guardar: async () => {}, cancelar: () => { throw Error("No debe tocar datos confirmados"); } });
+    assert.equal(r.cancelarEdicion(), true); assert.equal(generales, "último guardado"); assert.equal(ventana, ""); assert.equal(guardados, 0);
+  });
+  it("no cancela parcialmente si falta una salida o hay un guardado pendiente", () => {
+    const r = new GuardadoExpediente(); let cancelados = 0;
+    r.registrar("uno", { hayCambios: true, pendiente: false, guardar: async () => {}, cancelar: () => { cancelados++; } });
+    r.registrar("otro", { hayCambios: true, pendiente: false, guardar: async () => {} });
+    assert.equal(r.cancelarEdicion(), false); assert.equal(cancelados, 0);
+    r.registrar("otro", { hayCambios: true, pendiente: true, guardar: async () => {}, cancelar: () => { cancelados++; } });
+    assert.equal(r.cancelarEdicion(), false); assert.equal(cancelados, 0);
+  });
 });

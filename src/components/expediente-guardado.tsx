@@ -11,7 +11,7 @@ export function useGuardadoExpediente() {
   useSyncExternalStore(registro?.subscribe ?? (() => () => {}), () => registro?.revision ?? 0, () => 0);
   return registro;
 }
-export function useEditorExpediente(hayCambios: boolean, pendiente: boolean, guardar: () => Promise<unknown>, descartar?: () => void) {
+export function useEditorExpediente(hayCambios: boolean, pendiente: boolean, guardar: () => Promise<unknown>, descartar?: () => void, cancelar?: () => void) {
   const registro = useContext(Context);
   const id = useId();
   const callback = useRef(guardar);
@@ -19,9 +19,12 @@ export function useEditorExpediente(hayCambios: boolean, pendiente: boolean, gua
   const descarte = useRef(descartar);
   descarte.current = descartar;
   const descartable = Boolean(descartar);
+  const cancelacion = useRef(cancelar);
+  cancelacion.current = cancelar;
+  const cancelable = Boolean(cancelar);
   useEffect(() => {
-    registro?.registrar(id, { hayCambios, pendiente, guardar: () => callback.current(), descartar: descartable ? () => descarte.current?.() : undefined });
-  }, [registro, id, hayCambios, pendiente, descartable]);
+    registro?.registrar(id, { hayCambios, pendiente, guardar: () => callback.current(), descartar: descartable ? () => descarte.current?.() : undefined, cancelar: cancelable ? () => cancelacion.current?.() : undefined });
+  }, [registro, id, hayCambios, pendiente, descartable, cancelable]);
   useEffect(() => () => registro?.retirar(id), [registro, id]);
 }
 

@@ -527,13 +527,18 @@ function ControlesGuardadoHeader({ expedienteId, compacto = false, soloGuardar =
           className={compacto ? "relative w-24 shrink-0 px-3" : "relative w-32 shrink-0 px-3"}
           disabled={!registro?.hayCambios || registro?.pendiente}
           onClick={() => { void registro?.guardar().catch(() => toast.error("No se pudieron guardar todos los cambios; revisa los datos pendientes.")); }}
-          title="Guardar cambios de todas las fichas"
+          title={!registro?.hayCambios ? "Sin cambios" : "Guardar cambios de todas las fichas"}
           aria-label="Guardar cambios"
         >
           {registro?.hayCambios && <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-background bg-warning" />}
-          {registro?.pendiente ? "Guardando…" : compacto ? "Guardar" : "Guardar cambios"}
+          {registro?.pendiente ? "Guardando…" : !registro?.hayCambios ? "Sin cambios" : compacto ? "Guardar" : "Guardar cambios"}
         </Button>
       )}
+      {st?.editable && <Button type="button" size="sm" variant="outline" disabled={registro?.pendiente} onClick={() => {
+        if (registro?.hayCambios && !confirm("¿Cancelar edición y descartar todos los cambios sin guardar? Los datos ya guardados no se modifican.")) return;
+        if (registro && !registro.cancelarEdicion()) { toast.error("No se pudo cancelar mientras hay un guardado pendiente o un formulario sin salida de cancelación."); return; }
+        window.dispatchEvent(new Event("exp-cancelar-edicion"));
+      }}>Cancelar edición</Button>}
       {!soloGuardar && registro?.hayDescartables && (
         <Button
           variant="outline" size="icon" className="h-8 w-8 shrink-0"
@@ -1491,7 +1496,7 @@ function DetalleExpediente() {
                 <AccionesOcasionalesGuardado expedienteId={id} />
                 {canEditExpediente && <DropdownMenuItem onSelect={abrirEndoso}><Repeat2 className="h-4 w-4" />Agregar endoso</DropdownMenuItem>}
                 <DropdownMenuSeparator />
-                {expData.rectificacion_tecnica && <CorreoDgaButton expedienteId={id} menu />}
+                {expData.rectificacion_tecnica ? <CorreoDgaButton expedienteId={id} menu /> : <DropdownMenuItem disabled><Mail className="h-4 w-4" /><span>Preparar Correo a DGA<small className="block text-xs">Requiere Rectificación técnica = Sí</small></span></DropdownMenuItem>}
                 <PaqueteFacturaCliente expedienteId={id} menu acciones="correo" />
                 {roles?.includes("admin") && <>
                   <DropdownMenuSeparator />
@@ -1592,7 +1597,7 @@ function DetalleExpediente() {
         </div>
         <div className="expediente-info-fila3">
           <div className="flex h-8 min-w-0 items-center gap-1.5">
-            <Label className="mb-0 whitespace-nowrap text-xs text-muted-foreground md:text-sm">Etapa :</Label>
+            <Label className="mb-0 whitespace-nowrap text-xs text-muted-foreground md:text-sm">Requisitos cumplidos:</Label>
             <span className="text-xs font-medium md:text-sm" title="Hitos del Checklist de Despacho + documentos del Checklist de Recepción recibidos + permisos aprobados (sin contar «No aplica»)">{etapa.cumplidos} de {etapa.total}</span>
           </div>
           <CampoHeader etiqueta="Declaración DUA" valor={expData.numero_dua} largo />
@@ -2977,7 +2982,15 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
     crear.mutate();
   };
 
-  useEditorExpediente(hayCambios, save.isPending, () => save.mutateAsync());
+  useEditorExpediente(hayCambios, save.isPending, () => save.mutateAsync(), undefined, () => {
+    if (baseRef.current) {
+      const [formGuardado, contenedoresGuardados, serviciosGuardados] = JSON.parse(baseRef.current);
+      setForm(formGuardado);
+      setContenedores(contenedoresGuardados);
+      setFilasServicioAduanero(serviciosGuardados);
+    }
+    setEstadoGuardado(null);
+  });
 
   // Publica el estado de guardado para los botones del panel superior fijo.
   useEffect(() => {
@@ -2988,8 +3001,10 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
   useEffect(() => {
     if (isNuevo) return;
     const onEdit = () => setModoEdicion(true);
+    const onCancel = () => setModoEdicion(false);
     window.addEventListener("exp-editar", onEdit);
-    return () => { window.removeEventListener("exp-editar", onEdit); };
+    window.addEventListener("exp-cancelar-edicion", onCancel);
+    return () => { window.removeEventListener("exp-editar", onEdit); window.removeEventListener("exp-cancelar-edicion", onCancel); };
   });
 
   const BotonesAccion = () => !isNuevo || !nuevoAccionesHost ? null : createPortal(
@@ -7516,7 +7531,7 @@ function LiquidacionFinalSection({ exp, draft, setDraft }: { exp: any; draft: Re
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["mercancia-items", exp.id] }); setDraft({}); toast.success("Cambios de Liquidación guardados"); },
     onError: (e: any) => toast.error(e.message),
   });
-  useEditorExpediente(canEdit && Object.keys(draft).length > 0, guardarBorrador.isPending || guardarVenta.isPending || finalizar.isPending, () => guardarBorrador.mutateAsync());
+  useEditorExpediente(canEdit && Object.keys(draft).length > 0, guardarBorrador.isPending || guardarVenta.isPending || finalizar.isPending, () => guardarBorrador.mutateAsync(), undefined, () => setDraft({}));
 
   return (
     <Card>

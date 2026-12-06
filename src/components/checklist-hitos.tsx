@@ -194,7 +194,7 @@ export function ChecklistHitos({ expedienteId }: { expedienteId: string }) {
         setBorradores((prev) => { const next = { ...prev }; delete next[id]; return next; });
       }
     } finally { setGuardando(false); }
-  });
+  }, undefined, () => setBorradores({}));
 
   const { done, total, pct } = useMemo(() => {
     const t = hitos?.length ?? 0;

@@ -211,7 +211,7 @@ function Dashboard() {
           <CardContent className="p-0 overflow-auto max-h-[70vh]">
             <table className="w-full text-sm">
               <thead className="sticky-table-header text-xs text-muted-foreground border-b">
-                <tr><th className="text-left px-4 py-2">Expediente</th><th className="text-left">Estado</th><th className="text-left">Etapa</th><th /></tr>
+                <tr><th className="text-left px-4 py-2">Expediente</th><th className="text-left">Estado</th><th className="text-left">Requisitos cumplidos</th><th /></tr>
               </thead>
               <tbody>
                 {ultimosExp.map((e: any) => (
@@ -220,7 +220,7 @@ function Dashboard() {
                       <Link to="/expedientes/$id" params={{ id: e.id }} className="expediente-numero hover:underline">{e.numero ?? e.id.slice(0, 8)}</Link>
                     </td>
                     <td><EstadoBadge value={e.estado} /></td>
-                    <td><Badge variant="outline" className="text-[10px]">Etapa {e.etapa_actual ?? 1} de 14</Badge></td>
+                    <td><Badge variant="outline" className="text-[10px]">Requisitos cumplidos {e.etapa_actual ?? 1} de 14</Badge></td>
                     <td className="px-4 py-2 text-xs text-muted-foreground text-right">{new Date(e.created_at).toLocaleDateString("es-DO")}</td>
                   </tr>
                 ))}
