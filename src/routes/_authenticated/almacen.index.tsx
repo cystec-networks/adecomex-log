@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -112,14 +113,14 @@ function AlmacenPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-4">
-      <div>
+      <MarcoEncabezado>
         <h1 className="text-xl font-display font-bold flex items-center gap-2">
           <Warehouse className="h-5 w-5 text-primary" /> Existencias
         </h1>
         <p className="text-sm text-muted-foreground">
           Mercancía nacionalizada que entró a almacén desde la Liquidación Final del expediente.
         </p>
-      </div>
+      </MarcoEncabezado>
 
       <Card>
         <CardHeader className="pb-3 border-b flex-row items-center justify-between gap-3 flex-wrap">

@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
@@ -154,7 +155,7 @@ function BandejaCorreo() {
 
   return (
     <div className="p-3 md:p-4 space-y-3 max-w-[1600px] mx-auto">
-      <div className="flex items-center gap-2 flex-wrap">
+      <MarcoEncabezado className="flex items-center gap-2 flex-wrap">
         <Button variant="ghost" size="sm" asChild><Link to="/expedientes"><ArrowLeft className="h-4 w-4 mr-1" />Expedientes</Link></Button>
         <h1 className="font-display text-lg font-bold flex items-center gap-2"><Mail className="h-4 w-4" />Solicitudes recibidas por correo</h1>
         <Badge variant="secondary">{data.length}</Badge>
@@ -167,7 +168,7 @@ function BandejaCorreo() {
           )}
           <RemitentesIgnorados />
         </div>
-      </div>
+      </MarcoEncabezado>
       <p className="text-xs text-muted-foreground">Solo embarques nuevos con documentos de importación en PDF. Borradores pendientes de confirmar: no cuentan en reportes, Costos, Finanzas ni dashboards hasta «Confirmar y activar».</p>
       <AvisoDocumentosCombinados documentos={combinados} />
       <Card>

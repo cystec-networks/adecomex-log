@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,6 +26,14 @@ import { DocumentoPreviewButton } from "@/components/documento-preview-dialog";
 
 import { nombreArchivoStorage } from "@/lib/nombre-archivo-storage";
 export const Route = createFileRoute("/_authenticated/legal/documentos/")({
+  head: () => ({ meta: [
+    { title: "Documentos Legales | ADECOMEX Flow" },
+    { name: "description", content: "Documentos Legales: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:title", content: "Documentos Legales | ADECOMEX Flow" },
+    { property: "og:description", content: "Documentos Legales: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: DocumentosLegales,
 });
 
@@ -210,7 +219,7 @@ function DocumentosLegales() {
 
   return (
     <div className="p-6 space-y-6 max-w-[1600px] mx-auto">
-      <div className="flex items-center justify-between">
+      <MarcoEncabezado className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold">Documentos Legales</h1>
           <p className="text-sm text-muted-foreground">Registro de documentos legales corporativos y alertas de vencimiento.</p>
@@ -221,7 +230,7 @@ function DocumentosLegales() {
           </Button>
           <Button onClick={openNew}><Plus className="h-4 w-4 mr-1" />Nuevo documento</Button>
         </div>
-      </div>
+      </MarcoEncabezado>
 
       <div className="grid grid-cols-3 gap-3">
         <Card><CardContent className="p-4">

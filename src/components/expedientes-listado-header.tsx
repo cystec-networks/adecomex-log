@@ -52,7 +52,7 @@ export function ExpedientesListadoHeader({ tipoLabel, exportacion, contador, tot
   const hiddenTool = "absolute invisible pointer-events-none";
   const contadorVisible = cargando ? "…" : filtrando ? `${contador} de ${total}` : contador;
   return (
-    <div ref={rowRef} data-testid="expedientes-header-preview" className={`expedientes-listado-header relative flex h-8 min-w-0 items-center gap-1.5 ${distribucion.dosLineas ? "h-auto flex-wrap" : "flex-nowrap"}`}>
+    <div ref={rowRef} data-marco-fila-titulo data-testid="expedientes-header-preview" className={`expedientes-listado-header relative flex h-8 min-w-0 items-center gap-1.5 ${distribucion.dosLineas ? "h-auto flex-wrap" : "flex-nowrap"}`}>
       <div ref={titleRef} className="w-auto min-w-[150px] max-w-[220px] shrink-0 whitespace-nowrap" title={`${tipoLabel} · ${filtrando ? `${contador} de ${total}` : contador} expedientes`}>
         <h1 className="font-display text-base font-bold leading-8">Expedientes · <span aria-live="polite">{contadorVisible}</span></h1>
       </div>

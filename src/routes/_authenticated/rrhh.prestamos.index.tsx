@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -49,10 +50,10 @@ function PrestamosGeneral() {
 
   return (
     <div className="p-6 space-y-4 max-w-[1400px] mx-auto">
-      <div>
+      <MarcoEncabezado>
         <h1 className="font-display text-2xl font-bold">Préstamos a empleados</h1>
         <p className="text-sm text-muted-foreground">Control de préstamos personales de toda la empresa.</p>
-      </div>
+      </MarcoEncabezado>
 
       <ResumenPrestamos prestamos={todos} />
 

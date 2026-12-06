@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -13,6 +14,14 @@ import {
 import { ChevronLeft, ChevronRight, Info } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/dashboard-financiero")({
+  head: () => ({ meta: [
+    { title: "Dashboard Financiero | ADECOMEX Flow" },
+    { name: "description", content: "Dashboard Financiero: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:title", content: "Dashboard Financiero | ADECOMEX Flow" },
+    { property: "og:description", content: "Dashboard Financiero: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   ssr: false,
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
@@ -172,7 +181,7 @@ function DashboardFinanciero() {
   return (
     <>
       <div className="p-6 space-y-6 max-w-7xl mx-auto">
-        <div className="flex items-center justify-between flex-wrap gap-3">
+        <MarcoEncabezado className="flex items-center justify-between flex-wrap gap-3">
           <div>
             <h1 className="text-2xl font-bold">Dashboard Financiero General</h1>
             <p className="text-sm text-muted-foreground">
@@ -190,7 +199,7 @@ function DashboardFinanciero() {
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
-        </div>
+        </MarcoEncabezado>
 
         <Card className="border-blue-500/30 bg-blue-500/5">
           <CardContent className="p-4 text-sm text-muted-foreground flex gap-2">

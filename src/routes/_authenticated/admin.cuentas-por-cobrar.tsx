@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { PdfGeneradoPreviewButton } from "@/components/pdf-generado-preview-button";
 import { documentoPdfGenerado } from "@/lib/pdf-generado";
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
@@ -290,11 +291,11 @@ function CuentasPorCobrarPage() {
 
   return (
     <div className="p-6 space-y-6">
-      <div className="flex flex-wrap items-center gap-2">
+      <MarcoEncabezado className="flex flex-wrap items-center gap-2">
         <HandCoins className="h-5 w-5 text-primary" />
         <h1 className="text-2xl font-display font-bold">Cuentas por Cobrar</h1>
         <Button className="ml-auto" onClick={() => abrirAplicar()}>Aplicar pago</Button>
-      </div>
+      </MarcoEncabezado>
 
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">

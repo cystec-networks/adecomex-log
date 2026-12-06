@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -85,10 +86,10 @@ function Ordenes() {
 
   return (
     <div className="p-6 space-y-6 max-w-[1600px] mx-auto">
-      <div>
+      <MarcoEncabezado>
         <h1 className="font-display text-2xl font-bold">Órdenes de Compras</h1>
         <p className="text-sm text-muted-foreground">Órdenes de compras generadas a partir de cotizaciones de compras aprobadas.</p>
-      </div>
+      </MarcoEncabezado>
 
       <Card>
         <CardHeader className="flex-row items-center gap-3">

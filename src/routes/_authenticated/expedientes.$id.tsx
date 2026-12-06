@@ -1,4 +1,5 @@
 import { barraPreviaActiva, puedeVerBarraPrevia, CLAVE_VISTA_PREVIA_BARRA } from "@/lib/barra-expediente-vista-previa";
+import { useMarcoComun } from "@/components/marco-comun";
 import { PdfGeneradoPreviewButton } from "@/components/pdf-generado-preview-button";
 import { documentoPdfGenerado } from "@/lib/pdf-generado";
 import { camposAplicadosParaFormulario, EVENTO_AUTOCOMPLETADO_APLICADO, type DetalleAutocompletadoAplicado } from "@/lib/autocompletar-operativo-formulario";
@@ -698,6 +699,7 @@ function AccionesOcasionalesGuardado({ expedienteId }: { expedienteId: string })
 }
 
 function DetalleExpediente() {
+  const marco = useMarcoComun();
   const { id } = Route.useParams();
   const { nuevo, tipo: tipoParam } = Route.useSearch();
   const isNuevo = id === "nuevo";
@@ -1265,7 +1267,7 @@ function DetalleExpediente() {
   </div>;
 
   return (
-    <div className={cn("max-w-[1600px] mx-auto space-y-6", (isNuevo || modoEdicion) && (nuevo || isNuevo ? "bg-emerald-50/40" : "bg-amber-50/40"))}>
+    <div className={cn("marco-expediente-pagina max-w-[1600px] mx-auto space-y-6", (isNuevo || modoEdicion) && (nuevo || isNuevo ? "bg-emerald-50/40" : "bg-amber-50/40"))}>
       <ImpuestosSuspCtx.Provider value={suspEstado}>
       <Tabs value={tabActiva} onValueChange={activarFicha}>
       <div
@@ -1309,25 +1311,26 @@ function DetalleExpediente() {
         data-dos-filas={dosFilas}
       >
         <div className="space-y-1.5 md:space-y-2">
-        {puedeVerBarraPrevia(usuarioBarra?.id) && !barraPrevia && <div className="flex justify-end print:hidden">
+        {!marco.activa && puedeVerBarraPrevia(usuarioBarra?.id) && !barraPrevia && <div className="flex justify-end print:hidden">
           <Button type="button" variant="link" size="sm" className="h-auto whitespace-normal px-0 py-1 text-xs" onClick={cambiarBarra}>
             {barraPrevia ? "Volver a la barra anterior" : "Probar nueva barra del Expediente"}
           </Button>
         </div>}
-        <div className={isNuevo ? "expediente-nuevo-grid" : "expediente-header-grid"}>
+        <div data-marco-fila-titulo={!isNuevo || !marco.activa ? "" : undefined} className={isNuevo ? "expediente-nuevo-grid" : "expediente-header-grid"}>
           <Button variant="ghost" size="sm" asChild className="expediente-header-back shrink-0 px-2 md:px-3"><Link to="/expedientes"><ArrowLeft className="h-4 w-4 md:mr-1" /><span className="hidden md:inline exp-lbl-full">Volver</span></Link></Button>
           {isNuevo ? (
             <div className="expediente-nuevo-title min-w-0">
-              <h1 className="font-display whitespace-nowrap text-lg font-bold md:text-xl">Nuevo Expediente</h1>
-              <p className="expediente-nuevo-subtitle">
+              <h1 data-marco-titulo className="font-display whitespace-nowrap text-lg font-bold md:text-xl">Nuevo Expediente</h1>
+              {!marco.activa && <p className="expediente-nuevo-subtitle">
                 Completa los campos a mano, o escanea el BL y/o la factura comercial para autollenarlos. El número se genera automáticamente.
-              </p>
+              </p>}
             </div>
           ) : (
             <div className="expediente-header-number flex items-center">
               <h1 className="font-display whitespace-nowrap text-lg font-bold md:text-xl expediente-numero">{expData.numero}</h1>
             </div>
           )}
+          {isNuevo && marco.activa && <div ref={setNuevoAccionesHost} className="expediente-nuevo-submit flex shrink-0 items-center gap-2 print:hidden" />}
           {!isNuevo && (
             <div className="expediente-header-state grid min-w-0 grid-cols-[auto_minmax(0,1fr)_2rem] items-center gap-1.5">
               <Label className="mb-0 whitespace-nowrap text-xs text-muted-foreground md:text-sm">Estado:</Label>
@@ -1464,7 +1467,7 @@ function DetalleExpediente() {
               </DropdownMenu>
               <HerramientasDgaVuceMenu className="px-2" />
               <RastreosEnvioMenu className="px-2" />
-              {isNuevo && <div ref={setNuevoAccionesHost} className="expediente-nuevo-submit flex shrink-0 items-center gap-2 print:hidden" />}
+              {isNuevo && !marco.activa && <div ref={setNuevoAccionesHost} className="expediente-nuevo-submit flex shrink-0 items-center gap-2 print:hidden" />}
               </div>
             </div>
           )}
@@ -1563,6 +1566,8 @@ function DetalleExpediente() {
           </div>}
         </div>
 
+        {marco.activa && isNuevo && <p className="expediente-nuevo-subtitle">Completa los campos a mano, o escanea el BL y/o la factura comercial para autollenarlos. El número se genera automáticamente.</p>}
+        {marco.activa && puedeVerBarraPrevia(usuarioBarra?.id) && !barraPrevia && <div className="flex justify-end print:hidden"><Button type="button" variant="link" size="sm" className="h-auto whitespace-normal px-0 py-1 text-xs" onClick={cambiarBarra}>Probar nueva barra del Expediente</Button></div>}
         {!isNuevo && (
         <div className="expediente-info-tabla">
         <div className="expediente-info-fila2">

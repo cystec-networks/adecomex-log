@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -104,7 +105,7 @@ function HitosRetroactivos() {
 
   return (
     <div className="space-y-4 p-4 md:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <MarcoEncabezado className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[16px] font-semibold flex items-center gap-2"><History className="h-4 w-4" />Hitos retroactivos del Checklist</h1>
           <p className="text-[12px] text-muted-foreground">Completa los hitos 1, 2, 3, 4 y 8 vacíos con la fecha de su regla automática. Nunca toca fechas puestas a mano.</p>
@@ -112,7 +113,7 @@ function HitosRetroactivos() {
         <Button onClick={() => setConfirmarAplicar(true)} disabled={!total || aplicar.isPending}>
           {aplicar.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Wand2 className="mr-1 h-4 w-4" />}Aplicar lote ({total} hitos)
         </Button>
-      </div>
+      </MarcoEncabezado>
 
       <Card>
         <CardHeader className="pb-2"><CardTitle className="text-[14px]">Lotes aplicados</CardTitle>

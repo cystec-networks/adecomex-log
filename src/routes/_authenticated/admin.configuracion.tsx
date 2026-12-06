@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,6 +22,14 @@ import { PlazosRegimenCard } from "@/components/plazos-regimen-card";
 import { AsistentePreguntasCard } from "@/components/asistente-preguntas-card";
 
 export const Route = createFileRoute("/_authenticated/admin/configuracion")({
+  head: () => ({ meta: [
+    { title: "Configuración del sistema | ADECOMEX Flow" },
+    { name: "description", content: "Configuración del sistema: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:title", content: "Configuración del sistema | ADECOMEX Flow" },
+    { property: "og:description", content: "Configuración del sistema: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   ssr: false,
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
@@ -175,12 +184,12 @@ function AdminConfiguracion() {
 
   return (
     <div className="p-6 max-w-3xl space-y-6">
-      <div>
+      <MarcoEncabezado>
         <h1 className="text-2xl font-display font-bold">Configuración del sistema</h1>
         <p className="text-sm text-muted-foreground">
           Ajustes generales editables por administradores.
         </p>
-      </div>
+      </MarcoEncabezado>
 
       <Card>
         <CardHeader>

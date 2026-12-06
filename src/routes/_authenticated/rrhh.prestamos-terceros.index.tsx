@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -195,7 +196,7 @@ function PrestamosTerceros() {
 
   return (
     <div className="p-6 space-y-4 max-w-[1400px] mx-auto">
-      <div className="flex items-start justify-between gap-3">
+      <MarcoEncabezado className="flex items-start justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold">Préstamos a terceros</h1>
           <p className="text-sm text-muted-foreground">
@@ -212,7 +213,7 @@ function PrestamosTerceros() {
             </Button>
           )}
         </div>
-      </div>
+      </MarcoEncabezado>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Card><CardContent className="p-4"><div className="text-xs text-muted-foreground">Total prestado (activos)</div><div className="text-2xl font-bold">{money(totalPrestado)}</div></CardContent></Card>

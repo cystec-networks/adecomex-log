@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,6 +22,14 @@ import { toast } from "sonner";
 
 import { nombreArchivoStorage } from "@/lib/nombre-archivo-storage";
 export const Route = createFileRoute("/_authenticated/rrhh/empleados/$id")({
+  head: () => ({ meta: [
+    { title: "Detalle de empleado | ADECOMEX Flow" },
+    { name: "description", content: "Detalle de empleado: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:title", content: "Detalle de empleado | ADECOMEX Flow" },
+    { property: "og:description", content: "Detalle de empleado: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: EmpleadoDetalle,
 });
 
@@ -87,13 +96,13 @@ function EmpleadoDetalle() {
 
   return (
     <div className="p-6 space-y-4 max-w-[1400px] mx-auto">
-      <div className="flex items-center gap-3">
+      <MarcoEncabezado className="flex items-center gap-3">
         <Button asChild variant="ghost" size="sm">
           <Link to="/rrhh/empleados"><ArrowLeft className="h-4 w-4 mr-1" />Volver</Link>
         </Button>
         <div className="flex-1">
           <h1 className="font-display text-2xl font-bold">{emp.nombre}</h1>
-          <div className="text-sm text-muted-foreground flex gap-3">
+          <div data-marco-informacion className="text-sm text-muted-foreground flex gap-3">
             <span>{emp.cargo ?? "—"}</span>
             <span>·</span>
             <span>{emp.departamento ?? "—"}</span>
@@ -103,7 +112,7 @@ function EmpleadoDetalle() {
         <Button onClick={() => save.mutate()} disabled={save.isPending}>
           <Save className="h-4 w-4 mr-1" />{save.isPending ? "Guardando…" : "Guardar cambios"}
         </Button>
-      </div>
+      </MarcoEncabezado>
 
       <Tabs defaultValue="info">
         <TabsList>

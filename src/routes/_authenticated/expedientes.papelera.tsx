@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,6 +23,14 @@ import { TablaPapeleraDocumentos } from "@/components/documentos-papelera";
 type Kind = "expedientes" | "solicitudes" | "permisos" | "transportes" | "cotizaciones" | "ordenes" | "facturas_ecf" | "operaciones_logistica" | "gastos";
 
 export const Route = createFileRoute("/_authenticated/expedientes/papelera")({
+  head: () => ({ meta: [
+    { title: "Papelera de Reciclaje | ADECOMEX Flow" },
+    { name: "description", content: "Papelera de Reciclaje: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:title", content: "Papelera de Reciclaje | ADECOMEX Flow" },
+    { property: "og:description", content: "Papelera de Reciclaje: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Papelera,
 });
 
@@ -201,14 +210,14 @@ function Papelera() {
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-[1600px] mx-auto">
-      <div>
+      <MarcoEncabezado>
         <h1 className="font-display text-2xl font-bold flex items-center gap-2">
           <Trash2 className="h-6 w-6" /> Papelera de Reciclaje
         </h1>
         <p className="text-sm text-muted-foreground">
           Registros eliminados. Puedes restaurarlos o borrarlos definitivamente.
         </p>
-      </div>
+      </MarcoEncabezado>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as Kind | "documentos")}>
         {/* Diez pestañas: bajan de línea en vez de ensanchar la página. */}

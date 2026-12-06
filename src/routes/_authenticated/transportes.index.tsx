@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -265,13 +266,13 @@ function Transportes() {
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-[1600px] mx-auto">
-      <div className="flex items-center gap-3 flex-wrap">
+      <MarcoEncabezado className="flex items-center gap-3 flex-wrap">
         <div className="flex-1 min-w-[240px]">
           <h1 className="font-display text-2xl font-bold flex items-center gap-2"><Truck className="h-6 w-6" /> Transportes</h1>
           <p className="text-sm text-muted-foreground">Viajes y logística vinculados a expedientes.</p>
         </div>
         <Button asChild><Link to="/transportes/nuevo"><Plus className="h-4 w-4 mr-1" /> Nuevo transporte</Link></Button>
-      </div>
+      </MarcoEncabezado>
 
       <Card className="overflow-hidden">
         <CardHeader className="flex-row items-center gap-3 flex-wrap border-b pb-3">

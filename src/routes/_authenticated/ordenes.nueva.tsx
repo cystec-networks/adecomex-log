@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -109,13 +110,13 @@ function NuevaOrden() {
 
   return (
     <div className="p-6 max-w-4xl mx-auto space-y-6">
-      <div className="flex items-center gap-3">
+      <MarcoEncabezado className="flex items-center gap-3">
         <Button variant="ghost" size="sm" asChild><Link to="/ordenes"><ArrowLeft className="h-4 w-4 mr-1" />Volver</Link></Button>
         <div>
           <h1 className="font-display text-2xl font-bold">Nueva orden de compras</h1>
           <p className="text-sm text-muted-foreground">Orden de compras directa, sin cotización de compras previa.</p>
         </div>
-      </div>
+      </MarcoEncabezado>
 
       <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="space-y-6">
         <Card>

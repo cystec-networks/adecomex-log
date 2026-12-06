@@ -794,7 +794,7 @@ function Expedientes() {
             </Button>
           </div>
         </div>}
-        <div className="expedientes-listado-controles flex items-center justify-between gap-1.5 flex-wrap">
+        <div data-marco-franja className="expedientes-listado-controles flex items-center justify-between gap-1.5 flex-wrap">
           <div className={`expedientes-listado-pestanas flex items-center gap-1 min-w-0 max-w-full ${preview.activa ? "flex-nowrap shrink-0" : "flex-wrap"}`}>
             <div className={`flex gap-0.5 rounded-md border p-0.5 bg-card overflow-x-auto max-w-full ${preview.activa ? "h-8 flex-nowrap" : ""}`}>
             <Link to="/expedientes" search={{ tipo: "todos", estado: estadoParam, eta: etaParam }} className={`shrink-0 whitespace-nowrap rounded inline-flex items-center ${preview.activa ? "h-7 px-1.5 gap-1 text-xs" : "px-2 py-1 text-xs gap-1.5"} ${tipo === "todos" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>Todos {!preview.activa && <Badge variant="secondary" className="text-[10px] h-4 px-1">{countAll}</Badge>}</Link>

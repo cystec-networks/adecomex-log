@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,6 +19,14 @@ import { toast } from "sonner";
 import { useMyRoles } from "@/lib/auth-hooks";
 
 export const Route = createFileRoute("/_authenticated/academia/estudiantes")({
+  head: () => ({ meta: [
+    { title: "Estudiantes | ADECOMEX Flow" },
+    { name: "description", content: "Estudiantes: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:title", content: "Estudiantes | ADECOMEX Flow" },
+    { property: "og:description", content: "Estudiantes: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Estudiantes,
 });
 
@@ -132,7 +141,7 @@ function Estudiantes() {
 
   return (
     <div className="p-6 space-y-6 max-w-[1600px] mx-auto">
-      <div className="flex items-center justify-between">
+      <MarcoEncabezado className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold">Estudiantes</h1>
           <p className="text-sm text-muted-foreground">Personas registradas en la Academia.</p>
@@ -198,7 +207,7 @@ function Estudiantes() {
           </DialogContent>
         </Dialog>
         </div>
-      </div>
+      </MarcoEncabezado>
 
       <Input placeholder="Buscar por nombre, cédula o email..." value={q} onChange={(e) => setQ(e.target.value)} className="max-w-md" />
 

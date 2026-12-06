@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -151,13 +152,13 @@ function Permisos() {
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-[1600px] mx-auto">
-      <div className="flex items-center gap-3 flex-wrap">
+      <MarcoEncabezado className="flex items-center gap-3 flex-wrap">
         <div className="flex-1 min-w-[240px]">
           <h1 className="font-display text-2xl font-bold flex items-center gap-2"><FileCheck2 className="h-6 w-6" /> Permisos VUCE</h1>
           <p className="text-sm text-muted-foreground">Permisos VUCE gubernamentales vinculados a expedientes.</p>
         </div>
         <Button asChild><Link to="/permisos/nuevo"><Plus className="h-4 w-4 mr-1" /> Nuevo permiso VUCE</Link></Button>
-      </div>
+      </MarcoEncabezado>
 
       <Card className="overflow-hidden">
         <CardHeader className="flex-row items-center gap-3 flex-wrap">

@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,6 +12,14 @@ import { Loader2, KeyRound, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/mi-cuenta")({
+  head: () => ({ meta: [
+    { title: "Mi cuenta | ADECOMEX Flow" },
+    { name: "description", content: "Mi cuenta: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:title", content: "Mi cuenta | ADECOMEX Flow" },
+    { property: "og:description", content: "Mi cuenta: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   ssr: false,
   component: MiCuenta,
 });
@@ -52,10 +61,10 @@ function MiCuenta() {
 
   return (
     <div className="p-6 max-w-2xl mx-auto space-y-6">
-      <div>
+      <MarcoEncabezado>
         <h1 className="font-display text-2xl font-bold">Mi cuenta</h1>
         <p className="text-sm text-muted-foreground">Administra tus datos de acceso al sistema.</p>
-      </div>
+      </MarcoEncabezado>
 
       <Card>
         <CardHeader>

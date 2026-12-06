@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useBorradorExpediente } from "@/components/expediente-guardado";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -510,7 +511,7 @@ export function TransporteForm({ mode, id, expedienteId, controlInicial, embedde
 
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-5">
-      {!embedded && <div className="flex items-center gap-3 flex-wrap">
+      {!embedded && <MarcoEncabezado className="flex items-center gap-3 flex-wrap">
         <Button variant="ghost" size="sm" asChild>
           <Link to={expedienteId ? "/expedientes/$id" : "/transportes"} params={expedienteId ? { id: expedienteId } : undefined as any}>
             <ArrowLeft className="h-4 w-4 mr-1" />Volver
@@ -542,7 +543,7 @@ export function TransporteForm({ mode, id, expedienteId, controlInicial, embedde
         <Button onClick={intentarGuardar} disabled={save.isPending}>
           <Check className="h-4 w-4 mr-1" />{save.isPending ? "Guardando…" : mode === "new" ? "Crear transporte" : "Guardar cambios"}
         </Button>
-      </div>
+      </MarcoEncabezado>
 
       }
       <Dialog open={splitOpen} onOpenChange={setSplitOpen}>

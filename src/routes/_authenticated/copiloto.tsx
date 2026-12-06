@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -67,14 +68,14 @@ function Copiloto() {
 
   return (
     <div className="p-6 max-w-4xl mx-auto space-y-4 h-full flex flex-col">
-      <div>
+      <MarcoEncabezado>
         <h1 className="font-display text-2xl font-bold flex items-center gap-2">
           <Sparkles className="h-5 w-5 text-accent" /> Copiloto arancelario
         </h1>
         <p className="text-sm text-muted-foreground">
           Sugiere partidas a 8 dígitos según el Arancel de Aduanas de República Dominicana. Clasificación referencial — validación final por la DGA.
         </p>
-      </div>
+      </MarcoEncabezado>
 
       <Tabs defaultValue="copiloto" className="flex-1 min-h-0">
         <TabsList><TabsTrigger value="copiloto">Copiloto</TabsTrigger><TabsTrigger value="historial">Historial</TabsTrigger></TabsList>

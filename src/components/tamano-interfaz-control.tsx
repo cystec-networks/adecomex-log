@@ -3,8 +3,10 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ETIQUETAS_TAMANO, normalizarTamanoInterfaz, TAMANOS_INTERFAZ } from "@/lib/interfaz-escritorio-vista-previa";
 import type { useInterfazEscritorioPreview } from "@/components/use-interfaz-escritorio-preview";
+import { useMarcoComun } from "@/components/marco-comun";
 
 export function TamanoInterfazControl({ interfaz }: { interfaz: ReturnType<typeof useInterfazEscritorioPreview> }) {
+  const marco = useMarcoComun();
   if (!interfaz.disponible) return null;
   return <DropdownMenu>
     <DropdownMenuTrigger asChild>
@@ -17,6 +19,10 @@ export function TamanoInterfazControl({ interfaz }: { interfaz: ReturnType<typeo
       <DropdownMenuLabel>Composición de escritorio</DropdownMenuLabel>
       <DropdownMenuCheckboxItem checked={interfaz.activa} onCheckedChange={activa => interfaz.actualizar({ activa })}>
         Vista fija desde 1.000 px
+      </DropdownMenuCheckboxItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuCheckboxItem checked={marco.habilitada} onCheckedChange={marco.alternar} disabled={!interfaz.activa}>
+        Marco uniforme de escritorio
       </DropdownMenuCheckboxItem>
       <DropdownMenuSeparator />
       <DropdownMenuLabel>Tamaño de interfaz</DropdownMenuLabel>

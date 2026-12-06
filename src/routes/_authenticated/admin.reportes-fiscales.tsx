@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -64,6 +65,14 @@ const FORMA_PAGO_LABEL_EXCEL: Record<string, string> = {
 };
 
 export const Route = createFileRoute("/_authenticated/admin/reportes-fiscales")({
+  head: () => ({ meta: [
+    { title: "Reportes Fiscales DGII | ADECOMEX Flow" },
+    { name: "description", content: "Reportes Fiscales DGII: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:title", content: "Reportes Fiscales DGII | ADECOMEX Flow" },
+    { property: "og:description", content: "Reportes Fiscales DGII: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: ReportesFiscalesPage,
 });
 
@@ -170,14 +179,14 @@ function ReportesFiscalesPage() {
 
   return (
     <div className="p-6 space-y-6 max-w-[1400px] mx-auto">
-      <div className="flex items-start justify-between flex-wrap gap-3">
+      <MarcoEncabezado className="flex items-start justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-display font-bold">Reportes Fiscales DGII</h1>
           <p className="text-sm text-muted-foreground">
             Genera los formatos 606, 608 para envío a la DGII. Período: <b>{periodoLabel(periodo)}</b>
           </p>
         </div>
-        <Card className="p-3">
+        <Card data-marco-informacion className="p-3">
           <div className="flex items-end gap-2">
             <div>
               <Label className="text-xs">Mes</Label>
@@ -200,7 +209,7 @@ function ReportesFiscalesPage() {
             <Badge variant="outline" className="ml-1">AAAAMM: {periodo}</Badge>
           </div>
         </Card>
-      </div>
+      </MarcoEncabezado>
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>

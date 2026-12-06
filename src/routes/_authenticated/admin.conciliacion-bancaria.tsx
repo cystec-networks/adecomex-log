@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -429,7 +430,7 @@ function ConciliacionBancariaPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-5">
-      <div className="flex flex-wrap items-center gap-3">
+      <MarcoEncabezado className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">
           <Landmark className="h-5 w-5 text-primary" />
           <h1 className="text-2xl font-display font-bold">Conciliación Bancaria</h1>
@@ -461,7 +462,7 @@ function ConciliacionBancariaPage() {
           <Upload className="h-4 w-4 mr-2" />
           {importando && !previa ? "Leyendo archivo…" : "Importar movimientos (.txt)"}
         </Button>
-      </div>
+      </MarcoEncabezado>
 
       {/* Resumen */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

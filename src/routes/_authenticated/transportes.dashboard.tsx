@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { MarcoEncabezado, useMarcoComun } from "@/components/marco-comun";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -271,6 +272,7 @@ function TransporteDashboard() {
 
   return (
     <div className="p-4 md:p-6 space-y-4">
+      <TituloDashboardTransportes />
       {/* Header controls */}
       <div className="flex flex-wrap items-center gap-3 justify-between">
         <div className="flex items-center gap-2">
@@ -453,6 +455,11 @@ function TransporteDashboard() {
       />
     </div>
   );
+}
+
+function TituloDashboardTransportes() {
+  const marco = useMarcoComun();
+  return marco.activa ? <MarcoEncabezado><h1 className="text-base font-bold">Dashboard de Transportes</h1></MarcoEncabezado> : null;
 }
 
 function KpiCard({ icon, title, hint, value, delta, pp }: { icon: React.ReactNode; title: string; hint?: string; value: string; delta: number | null; pp?: boolean }) {

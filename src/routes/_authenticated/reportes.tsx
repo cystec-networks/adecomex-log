@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,6 +16,14 @@ import { parseLocalDate, fmtLocalDate } from "@/lib/dates";
 import { ESTADO_LABEL } from "@/lib/estados-expediente";
 
 export const Route = createFileRoute("/_authenticated/reportes")({
+  head: () => ({ meta: [
+    { title: "Reporte Resumen de Expedientes | ADECOMEX Flow" },
+    { name: "description", content: "Reporte Resumen de Expedientes: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:title", content: "Reporte Resumen de Expedientes | ADECOMEX Flow" },
+    { property: "og:description", content: "Reporte Resumen de Expedientes: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: ReportesPage,
 });
 
@@ -306,7 +315,7 @@ function ReportesPage() {
 
   return (
     <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
+      <MarcoEncabezado className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <BarChart3 className="h-6 w-6 text-primary" /> Reporte Resumen de Expedientes
@@ -323,7 +332,7 @@ function ReportesPage() {
             <FileText className="h-4 w-4 mr-1" /> PDF
           </Button>
         </div>
-      </div>
+      </MarcoEncabezado>
 
       {/* Filtros */}
       <Card>

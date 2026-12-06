@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -163,12 +164,12 @@ function CatalogoProductosDgaPage() {
 
   return (
     <div className="p-6 space-y-6">
-      <div>
+      <MarcoEncabezado>
         <h1 className="text-2xl font-semibold flex items-center gap-2"><PackageSearch className="h-6 w-6" /> Catálogo de Productos DGA</h1>
         <p className="text-sm text-muted-foreground">
           Histórico de productos ya declarados en SIGA. Se alimenta <b>únicamente</b> con los archivos .xlsx que subas desde el reporte de la DGA — no hay datos precargados.
         </p>
-      </div>
+      </MarcoEncabezado>
 
       <Card>
         <CardHeader>

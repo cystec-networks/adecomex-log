@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -156,7 +157,7 @@ function ConsumoIa() {
 
   return (
     <div className="space-y-4 p-4 md:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <MarcoEncabezado className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-base font-semibold"><Gauge className="h-4 w-4" /> Consumo de IA</h1>
           <p className="text-[12px] text-muted-foreground">Créditos estimados con la tarifa de cada modelo; el cobro real de Lovable puede variar ligeramente.</p>
@@ -170,7 +171,7 @@ function ConsumoIa() {
             <SelectItem value="30">Últimos 30 días</SelectItem>
           </SelectContent>
         </Select>
-      </div>
+      </MarcoEncabezado>
 
       {estado?.creditos_agotados_at && (
         <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-[13px] text-destructive">

@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Fragment, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -25,6 +26,14 @@ import { EscanearFacturaCxpButton } from "@/components/escanear-factura-cxp-butt
 
 
 export const Route = createFileRoute("/_authenticated/admin/cuentas-por-pagar")({
+  head: () => ({ meta: [
+    { title: "Cuentas por Pagar | ADECOMEX Flow" },
+    { name: "description", content: "Cuentas por Pagar: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:title", content: "Cuentas por Pagar | ADECOMEX Flow" },
+    { property: "og:description", content: "Cuentas por Pagar: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   ssr: false,
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
@@ -458,10 +467,10 @@ function CuentasPorPagarPage() {
   return (
     <div className="space-y-3">
       <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
+        <MarcoEncabezado>
           <h1 className="text-2xl font-semibold tracking-tight">Cuentas por Pagar</h1>
           <p className="text-sm text-muted-foreground">Pagos pendientes a proveedores, transportistas y agentes en el exterior.</p>
-        </div>
+        </MarcoEncabezado>
         <Button onClick={() => { setEditingId(null); setForm(emptyForm); setOpenNew(true); }}><Plus className="h-4 w-4 mr-1" /> Nueva cuenta por pagar</Button>
       </div>
 

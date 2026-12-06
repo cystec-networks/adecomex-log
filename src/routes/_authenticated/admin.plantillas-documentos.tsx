@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -126,7 +127,7 @@ function PlantillasDocumentosPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
+      <MarcoEncabezado className="flex items-center justify-between gap-3 flex-wrap">
         <div>
           <h1 className="text-2xl font-semibold flex items-center gap-2">
             <FileText className="h-5 w-5" /> Plantillas de Documentos
@@ -170,7 +171,7 @@ function PlantillasDocumentosPage() {
             <Plus className="h-4 w-4 mr-1" /> Nueva plantilla
           </Button>
         </div>
-      </div>
+      </MarcoEncabezado>
 
       <Card>
         <CardHeader className="pb-3"><CardTitle className="text-base">Plantillas</CardTitle></CardHeader>

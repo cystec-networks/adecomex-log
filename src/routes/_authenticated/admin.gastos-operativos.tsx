@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,6 +30,14 @@ import {
 
 
 export const Route = createFileRoute("/_authenticated/admin/gastos-operativos")({
+  head: () => ({ meta: [
+    { title: "Gastos Operativos | ADECOMEX Flow" },
+    { name: "description", content: "Gastos Operativos: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:title", content: "Gastos Operativos | ADECOMEX Flow" },
+    { property: "og:description", content: "Gastos Operativos: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   ssr: false,
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
@@ -224,12 +233,12 @@ function GastosOperativosPage() {
   return (
     <>
       <div className="p-6 space-y-6 max-w-6xl mx-auto">
-        <div className="flex items-center justify-between flex-wrap gap-3">
+        <MarcoEncabezado className="flex items-center justify-between flex-wrap gap-3">
           <div>
             <h1 className="text-2xl font-bold">Gastos Operativos</h1>
             <p className="text-sm text-muted-foreground">Gastos generales/fijos del negocio, independientes de expedientes y transportes.</p>
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
+          <div data-marco-informacion className="flex items-center gap-2 flex-wrap">
             <Tabs value={modo} onValueChange={(v) => setModo(v as "mes" | "anual")}>
               <TabsList>
                 <TabsTrigger value="mes">Detalle mensual</TabsTrigger>
@@ -262,7 +271,7 @@ function GastosOperativosPage() {
               <Plus className="h-4 w-4 mr-1" /> Nuevo gasto
             </Button>
           </div>
-        </div>
+        </MarcoEncabezado>
 
         {modo === "mes" ? (
           <>

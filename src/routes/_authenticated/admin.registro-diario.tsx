@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Fragment, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -153,7 +154,7 @@ function RegistroDiarioPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <MarcoEncabezado className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="font-display text-2xl font-bold">Registro de Diario</h1>
           <p className="text-sm text-muted-foreground">
@@ -162,12 +163,12 @@ function RegistroDiarioPage() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <TfSinUsoBoton />
-        <div className="rounded-lg border bg-muted/30 px-4 py-2 text-right">
+        <div data-marco-informacion className="rounded-lg border bg-muted/30 px-4 py-2 text-right">
           <div className="text-xs uppercase tracking-wide text-muted-foreground">Neto del período</div>
           <div className="text-xl font-bold">{fmtMoney(totalPeriodo.neto)}</div>
         </div>
         </div>
-      </div>
+      </MarcoEncabezado>
 
       <Card>
         <CardHeader className="pb-3">

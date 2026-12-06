@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -24,6 +25,14 @@ import { UserPlus, KeyRound, Trash2 } from "lucide-react";
 const ROLES: AppRole[] = ["admin","vendedor","contabilidad","operaciones","ejecutivo","agente_aduanal","documentacion","transporte","finanzas","academia","rrhh"];
 
 export const Route = createFileRoute("/_authenticated/admin/usuarios")({
+  head: () => ({ meta: [
+    { title: "Usuarios y roles | ADECOMEX Flow" },
+    { name: "description", content: "Usuarios y roles: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:title", content: "Usuarios y roles | ADECOMEX Flow" },
+    { property: "og:description", content: "Usuarios y roles: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   ssr: false,
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
@@ -54,10 +63,10 @@ function AdminUsuarios() {
   return (
     <div className="p-6 max-w-[1400px] mx-auto space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <div>
+        <MarcoEncabezado>
           <h1 className="font-display text-2xl font-bold">Usuarios y roles</h1>
           <p className="text-sm text-muted-foreground">Solo el administrador puede crear cuentas de acceso al sistema.</p>
-        </div>
+        </MarcoEncabezado>
         <NewUserDialog onCreated={refresh} />
       </div>
 

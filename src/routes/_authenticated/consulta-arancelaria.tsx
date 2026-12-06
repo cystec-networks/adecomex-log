@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
@@ -43,10 +44,10 @@ function ConsultaArancelaria() {
   const rows = data?.rows ?? [];
   const count = data?.count ?? 0;
   return <div className="p-4 md:p-6 space-y-4">
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+    <MarcoEncabezado className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
       <h1 className="text-base font-semibold flex items-center gap-2"><BookOpen className="h-5 w-5" />Consulta Arancelaria</h1>
       {roles?.includes("admin") && <div className="flex flex-wrap gap-2"><ImportarArancelDialog /><ImportarNotasCapituloDialog /></div>}
-    </header>
+    </MarcoEncabezado>
     <div className="text-xs text-muted-foreground">Arancel de Aduanas · República Dominicana · Ley 14-93 y modificaciones · 7ma Enmienda SA 2022</div>
     <div className="flex flex-wrap gap-2 items-center">
       <div className="relative flex-1 min-w-56"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input aria-label="Buscar código o descripción" placeholder="Código o descripción de mercancía…" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" /></div>

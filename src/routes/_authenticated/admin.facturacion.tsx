@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { DocumentoGeneradoVistaPrevia } from "@/components/documento-vista-previa";
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
 import { z } from "zod";
@@ -275,7 +276,7 @@ function FacturacionPage() {
 
   return (
     <div className="p-6 max-w-[1600px] mx-auto space-y-4">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
+      <MarcoEncabezado className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h1 className="font-display text-2xl font-bold">Facturación (e-CF)</h1>
           <p className="text-sm text-muted-foreground">
@@ -294,7 +295,7 @@ function FacturacionPage() {
             <Plus className="h-4 w-4" /> Nueva Factura e-CF
           </Button>
         </div>
-      </div>
+      </MarcoEncabezado>
 
       <div className="rounded-md bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800 flex gap-2">
         <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0" />

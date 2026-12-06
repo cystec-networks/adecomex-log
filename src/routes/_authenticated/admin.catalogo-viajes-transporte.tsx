@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -158,7 +159,7 @@ function CatalogoViajesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <MarcoEncabezado className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold">Catálogo de Viajes</h1>
           <p className="text-sm text-muted-foreground">
@@ -168,7 +169,7 @@ function CatalogoViajesPage() {
         <Button onClick={abrirNuevo}>
           <Plus className="h-4 w-4" /> Nuevo viaje
         </Button>
-      </div>
+      </MarcoEncabezado>
 
       <Card>
         <CardHeader>

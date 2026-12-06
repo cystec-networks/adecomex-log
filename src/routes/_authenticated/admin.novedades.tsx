@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -458,7 +459,7 @@ function NovedadesAdmin() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <MarcoEncabezado className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-base font-semibold">Novedades de comercio exterior</h1>
           <p className="text-[12px] text-muted-foreground">
@@ -475,7 +476,7 @@ function NovedadesAdmin() {
           <RefreshCw className={`h-4 w-4 ${revisando === "todas" ? "animate-spin" : ""}`} />
           {revisando === "todas" ? "Revisando…" : "Revisar fuentes ahora"}
         </Button>
-      </div>
+      </MarcoEncabezado>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-muted-foreground">
         <span>

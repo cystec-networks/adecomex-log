@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -201,7 +202,7 @@ function DetalleCotizacion() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      <div className="sticky top-0 z-20 bg-background border-b pb-3 pt-2 px-6">
+      <MarcoEncabezado className="sticky top-0 z-20 bg-background border-b pb-3 pt-2 px-6">
         <div className="flex items-center gap-3 flex-wrap">
           <Button variant="ghost" size="sm" asChild><Link to="/cotizaciones"><ArrowLeft className="h-4 w-4 mr-1" />Volver</Link></Button>
         <div className="flex-1 min-w-0">
@@ -238,7 +239,7 @@ function DetalleCotizacion() {
           </Button>
         ) : null}
         </div>
-      </div>
+      </MarcoEncabezado>
 
       <div className="px-6 space-y-6">
       {convertida && (

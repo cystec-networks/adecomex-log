@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -13,6 +14,14 @@ import { VincularFacturaDialog } from "@/components/vincular-factura-dialog";
 import { fmtRD } from "@/lib/facturas-ecf";
 
 export const Route = createFileRoute("/_authenticated/admin/facturacion_/pendientes")({
+  head: () => ({ meta: [
+    { title: "Facturas pendientes de vincular | ADECOMEX Flow" },
+    { name: "description", content: "Facturas pendientes de vincular: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:title", content: "Facturas pendientes de vincular | ADECOMEX Flow" },
+    { property: "og:description", content: "Facturas pendientes de vincular: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   ssr: false,
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
@@ -113,7 +122,7 @@ function PendientesPage() {
 
   return (
     <div className="p-6 max-w-[1600px] mx-auto space-y-4">
-      <div className="flex items-center gap-3">
+      <MarcoEncabezado className="flex items-center gap-3">
         <Button variant="ghost" size="sm" asChild>
           <Link to="/admin/facturacion"><ArrowLeft className="h-4 w-4 mr-1" />Volver</Link>
         </Button>
@@ -127,7 +136,7 @@ function PendientesPage() {
           <Search className="h-4 w-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar…" className="pl-8" />
         </div>
-      </div>
+      </MarcoEncabezado>
 
       <Card>
         <CardHeader className="pb-2">

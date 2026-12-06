@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -78,7 +79,7 @@ function AlmacenesPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-4">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
+      <MarcoEncabezado className="flex items-center justify-between gap-3 flex-wrap">
         <div>
           <h1 className="text-xl font-display font-bold flex items-center gap-2">
             <Warehouse className="h-5 w-5 text-primary" /> Almacenes
@@ -90,7 +91,7 @@ function AlmacenesPage() {
             <Plus className="h-4 w-4 mr-1" /> Nuevo almacén
           </Button>
         )}
-      </div>
+      </MarcoEncabezado>
 
       <Card>
         <CardHeader className="pb-3 border-b">

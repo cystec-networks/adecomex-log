@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,6 +23,14 @@ import { copiarProductos } from "@/lib/copiar-productos";
 import { ORDEN_ESTADO_CLASS, ordenEstadoLabel } from "@/lib/estados-orden";
 
 export const Route = createFileRoute("/_authenticated/solicitudes/$id")({
+  head: () => ({ meta: [
+    { title: "Detalle de solicitud | ADECOMEX Flow" },
+    { name: "description", content: "Detalle de solicitud: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:title", content: "Detalle de solicitud | ADECOMEX Flow" },
+    { property: "og:description", content: "Detalle de solicitud: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: DetalleSolicitud,
 });
 
@@ -158,7 +167,7 @@ function DetalleSolicitud() {
 
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-6">
-      <div className="flex items-center gap-3 flex-wrap">
+      <MarcoEncabezado className="flex items-center gap-3 flex-wrap">
         <Button variant="ghost" size="sm" asChild><Link to="/expedientes"><ArrowLeft className="h-4 w-4 mr-1" />Volver</Link></Button>
         <div className="flex-1 min-w-0">
           <h1 className="font-display text-2xl font-bold flex items-center gap-3 flex-wrap">
@@ -210,7 +219,7 @@ function DetalleSolicitud() {
           </Button>
         ) : null}
 
-      </div>
+      </MarcoEncabezado>
 
       <Card>
         <CardHeader><CardTitle className="text-base">Identificación</CardTitle></CardHeader>

@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,6 +15,14 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/academia/programas")({
+  head: () => ({ meta: [
+    { title: "Programas de Academia | ADECOMEX Flow" },
+    { name: "description", content: "Programas de Academia: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:title", content: "Programas de Academia | ADECOMEX Flow" },
+    { property: "og:description", content: "Programas de Academia: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Programas,
 });
 
@@ -167,7 +176,7 @@ function Programas() {
 
   return (
     <div className="p-6 space-y-6 max-w-[1600px] mx-auto">
-      <div className="flex items-center justify-between">
+      <MarcoEncabezado className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold">Programas de Academia</h1>
           <p className="text-sm text-muted-foreground">Diplomados, cursos y talleres de la Academia de Comercio Exterior.</p>
@@ -323,7 +332,7 @@ function Programas() {
             </form>
           </DialogContent>
         </Dialog>
-      </div>
+      </MarcoEncabezado>
 
       <div className="flex gap-3 items-end">
         <div className="grid gap-1.5">

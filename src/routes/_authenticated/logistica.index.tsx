@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useEffect, useState } from "react";
@@ -87,10 +88,10 @@ function LogisticaIndex() {
 
   return (
     <div className="p-6 space-y-6 max-w-[1600px] mx-auto">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <MarcoEncabezado className="flex flex-wrap items-start justify-between gap-3">
         <div><h1 className="font-display text-2xl font-bold">Logística</h1><p className="text-sm text-muted-foreground">Carga marítima y aérea desde origen hasta República Dominicana.</p></div>
         {canEdit && <Button asChild><Link to="/logistica/$id" params={{ id: "nuevo" }}><Plus className="h-4 w-4 mr-1" />Nueva Operación</Link></Button>}
-      </div>
+      </MarcoEncabezado>
       <Card>
         <CardHeader className="flex-row items-center gap-3">
           <CardTitle className="text-base flex-1 flex items-center gap-2"><Ship className="h-4 w-4" />{filtered.length} operaciones</CardTitle>

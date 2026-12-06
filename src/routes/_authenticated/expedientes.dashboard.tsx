@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -203,7 +204,7 @@ function ExpedientesDashboard() {
   return (
     <>
       <div className="p-6 space-y-6 max-w-7xl mx-auto">
-        <div className="flex items-center justify-between flex-wrap gap-3">
+        <MarcoEncabezado className="flex items-center justify-between flex-wrap gap-3">
           <div>
             <h1 className="text-2xl font-bold">Dashboard General · Importaciones</h1>
             <p className="text-sm text-muted-foreground">Volumen y rentabilidad del negocio por semana, mes o año</p>
@@ -228,7 +229,7 @@ function ExpedientesDashboard() {
             </Button>
             <Button variant="ghost" size="sm" onClick={() => setAnchor(aFecha(fechaSantoDomingo(new Date())))}>Hoy</Button>
           </div>
-        </div>
+        </MarcoEncabezado>
 
         {isLoading || !view ? (
           <div className="text-muted-foreground">Cargando…</div>

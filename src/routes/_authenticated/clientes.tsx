@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,6 +14,14 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/clientes")({
+  head: () => ({ meta: [
+    { title: "Clientes | ADECOMEX Flow" },
+    { name: "description", content: "Clientes: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:title", content: "Clientes | ADECOMEX Flow" },
+    { property: "og:description", content: "Clientes: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Clientes,
 });
 
@@ -82,7 +91,7 @@ function Clientes() {
 
   return (
     <div className="p-6 space-y-6 max-w-[1600px] mx-auto">
-      <div className="flex items-center justify-between">
+      <MarcoEncabezado className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold">Clientes</h1>
           <p className="text-sm text-muted-foreground">Empresas consignatarias registradas.</p>
@@ -152,7 +161,7 @@ function Clientes() {
             </form>
           </DialogContent>
         </Dialog>
-      </div>
+      </MarcoEncabezado>
 
       <Card>
         <CardHeader className="flex-row items-center justify-between">

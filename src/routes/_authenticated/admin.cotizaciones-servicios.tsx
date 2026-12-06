@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { PdfGeneradoPreviewButton } from "@/components/pdf-generado-preview-button";
 import { documentoPdfGenerado } from "@/lib/pdf-generado";
 import { createFileRoute, redirect, useNavigate, Link } from "@tanstack/react-router";
@@ -98,12 +99,12 @@ const DESCRIPCION_SUGERENCIAS = [
 function CotizacionesServiciosPage() {
   return (
     <div className="p-4 md:p-6 space-y-4">
-      <div>
+      <MarcoEncabezado>
         <h1 className="text-2xl font-display font-bold">Cotizaciones de Servicios</h1>
         <p className="text-sm text-muted-foreground">
           Tarifario y cotizaciones de los servicios propios de ADECOMEX (honorarios, permisos, transporte).
         </p>
-      </div>
+      </MarcoEncabezado>
       <Tabs defaultValue="cotizaciones">
         <TabsList>
           <TabsTrigger value="cotizaciones">Cotizaciones</TabsTrigger>

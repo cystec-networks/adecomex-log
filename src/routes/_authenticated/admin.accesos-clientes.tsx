@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -15,6 +16,14 @@ import { UserPlus, ShieldOff, ShieldCheck, Mail, KeyRound, Copy, RotateCw } from
 import { WhatsAppButton, normalizeWhatsAppPhone } from "@/components/whatsapp-button";
 
 export const Route = createFileRoute("/_authenticated/admin/accesos-clientes")({
+  head: () => ({ meta: [
+    { title: "Accesos de clientes | ADECOMEX Flow" },
+    { name: "description", content: "Accesos de clientes: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:title", content: "Accesos de clientes | ADECOMEX Flow" },
+    { property: "og:description", content: "Accesos de clientes: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   ssr: false,
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
@@ -90,12 +99,12 @@ function AccesosClientesPage() {
 
   return (
     <div className="p-6 max-w-[1400px] mx-auto space-y-6">
-      <div>
+      <MarcoEncabezado>
         <h1 className="font-display text-2xl font-bold">Accesos al portal de clientes</h1>
         <p className="text-sm text-muted-foreground">
           Invita, revoca o reactiva el acceso de solo lectura de los clientes al portal.
         </p>
-      </div>
+      </MarcoEncabezado>
 
       <Card>
         <CardHeader>

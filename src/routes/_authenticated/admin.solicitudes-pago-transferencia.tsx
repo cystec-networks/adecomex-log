@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -234,7 +235,7 @@ function SolicitudesPagoTransferenciaPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <MarcoEncabezado className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="font-display text-2xl font-bold">Solicitudes de Pago por Transferencia</h1>
           <p className="text-sm text-muted-foreground">
@@ -244,7 +245,7 @@ function SolicitudesPagoTransferenciaPage() {
         <Button onClick={abrirNueva}>
           <Plus className="mr-1 h-4 w-4" /> Nueva Solicitud
         </Button>
-      </div>
+      </MarcoEncabezado>
 
       <Card>
         <CardHeader className="pb-3">

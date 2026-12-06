@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
@@ -700,7 +701,7 @@ function DetalleLogistica() {
   };
 
   return <div className={cn("min-h-full transition-colors", isNuevo ? "bg-success/10" : modoEdicion ? "bg-warning/10" : "bg-background")}>
-    <div className="sticky top-0 z-20 border-b bg-background px-6 py-3 shadow-sm">
+    <MarcoEncabezado className="sticky top-0 z-20 border-b bg-background px-6 py-3 shadow-sm">
       <div className="max-w-[1500px] mx-auto flex flex-wrap items-center gap-3">
         <Button variant="ghost" size="icon" asChild><Link to="/logistica"><ArrowLeft className="h-4 w-4" /></Link></Button>
         <div className="min-w-0 flex-1">
@@ -774,7 +775,7 @@ function DetalleLogistica() {
           </>
         )}
       </div>
-    </div>
+    </MarcoEncabezado>
     <main className="p-6 max-w-[1500px] mx-auto space-y-6">
       <Tabs defaultValue="operacion">
         <TabsList>

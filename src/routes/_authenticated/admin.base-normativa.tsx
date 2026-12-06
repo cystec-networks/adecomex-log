@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -268,7 +269,7 @@ function BaseNormativa() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <MarcoEncabezado className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-base font-semibold">Base normativa</h1>
           <p className="max-w-3xl text-[12px] text-muted-foreground">
@@ -283,7 +284,7 @@ function BaseNormativa() {
         >
           <Plus className="h-4 w-4" /> Subir documento
         </Button>
-      </div>
+      </MarcoEncabezado>
 
       <Card>
         <CardHeader className="space-y-1">

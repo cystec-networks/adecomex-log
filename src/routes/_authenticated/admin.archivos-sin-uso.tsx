@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 // «Limpiar archivos sin uso»: vista previa de archivos guardados que nada usa, envío a la Papelera
 // (30 días, restaurable), borrado definitivo solo del Administrador y lista de archivos que se conservan.
 // La base de datos vuelve a comprobar cada archivo antes de enviarlo o borrarlo y deja Auditoría.
@@ -101,12 +102,12 @@ function ArchivosSinUso() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-3 p-3 md:p-4">
-      <div>
+      <MarcoEncabezado>
         <h1 className="text-base font-semibold">Limpiar archivos sin uso</h1>
         <p className="text-[12px] text-muted-foreground">
           Archivos guardados que ningún documento, factura, permiso, gasto, correo, versión ni Papelera usa. Al enviarlos a la Papelera no se mueven: se pueden restaurar durante {DIAS_RESTAURACION} días y el espacio se libera cuando el Administrador los borra definitivamente. No aparecen los subidos en los últimos 2 días ni los marcados como «Conservar».
         </p>
-      </div>
+      </MarcoEncabezado>
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="h-auto flex-wrap">
           <TabsTrigger value="vista">Vista previa ({sinUso.data?.length ?? "…"})</TabsTrigger>

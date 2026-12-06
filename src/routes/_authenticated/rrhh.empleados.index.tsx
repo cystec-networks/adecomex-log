@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,6 +24,14 @@ import { toast } from "sonner";
 import { useMyRoles } from "@/lib/auth-hooks";
 
 export const Route = createFileRoute("/_authenticated/rrhh/empleados/")({
+  head: () => ({ meta: [
+    { title: "Empleados | ADECOMEX Flow" },
+    { name: "description", content: "Empleados: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:title", content: "Empleados | ADECOMEX Flow" },
+    { property: "og:description", content: "Empleados: consulta y gestión en ADECOMEX Flow." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Empleados,
 });
 
@@ -142,7 +151,7 @@ function Empleados() {
 
   return (
     <div className="p-6 space-y-6 max-w-[1600px] mx-auto">
-      <div className="flex items-center justify-between">
+      <MarcoEncabezado className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold">Empleados</h1>
           <p className="text-sm text-muted-foreground">Registro de personal — Gestión Humana.</p>
@@ -218,7 +227,7 @@ function Empleados() {
             </DialogContent>
           </Dialog>
         </div>
-      </div>
+      </MarcoEncabezado>
 
       <div className="flex flex-wrap items-center gap-2">
         <Input placeholder="Buscar por nombre o cédula..." value={q} onChange={(e) => setQ(e.target.value)} className="max-w-sm" />

@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { PdfGeneradoPreviewButton } from "@/components/pdf-generado-preview-button";
 import { documentoPdfGenerado } from "@/lib/pdf-generado";
@@ -806,7 +807,7 @@ function CalculadoraRapida() {
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
-      <div className="flex items-center gap-3 flex-wrap">
+      <MarcoEncabezado className="flex items-center gap-3 flex-wrap">
         <Calculator className="h-6 w-6 text-muted-foreground" />
         <div className="flex-1 min-w-[240px]">
           <h1 className="font-display text-2xl font-bold">Calculadora Rápida de Pre-Liquidación</h1>
@@ -833,7 +834,7 @@ function CalculadoraRapida() {
             return documentoPdfGenerado(doc, nombre, `Calculadora Rápida — Pre-Liquidación estimada · ${nombre}`);
           }}
         />
-      </div>
+      </MarcoEncabezado>
 
       <div className="grid gap-1 max-w-md">
         <Label className="text-xs">Nombre del Importador</Label>

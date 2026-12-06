@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -132,7 +133,7 @@ function Dashboard() {
   return (
     <div className="p-6 space-y-6 max-w-[1600px] mx-auto">
       <AlertaConsumoIa />
-      <div className="flex items-center justify-between">
+      <MarcoEncabezado className="flex items-center justify-between">
         <h1 className="font-display text-2xl font-bold">Panel de operaciones</h1>
         <div className="flex items-center gap-2">
         {ordenKpi.personalizado && (
@@ -157,7 +158,7 @@ function Dashboard() {
           <RefreshCw className="h-4 w-4 mr-1" /> Refrescar
         </Button>
         </div>
-      </div>
+      </MarcoEncabezado>
 
       <KpiFilaOrdenable tarjetas={{
       "correos": <Link to="/expedientes/correo" aria-label="Ver correos pendientes" className="block h-full min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"><KPI icon={Mail} label="Correos pendientes" value={correosPendientes?.total} tone={correosPendientes?.total ? "danger" : "primary"} sub={correosPendientes ? `${correosPendientes.porConvertir} por convertir · ${correosPendientes.porResponder} por responder` : errorCorreos ? "No disponible" : "Consultando…"} /></Link>,

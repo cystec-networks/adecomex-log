@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -207,13 +208,13 @@ function AdminRespaldoDatos() {
 
   return (
     <div className="p-6 max-w-3xl mx-auto space-y-6">
-      <div className="flex items-center gap-3">
+      <MarcoEncabezado className="flex items-center gap-3">
         <DatabaseBackup className="h-6 w-6 text-primary" />
         <div>
           <h1 className="text-2xl font-display font-bold">Respaldo de Datos</h1>
           <p className="text-sm text-muted-foreground">Descarga una copia completa de la información en tu computadora.</p>
         </div>
-      </div>
+      </MarcoEncabezado>
 
       <Card>
         <CardHeader>

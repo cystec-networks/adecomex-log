@@ -38,6 +38,7 @@ import { useInterfazEscritorioPreview } from "@/components/use-interfaz-escritor
 import { TamanoInterfazControl } from "@/components/tamano-interfaz-control";
 import { SidebarModuloFlotante } from "@/components/sidebar-modulo-flotante";
 import { ANCHO_MENU_FIJO, ANCHO_MINIMO_ESCRITORIO } from "@/lib/interfaz-escritorio-vista-previa";
+import { MarcoComunProvider, useMarcoComunPreview } from "@/components/marco-comun";
 
 type SubItem = {
   to: string;
@@ -523,6 +524,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const interfaz = useInterfazEscritorioPreview();
   const listadoCompacto = (pathname === "/expedientes" || pathname === "/expedientes/") && listadoPreview.activa;
   const escritorioFijo = interfaz.activa && interfaz.modo === "escritorio";
+  const marco = useMarcoComunPreview(escritorioFijo);
   // Below ANCHO_MENU_FIJO the sidebar stays as icons; opening it overlays content instead of pushing it.
   const [estrecho, setEstrecho] = useState(false);
   const [abiertoSobre, setAbiertoSobre] = useState(false);
@@ -549,6 +551,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
+    <MarcoComunProvider value={marco}>
     <SidebarProvider {...(interfaz.activa ? {
       open: menuSobre ? abiertoSobre : interfaz.menuAbierto,
       onOpenChange: (menuAbierto: boolean) => { if (menuSobre) setAbiertoSobre(menuAbierto); else interfaz.actualizar({ menuAbierto }); },
@@ -559,6 +562,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         data-modo-interfaz={interfaz.modo}
         data-tamano-interfaz={interfaz.tamano}
         data-menu-sobre={menuSobre && abiertoSobre ? "true" : undefined}
+        data-marco-comun={marco.activa ? "true" : undefined}
       >
         <AppSidebarInner />
         <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
@@ -575,11 +579,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </header>
           <main data-testid="area-trabajo" className="min-w-0 flex-1 overflow-auto">
-            {children}
+            <div className={marco.activa ? "marco-contenido" : "contents"}>{children}</div>
           </main>
         </div>
       </div>
       <AsistenteVirtual />
     </SidebarProvider>
+    </MarcoComunProvider>
   );
 }

@@ -1,3 +1,4 @@
+import { MarcoEncabezado, useMarcoComun } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { sanitizeSearchTerm } from "@/lib/search-filter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -97,6 +98,8 @@ const PENDING_TABLES: TableKey[] = [
 ];
 
 function CatalogosAdmin() {
+  const marco = useMarcoComun();
+  const [catalogoActivo, setCatalogoActivo] = useState("catalogo_hitos");
   const { data: roles } = useMyRoles();
   const isAdmin = roles?.includes("admin");
   const tabs: TableKey[] = [
@@ -112,7 +115,7 @@ function CatalogosAdmin() {
 
   return (
     <div className="p-6 max-w-[1400px] mx-auto space-y-5">
-      <div className="flex items-center gap-3">
+      <MarcoEncabezado className="flex items-center gap-3">
         <Button variant="ghost" size="sm" asChild>
           <Link to="/dashboard"><ArrowLeft className="h-4 w-4 mr-1" />Volver</Link>
         </Button>
@@ -122,10 +125,21 @@ function CatalogosAdmin() {
             Tablas maestras usadas en Expedientes y en la futura exportación XML de la Declaración.
           </p>
         </div>
-      </div>
+      </MarcoEncabezado>
 
-      <Tabs defaultValue="catalogo_hitos">
-        <TabsList className="flex-wrap h-auto">
+      <Tabs value={catalogoActivo} onValueChange={setCatalogoActivo}>
+        {marco.activa ? <div data-marco-franja className="flex items-center gap-2">
+          <Select value={catalogoActivo} onValueChange={setCatalogoActivo}>
+            <SelectTrigger aria-label="Catálogo" className="w-80 max-w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="catalogo_hitos">Hitos de Despacho</SelectItem>
+              <SelectItem value="tasas_cambio">Tasa de Cambio</SelectItem>
+              <SelectItem value="terceros_extranjeros">Terceros Extranjeros</SelectItem>
+              <SelectItem value="depositos_destino">Depósitos de Destino</SelectItem>
+              {tabs.map(t => <SelectItem key={t} value={t}>{TABLE_LABELS[t]}{PENDING_TABLES.includes(t) ? " · Pdte" : ""}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div> : <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="catalogo_hitos" className="gap-1.5">Hitos de Despacho</TabsTrigger>
           <TabsTrigger value="tasas_cambio" className="gap-1.5">Tasa de Cambio</TabsTrigger>
           <TabsTrigger value="terceros_extranjeros" className="gap-1.5">Terceros Extranjeros</TabsTrigger>
@@ -138,7 +152,7 @@ function CatalogosAdmin() {
               )}
             </TabsTrigger>
           ))}
-        </TabsList>
+        </TabsList>}
         <TabsContent value="catalogo_hitos" className="mt-4">
           <HitosCatalog isAdmin={!!isAdmin} />
         </TabsContent>

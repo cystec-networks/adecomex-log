@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { useEffect, useRef, useState } from "react";
 import { optimizarArchivo } from "@/lib/documento-optimizacion";
 import { useServerFn } from "@tanstack/react-start";
@@ -277,7 +278,7 @@ export function PermisoForm({ mode, id, expedienteId, ordenId, embedded = false,
 
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-5">
-      {!embedded && <div className="flex items-center gap-3 flex-wrap">
+      {!embedded && <MarcoEncabezado className="flex items-center gap-3 flex-wrap">
         <Button variant="ghost" size="sm" asChild>
           <Link
             to={expedienteId ? "/expedientes/$id" : ordenId ? "/ordenes/$id" : "/permisos"}
@@ -300,7 +301,7 @@ export function PermisoForm({ mode, id, expedienteId, ordenId, embedded = false,
         <Button onClick={() => save.mutate()} disabled={save.isPending || uploading}>
           <Check className="h-4 w-4 mr-1" />{save.isPending ? "Guardando…" : mode === "new" ? "Crear permiso VUCE" : "Guardar cambios"}
         </Button>
-      </div>}
+      </MarcoEncabezado>}
 
       <Card>
         <CardHeader className="pb-3 border-b">

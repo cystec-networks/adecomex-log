@@ -1,3 +1,4 @@
+import { MarcoEncabezado } from "@/components/marco-comun";
 import { DocumentoGeneradoVistaPrevia } from "@/components/documento-vista-previa";
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
 import { Fragment, useEffect, useMemo, useState } from "react";
@@ -322,12 +323,12 @@ function HonorariosPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <MarcoEncabezado className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="font-display text-2xl font-bold">Honorarios de Terceros</h1>
           <p className="text-sm text-muted-foreground">Control del pago semanal a gestores por los trámites en los expedientes.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div data-marco-informacion className="flex flex-wrap gap-2">
           <div className="rounded-lg border bg-muted/30 px-4 py-2 text-right">
             <div className="text-xs uppercase tracking-wide text-muted-foreground">Total pendiente</div>
             <div className="text-lg font-bold text-destructive">{fmtMoney(totales.pendiente)}</div>
@@ -337,7 +338,7 @@ function HonorariosPage() {
             <div className="text-lg font-bold">{fmtMoney(totales.pagado)}</div>
           </div>
         </div>
-      </div>
+      </MarcoEncabezado>
 
       {porProveedor.length > 0 && (
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
