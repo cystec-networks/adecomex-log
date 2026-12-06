@@ -652,3 +652,73 @@
 :root[data-modo-interfaz="escritorio"] .sidebar-modulo-flotante [data-menu-opcion] {
   min-height: var(--control-interfaz);
 }
+
+/* Vista previa reversible de Francisco: desplazamiento fino, visible y sin flechas. */
+:root[data-modo-interfaz="escritorio"] {
+  --scrollbar-riel: transparent;
+  --scrollbar-control: oklch(0.66 0.015 250);
+  --scrollbar-control-interaccion: oklch(0.5 0.02 250);
+  --scrollbar-control-oscuro: oklch(0.9 0.01 240 / 0.55);
+  --scrollbar-control-oscuro-interaccion: oklch(0.96 0.005 240 / 0.85);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-control) var(--scrollbar-riel);
+}
+:root[data-modo-interfaz="escritorio"] * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-control) var(--scrollbar-riel);
+}
+:root[data-modo-interfaz="escritorio"] [data-sidebar="sidebar"],
+:root[data-modo-interfaz="escritorio"] [data-sidebar="sidebar"] * {
+  --scrollbar-control: var(--scrollbar-control-oscuro);
+  --scrollbar-control-interaccion: var(--scrollbar-control-oscuro-interaccion);
+}
+:root[data-modo-interfaz="escritorio"]::-webkit-scrollbar,
+:root[data-modo-interfaz="escritorio"] *::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+:root[data-modo-interfaz="escritorio"]::-webkit-scrollbar-track,
+:root[data-modo-interfaz="escritorio"] *::-webkit-scrollbar-track {
+  background: var(--scrollbar-riel);
+}
+:root[data-modo-interfaz="escritorio"]::-webkit-scrollbar-thumb,
+:root[data-modo-interfaz="escritorio"] *::-webkit-scrollbar-thumb {
+  min-width: 32px;
+  min-height: 32px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background-color: var(--scrollbar-control);
+  background-clip: padding-box;
+}
+:root[data-modo-interfaz="escritorio"]::-webkit-scrollbar-thumb:hover,
+:root[data-modo-interfaz="escritorio"] *::-webkit-scrollbar-thumb:hover,
+:root[data-modo-interfaz="escritorio"]::-webkit-scrollbar-thumb:active,
+:root[data-modo-interfaz="escritorio"] *::-webkit-scrollbar-thumb:active {
+  border-width: 0;
+  background-color: var(--scrollbar-control-interaccion);
+}
+:root[data-modo-interfaz="escritorio"]::-webkit-scrollbar-button,
+:root[data-modo-interfaz="escritorio"] *::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+:root[data-modo-interfaz="escritorio"]::-webkit-scrollbar-corner,
+:root[data-modo-interfaz="escritorio"] *::-webkit-scrollbar-corner {
+  background: transparent;
+}
+@media (forced-colors: active) {
+  :root[data-modo-interfaz="escritorio"],
+  :root[data-modo-interfaz="escritorio"] * {
+    scrollbar-color: ButtonText Canvas;
+  }
+  :root[data-modo-interfaz="escritorio"]::-webkit-scrollbar-track,
+  :root[data-modo-interfaz="escritorio"] *::-webkit-scrollbar-track {
+    background: Canvas;
+  }
+  :root[data-modo-interfaz="escritorio"]::-webkit-scrollbar-thumb,
+  :root[data-modo-interfaz="escritorio"] *::-webkit-scrollbar-thumb {
+    border-color: Canvas;
+    background-color: ButtonText;
+  }
+}
