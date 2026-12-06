@@ -116,6 +116,7 @@ export function useColumnasExpedientes(usuarioId: string | undefined) {
   const guardarDensidad = useCallback((densidad: DensidadExpedientes) => actualizar({ densidad }), [actualizar]);
   const guardarColorearFilas = useCallback((colorearFilas: boolean) => actualizar({ colorearFilas }), [actualizar]);
   const guardarFilasPorPagina = useCallback((filasPorPagina: FilasPorPaginaExpedientes) => actualizar({ filasPorPagina }), [actualizar]);
+  const guardarModoEnfoque = useCallback((modoEnfoque: boolean) => actualizar({ modoEnfoque }), [actualizar]);
   const guardarColapsados = useCallback((colapsados: Record<string, boolean>) => actualizar({ colapsados }), [actualizar]);
   const restablecerColumnas = useCallback(() => actualizar({ orden: [...ORDEN_COLUMNAS_INICIAL], visibles: [...COLUMNAS_INICIALES] }), [actualizar]);
   const restablecer = useCallback(() => actualizar({ orden: [...ORDEN_COLUMNAS_INICIAL], visibles: [...COLUMNAS_INICIALES], densidad: DENSIDAD_INICIAL, colorearFilas: COLOREAR_FILAS_INICIAL }), [actualizar]);
@@ -133,6 +134,8 @@ export function useColumnasExpedientes(usuarioId: string | undefined) {
     guardarFilasPorPagina,
     colapsados: preferencias.colapsados,
     guardarColapsados,
+    modoEnfoque: preferencias.modoEnfoque,
+    guardarModoEnfoque,
     restablecerColumnas,
     restablecer,
     sincronizacion,

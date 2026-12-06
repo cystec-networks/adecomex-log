@@ -68,6 +68,7 @@ export type PreferenciasListadoExpedientes = {
   colorearFilas: boolean;
   filasPorPagina: FilasPorPaginaExpedientes;
   colapsados: Record<string, boolean>;
+  modoEnfoque: boolean;
   actualizadoEn?: string;
 };
 
@@ -80,6 +81,7 @@ export function normalizarPreferenciasListado(valor: unknown): PreferenciasLista
     colorearFilas: normalizarColorearFilas(registro.colorearFilas),
     filasPorPagina: normalizarFilasPorPagina(registro.filasPorPagina ?? FILAS_POR_PAGINA_INICIAL),
     colapsados: normalizarGruposColapsados(registro.colapsados),
+    modoEnfoque: registro.modoEnfoque === true,
     ...(typeof registro.actualizadoEn === "string" ? { actualizadoEn: registro.actualizadoEn } : {}),
   };
 }

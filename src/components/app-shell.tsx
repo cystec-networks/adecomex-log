@@ -536,7 +536,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => { setAbiertoSobre(false); }, [pathname]);
   const menuSobre = escritorioFijo && estrecho;
   const estiloBarra = escritorioFijo
-    ? interfaz.tamano === "compacta" ? "h-10 gap-2 px-3" : interfaz.tamano === "normal" ? "h-12 gap-2 px-3" : "h-14 gap-3 px-4"
+    ? interfaz.tamano === "compacta" ? listadoCompacto ? "h-8 gap-2 px-3" : "h-10 gap-2 px-3" : interfaz.tamano === "normal" ? "h-12 gap-2 px-3" : "h-14 gap-3 px-4"
     : listadoCompacto ? "h-10 gap-2 px-3" : "h-14 gap-3 px-4";
 
   const signOut = async () => {

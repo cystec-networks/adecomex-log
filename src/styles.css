@@ -479,9 +479,7 @@
   text-align: left;
 }
 .expedientes-tabla-preview .exp-fila-grupo > td {
-  position: sticky;
-  top: calc(var(--exp-alto-tipo) + var(--exp-alto-columnas));
-  z-index: 12;
+  position: static;
   overflow: visible;
   background: var(--muted);
   box-shadow: inset 0 -1px 0 var(--border);
@@ -772,3 +770,7 @@
     background-color: ButtonText;
   }
 }
+
+/* Modo enfoque del listado (vista previa): solo la tabla y su pie. */
+:root[data-expedientes-enfoque="true"] [data-testid="barra-superior"],
+.expedientes-listado-preview[data-modo-enfoque="true"] .expedientes-listado-encabezados { display: none; }

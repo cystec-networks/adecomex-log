@@ -12,3 +12,4 @@
 
 - The fixed-desktop list is designed for 1,000 px of work area: the page never scrolls horizontally (main overflow-x hidden), only the table does via `anchoTablaFija` min-width with sticky Expediente; DGA/VUCE and Rastreos always live in Más and Estado/ETA/Urgentes in a static Filtros popover, so nothing moves with width.
 - Below `ANCHO_MENU_FIJO` (1,200 px) the fixed-desktop sidebar is icon-only and a manual open overlays content (session-only, never persisted); «Solo urgentes ETA» stays a visible toggle beside Filtros, which holds only Estado and ETA.
+- List preview chrome: Grupos ▾ (expand/collapse/go-to) sits beside Columnas, page size lives in the Total footer, group header rows are not sticky (only column headers), and Modo enfoque is an account-synced list preference that hides the app bar and list headers via a root data attribute, exiting with Esc only when no overlay is open.

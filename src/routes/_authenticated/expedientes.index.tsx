@@ -8,11 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Repeat2, Trash2, AlarmClock, Plus, Copy, AlertTriangle, Check, X } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Repeat2, Trash2, AlarmClock, Plus, Copy, AlertTriangle, Check, X, Maximize2, Minimize2, Layers } from "lucide-react";
 import { duplicarExpediente } from "@/lib/duplicar-expediente";
 import { Toggle } from "@/components/ui/toggle";
 import { WhatsAppButton } from "@/components/whatsapp-button";
@@ -540,6 +541,20 @@ function Expedientes() {
       contenedor.scrollTop = Math.max(0, posicion - 56);
     });
   };
+  const enfoque = preview.activa && escritorioFijo && preferenciasColumnas.modoEnfoque;
+  const salirEnfoque = preferenciasColumnas.guardarModoEnfoque;
+  useEffect(() => {
+    if (!enfoque) return;
+    const raiz = document.documentElement;
+    raiz.dataset.expedientesEnfoque = "true";
+    const alPulsar = (evento: KeyboardEvent) => {
+      if (evento.key !== "Escape" || evento.defaultPrevented) return;
+      if (document.querySelector('[role="dialog"],[role="menu"],[role="listbox"],[data-radix-popper-content-wrapper]')) return;
+      salirEnfoque(false);
+    };
+    window.addEventListener("keydown", alPulsar);
+    return () => { delete raiz.dataset.expedientesEnfoque; window.removeEventListener("keydown", alPulsar); };
+  }, [enfoque, salirEnfoque]);
   const abrirDesdeGrupo = (clave: string) => {
     if (colapsados[clave]) toggleGrupo(clave);
     irAGrupo(clave);
@@ -758,8 +773,8 @@ function Expedientes() {
   };
 
   return (
-    <div ref={paginaRef} data-escritorio-fijo={escritorioFijo ? "true" : "false"} data-densidad={preferenciasColumnas.densidad} data-colorear-filas={preferenciasColumnas.colorearFilas ? "true" : "false"} className={`max-w-[1600px] mx-auto h-full min-h-0 flex flex-col ${preview.activa ? "expedientes-listado-preview w-full min-w-0 overflow-x-hidden p-3 space-y-2" : "p-3 md:p-4 space-y-3"}`}>
-      <div className={`${preview.activa ? "space-y-1" : "space-y-1.5"} shrink-0`}>
+    <div ref={paginaRef} data-escritorio-fijo={escritorioFijo ? "true" : "false"} data-densidad={preferenciasColumnas.densidad} data-colorear-filas={preferenciasColumnas.colorearFilas ? "true" : "false"} data-modo-enfoque={enfoque ? "true" : "false"} className={`max-w-[1600px] mx-auto h-full min-h-0 flex flex-col ${preview.activa ? "expedientes-listado-preview w-full min-w-0 overflow-x-hidden p-3 space-y-2" : "p-3 md:p-4 space-y-3"}`}>
+      <div className={`expedientes-listado-encabezados ${preview.activa ? "space-y-1" : "space-y-1.5"} shrink-0`}>
         {preview.activa ? <ExpedientesListadoHeader escritorioFijo={escritorioFijo} tipoLabel={tipoLabel} exportacion={tipo === "exportacion"} contador={filtered.length} total={totalPestana} filtrando={filtrosActivos} cargando={isPending} query={q} onQuery={setQ} onAnterior={preview.alternar} /> : <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="min-w-0">
             <h1 className="font-display text-lg font-bold leading-tight truncate">Expedientes · {tipoLabel}</h1>
@@ -852,6 +867,19 @@ function Expedientes() {
             </Toggle>
             </>}
             {preview.activa && <ExpedientesColumnas {...preferenciasColumnas} ordenable={escritorioFijo} />}
+            {preview.activa && <DropdownMenu>
+              <DropdownMenuTrigger asChild><Button variant="outline" size="sm" className="h-8 gap-1 px-2 text-xs" disabled={gruposNavegacion.length === 0}><Layers className="size-3.5" />Grupos<ChevronDown className="size-3.5" /></Button></DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="max-h-[70vh] w-64 overflow-y-auto">
+                <DropdownMenuItem onSelect={() => colapsarTodos(false)}><ChevronsUpDown className="size-3.5" />Expandir todos</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => colapsarTodos(true)}><ChevronsDownUp className="size-3.5" />Contraer todos</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-[11px] text-muted-foreground">Ir a grupo</DropdownMenuLabel>
+                {gruposNavegacion.map(grupo => <DropdownMenuItem key={grupo.clave} onSelect={() => abrirDesdeGrupo(grupo.clave)}>
+                  <span className="flex w-full items-center justify-between gap-4"><span>{grupo.etiquetaChip}</span><span className="tabular-nums text-muted-foreground">{grupo.filas.length}</span></span>
+                </DropdownMenuItem>)}
+              </DropdownMenuContent>
+            </DropdownMenu>}
+            {preview.activa && escritorioFijo && <Button variant="outline" size="sm" className="h-8 gap-1 px-2 text-xs" onClick={() => preferenciasColumnas.guardarModoEnfoque(true)} title="Modo enfoque: tabla a casi toda la pantalla (Esc para volver)"><Maximize2 className="size-3.5" />Enfoque</Button>}
             {preview.activa && filtrosActivos && <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-[13px]" onClick={quitarFiltros} title="Quitar filtros" aria-label="Quitar filtros"><X className="size-3.5" />{escritorioFijo ? null : [q.trim().length > 0, estado !== "todos", etaFilter !== "all", soloUrgentes].filter(Boolean).length > 1 ? "Quitar filtros" : "Quitar filtro"}</Button>}
             {!preview.activa && <Input placeholder="Buscar por BL/AWB, expediente, cliente, mercancía o contenedor..." value={q} onChange={(e) => setQ(e.target.value)} className="min-w-[120px] flex-1 max-w-xs h-8 text-[13px]" />}
           </div>
@@ -861,29 +889,6 @@ function Expedientes() {
       {completadosCoincidentes > 0 && <div role="status" className="flex min-w-0 flex-wrap items-center gap-2 text-[13px] text-muted-foreground"><span>Hay {completadosCoincidentes} {completadosCoincidentes === 1 ? "coincidencia" : "coincidencias"} en Completados</span><Button variant="link" size="sm" className="h-6 px-1" onClick={verCompletados}>Ver</Button></div>}
       <Card className="overflow-hidden flex-1 min-w-0 min-h-0 flex flex-col">
         <CardContent className={`p-0 flex-1 min-w-0 min-h-0 ${preview.activa ? "flex flex-col" : ""}`}>
-          {preview.activa && gruposNavegacion.length > 0 && <div className="flex h-9 shrink-0 flex-nowrap items-center gap-2 overflow-hidden border-b bg-card px-2">
-            <Select value="" onValueChange={abrirDesdeGrupo}>
-              <SelectTrigger className="h-7 w-[176px] shrink-0 px-2 text-[12px]" aria-label="Ir a grupo" title="Ir a grupo"><SelectValue placeholder="Ir a grupo" /></SelectTrigger>
-              <SelectContent align="start">
-                {gruposNavegacion.map(grupo => <SelectItem key={grupo.clave} value={grupo.clave} textValue={`${grupo.etiquetaChip} (${grupo.filas.length})`}>
-                  <span className="flex w-full items-center justify-between gap-4"><span>{grupo.etiquetaChip}</span><span className="tabular-nums text-muted-foreground">{grupo.filas.length}</span></span>
-                </SelectItem>)}
-              </SelectContent>
-            </Select>
-            <div className="flex min-w-0 flex-1 shrink-0 items-center justify-end gap-1">
-              <Button type="button" variant="ghost" size="sm" className="h-7 shrink-0 gap-1 px-1.5 text-[12px]" onClick={() => colapsarTodos(false)}><ChevronsUpDown className="size-3.5" />Expandir todos</Button>
-              <Button type="button" variant="ghost" size="sm" className="h-7 shrink-0 gap-1 px-1.5 text-[12px]" onClick={() => colapsarTodos(true)}><ChevronsDownUp className="size-3.5" />Contraer todos</Button>
-              <Select value={String(preferenciasColumnas.filasPorPagina)} onValueChange={valor => preferenciasColumnas.guardarFilasPorPagina(normalizarFilasPorPagina(valor))}>
-                <SelectTrigger className="h-7 w-[128px] shrink-0 px-2 text-[12px]" aria-label="Filas por página" title="Filas por página"><SelectValue /></SelectTrigger>
-                <SelectContent align="end">
-                  <SelectItem value="10">10 por página</SelectItem>
-                  <SelectItem value="25">25 por página</SelectItem>
-                  <SelectItem value="50">50 por página</SelectItem>
-                  <SelectItem value="0">Todos</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>}
           {preview.activa && isPending && <p role="status" className="px-4 py-8 text-center text-sm text-muted-foreground">Cargando expedientes…</p>}
           {preview.activa && isError && <div role="alert" className="px-4 py-8 text-center text-sm text-destructive">No se pudieron cargar todos los expedientes.<Button variant="outline" size="sm" className="ml-2" onClick={() => { void refetch(); }}>Reintentar</Button></div>}
           {filtered.length === 0 && !(preview.activa && (isPending || isError)) && (
@@ -965,7 +970,19 @@ function Expedientes() {
             })}
           </div>
           </EncabezadosExpedientesOrdenables>
-          {preview.activa && <div data-testid="expedientes-total" className="flex h-8 shrink-0 items-center justify-start border-t bg-card px-3 text-[12px] font-medium tabular-nums" aria-live="polite">Total: {filtered.length} expedientes</div>}
+          {preview.activa && <div className="flex h-8 shrink-0 items-center gap-3 border-t bg-card px-3">
+            <span data-testid="expedientes-total" className="text-[12px] font-medium tabular-nums" aria-live="polite">Total: {filtered.length} expedientes</span>
+            <Select value={String(preferenciasColumnas.filasPorPagina)} onValueChange={valor => preferenciasColumnas.guardarFilasPorPagina(normalizarFilasPorPagina(valor))}>
+              <SelectTrigger className="h-6 w-[128px] shrink-0 px-2 text-[12px]" aria-label="Filas por página" title="Filas por página"><SelectValue /></SelectTrigger>
+              <SelectContent align="start" side="top">
+                <SelectItem value="10">10 por página</SelectItem>
+                <SelectItem value="25">25 por página</SelectItem>
+                <SelectItem value="50">50 por página</SelectItem>
+                <SelectItem value="0">Todos</SelectItem>
+              </SelectContent>
+            </Select>
+            {enfoque && <Button variant="ghost" size="sm" className="h-6 gap-1 px-2 text-[12px]" onClick={() => preferenciasColumnas.guardarModoEnfoque(false)} title="Salir del modo enfoque (Esc)"><Minimize2 className="size-3.5" />Salir del enfoque · Esc</Button>}
+          </div>}
         </CardContent>
       </Card>
 
