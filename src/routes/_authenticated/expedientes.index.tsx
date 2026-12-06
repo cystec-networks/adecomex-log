@@ -77,14 +77,21 @@ function Expedientes() {
     const pagina = paginaRef.current;
     const main = pagina?.closest("main");
     if (!pagina || !main) return;
-    // The page never scrolls horizontally; only the table does.
-    const anterior = main.style.overflowX;
+    // En la composición fija, la tabla es la única zona de desplazamiento.
+    const anteriorX = main.style.overflowX;
+    const anteriorY = main.style.overflowY;
     main.style.overflowX = "hidden";
+    if (escritorioFijo) main.style.overflowY = "hidden";
     main.scrollLeft = 0;
+    main.scrollTop = 0;
     const observer = new ResizeObserver(() => { main.scrollLeft = 0; });
     observer.observe(pagina);
-    return () => { observer.disconnect(); main.style.overflowX = anterior; };
-  }, [preview.activa]);
+    return () => {
+      observer.disconnect();
+      main.style.overflowX = anteriorX;
+      main.style.overflowY = anteriorY;
+    };
+  }, [escritorioFijo, preview.activa]);
   const { tipo = "todos", estado: estadoParam, eta: etaParam } = Route.useSearch();
   const navigate = useNavigate({ from: "/expedientes/" });
   const [q, setQ] = useState("");
@@ -523,10 +530,12 @@ function Expedientes() {
     requestAnimationFrame(() => {
       const contenedor = tablaRef.current;
       const destino = contenedor ? Array.from(contenedor.querySelectorAll<HTMLElement>("[data-grupo-expediente]")).find(elemento => elemento.dataset.grupoExpediente === clave) : null;
-      if (contenedor && destino) contenedor.scrollTop = Math.max(0, destino.offsetTop - 56);
+      if (!contenedor || !destino) return;
+      const posicion = destino.getBoundingClientRect().top - contenedor.getBoundingClientRect().top + contenedor.scrollTop;
+      contenedor.scrollTop = Math.max(0, posicion - 56);
     });
   };
-  const abrirDesdeChip = (clave: string) => {
+  const abrirDesdeGrupo = (clave: string) => {
     if (colapsados[clave]) toggleGrupo(clave);
     irAGrupo(clave);
   };
@@ -542,8 +551,8 @@ function Expedientes() {
     const colapsado = !!colapsados[groupKey];
     return (
       <tr data-grupo-expediente={groupKey} className={`exp-fila-grupo bg-muted/40 cursor-pointer hover:bg-muted/60 ${preview.activa ? "h-6" : ""}`} onClick={() => toggleGrupo(groupKey)}>
-        <td colSpan={columnas.length} className={preview.activa ? "h-6 py-0 px-3" : "py-2 px-4"}>
-          <div className="flex items-center gap-3">
+        <td colSpan={columnas.length} className={preview.activa ? "h-6 p-0" : "py-2 px-4"}>
+          <div className={preview.activa ? "sticky left-0 flex h-6 w-fit max-w-full items-center gap-3 px-3" : "flex items-center gap-3"}>
             <ChevronRight className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${colapsado ? "" : "rotate-90"}`} />
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
               {label} ({count})
@@ -744,7 +753,7 @@ function Expedientes() {
   };
 
   return (
-    <div ref={paginaRef} data-escritorio-fijo={escritorioFijo ? "true" : "false"} data-densidad={preferenciasColumnas.densidad} data-colorear-filas={preferenciasColumnas.colorearFilas ? "true" : "false"} className={`max-w-[1600px] mx-auto h-full flex flex-col ${preview.activa ? "expedientes-listado-preview w-full min-w-0 overflow-x-hidden p-3 space-y-2" : "p-3 md:p-4 space-y-3"}`}>
+    <div ref={paginaRef} data-escritorio-fijo={escritorioFijo ? "true" : "false"} data-densidad={preferenciasColumnas.densidad} data-colorear-filas={preferenciasColumnas.colorearFilas ? "true" : "false"} className={`max-w-[1600px] mx-auto h-full min-h-0 flex flex-col ${preview.activa ? "expedientes-listado-preview w-full min-w-0 overflow-x-hidden p-3 space-y-2" : "p-3 md:p-4 space-y-3"}`}>
       <div className={`${preview.activa ? "space-y-1" : "space-y-1.5"} shrink-0`}>
         {preview.activa ? <ExpedientesListadoHeader escritorioFijo={escritorioFijo} tipoLabel={tipoLabel} exportacion={tipo === "exportacion"} contador={filtered.length} total={totalPestana} filtrando={filtrosActivos} cargando={isPending} query={q} onQuery={setQ} onAnterior={preview.alternar} /> : <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="min-w-0">
@@ -847,17 +856,20 @@ function Expedientes() {
       {completadosCoincidentes > 0 && <div role="status" className="flex min-w-0 flex-wrap items-center gap-2 text-[13px] text-muted-foreground"><span>Hay {completadosCoincidentes} {completadosCoincidentes === 1 ? "coincidencia" : "coincidencias"} en Completados</span><Button variant="link" size="sm" className="h-6 px-1" onClick={verCompletados}>Ver</Button></div>}
       <Card className="overflow-hidden flex-1 min-w-0 min-h-0 flex flex-col">
         <CardContent className={`p-0 flex-1 min-w-0 min-h-0 ${preview.activa ? "flex flex-col" : ""}`}>
-          {preview.activa && gruposNavegacion.length > 0 && <div className="flex h-9 shrink-0 items-center gap-2 border-b bg-card px-2">
-            <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto" aria-label="Ir a un grupo">
-              {gruposNavegacion.map(grupo => <Button key={grupo.clave} type="button" variant="ghost" size="sm" data-grupo-chip={grupo.clave} className="h-6 shrink-0 gap-1 px-2 text-[12px] font-normal" onClick={() => abrirDesdeChip(grupo.clave)}>
-                <span>{grupo.etiquetaChip}</span><span className="rounded bg-muted px-1 tabular-nums text-muted-foreground">{grupo.filas.length}</span>
-              </Button>)}
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
-              <Button type="button" variant="ghost" size="sm" className="h-7 gap-1 px-1.5 text-[12px]" onClick={() => colapsarTodos(false)}><ChevronsUpDown className="size-3.5" />Expandir todos</Button>
-              <Button type="button" variant="ghost" size="sm" className="h-7 gap-1 px-1.5 text-[12px]" onClick={() => colapsarTodos(true)}><ChevronsDownUp className="size-3.5" />Contraer todos</Button>
+          {preview.activa && gruposNavegacion.length > 0 && <div className="flex h-9 shrink-0 flex-nowrap items-center gap-2 overflow-hidden border-b bg-card px-2">
+            <Select value="" onValueChange={abrirDesdeGrupo}>
+              <SelectTrigger className="h-7 w-[176px] shrink-0 px-2 text-[12px]" aria-label="Ir a grupo" title="Ir a grupo"><SelectValue placeholder="Ir a grupo" /></SelectTrigger>
+              <SelectContent align="start">
+                {gruposNavegacion.map(grupo => <SelectItem key={grupo.clave} value={grupo.clave} textValue={`${grupo.etiquetaChip} (${grupo.filas.length})`}>
+                  <span className="flex w-full items-center justify-between gap-4"><span>{grupo.etiquetaChip}</span><span className="tabular-nums text-muted-foreground">{grupo.filas.length}</span></span>
+                </SelectItem>)}
+              </SelectContent>
+            </Select>
+            <div className="flex min-w-0 flex-1 shrink-0 items-center justify-end gap-1">
+              <Button type="button" variant="ghost" size="sm" className="h-7 shrink-0 gap-1 px-1.5 text-[12px]" onClick={() => colapsarTodos(false)}><ChevronsUpDown className="size-3.5" />Expandir todos</Button>
+              <Button type="button" variant="ghost" size="sm" className="h-7 shrink-0 gap-1 px-1.5 text-[12px]" onClick={() => colapsarTodos(true)}><ChevronsDownUp className="size-3.5" />Contraer todos</Button>
               <Select value={String(preferenciasColumnas.filasPorPagina)} onValueChange={valor => preferenciasColumnas.guardarFilasPorPagina(normalizarFilasPorPagina(valor))}>
-                <SelectTrigger className="h-7 w-[128px] px-2 text-[12px]" aria-label="Filas por página" title="Filas por página"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="h-7 w-[128px] shrink-0 px-2 text-[12px]" aria-label="Filas por página" title="Filas por página"><SelectValue /></SelectTrigger>
                 <SelectContent align="end">
                   <SelectItem value="10">10 por página</SelectItem>
                   <SelectItem value="25">25 por página</SelectItem>
@@ -881,7 +893,7 @@ function Expedientes() {
               if (rows.length === 0) return null;
               return (
                 <div key={g}>
-                  {mostrarBarrasTipo && <div className={`${preview.activa ? "h-5 px-3 py-0" : "h-7 px-3 py-1"} bg-muted/60 border-y flex items-center gap-2 sticky top-0 z-10`}>
+                  {mostrarBarrasTipo && <div className={`${preview.activa ? "h-5 px-3 py-0" : "h-7 px-3 py-1"} bg-muted/60 border-y flex items-center gap-2 sticky top-0 left-0 z-10`}>
                     <span className={`${preview.activa ? "text-[11px]" : "text-xs"} font-semibold uppercase tracking-wide text-foreground/80`}>{grupoLabel[g]}</span>
                     <Badge variant="secondary" className="text-[10px]">{rows.length}</Badge>
                   </div>}
@@ -940,7 +952,7 @@ function Expedientes() {
             })}
           </div>
           </EncabezadosExpedientesOrdenables>
-          {preview.activa && <div className="flex h-8 shrink-0 items-center justify-end border-t bg-card px-3 text-[12px] font-medium tabular-nums" aria-live="polite">Total: {filtered.length} expedientes</div>}
+          {preview.activa && <div data-testid="expedientes-total" className="flex h-8 shrink-0 items-center justify-start border-t bg-card px-3 text-[12px] font-medium tabular-nums" aria-live="polite">Total: {filtered.length} expedientes</div>}
         </CardContent>
       </Card>
 
