@@ -1,4 +1,4 @@
-import { MarcoEncabezado } from "@/components/marco-comun";
+import { MarcoEncabezado, useMarcoComun } from "@/components/marco-comun";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -480,6 +480,7 @@ const RELEVANCIA_CLASE: Record<string, string> = {
 };
 
 function RemindersPanel() {
+  const marco = useMarcoComun();
   const { reminders, dismiss, isLoading: cargandoAlertas, isError: errorAlertas } = useAlertasPanel();
   const novedadesPanel = useNovedadesPanel();
   const alertasCorreo = useAlertasCorreo();
@@ -489,7 +490,7 @@ function RemindersPanel() {
   const total = reminders.length + novedadesPanel.novedades.length + totalCorreo;
 
   const grouped = REMINDER_GROUPS
-    .map((g) => ({ ...g, items: ordenarPorUrgencia(reminders.filter((r) => g.kinds.includes(r.kind))) }))
+    .map((g) => ({ ...g, label: marco.activa && g.key === "etapa" ? "Estado sin avance" : g.label, items: ordenarPorUrgencia(reminders.filter((r) => g.kinds.includes(r.kind))) }))
     .filter((g) => g.items.length > 0);
 
   const contenidoNovedades = (

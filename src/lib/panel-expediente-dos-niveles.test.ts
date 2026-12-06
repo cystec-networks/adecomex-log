@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { etiquetasFilaEstado, fichaParaAviso, normalizarPreferenciaSolicitudOriginal, tonoAlertas } from "./panel-expediente-dos-niveles";
+import { campoParaAviso, etiquetasDatos, etiquetasFilaEstado, fichaParaAviso, normalizarPreferenciaSolicitudOriginal, tonoAlertas } from "./panel-expediente-dos-niveles";
 
 describe("destinos de los avisos del panel en dos niveles", () => {
   it.each([
@@ -67,4 +67,25 @@ it("alertas rojas con pendientes, ámbar solo con avisos", () => {
   expect(tonoAlertas(1, 2)).toBe("rojo");
   expect(tonoAlertas(0, 2)).toBe("ambar");
   expect(tonoAlertas(0, 0)).toBeNull();
+});
+
+describe("accesos a campos sin modificar validaciones", () => {
+  it.each([
+    ["Falta la Fecha de Llegada Real (Información General)", "informacion-general", "Fecha de Llegada Real"],
+    ["Falta el BL / AWB / Guía (Información General)", "informacion-general", "BL / AWB / Guía"],
+    ["Falta el País de Origen (Datos de importación)", "datos-importacion", "País de origen"],
+    ["Falta el Peso Neto (Descripción de mercancía)", "descripcion-mercancia", "Peso neto (kg)"],
+    ["Falta la Fecha de Aprobación del Número de despacho", "declaracion", "Fecha de Aprobación"],
+  ])("%s apunta al campo", (texto, seccion, etiqueta) => {
+    expect(campoParaAviso(texto)).toEqual({ seccion, etiqueta });
+  });
+  it("un aviso documental abre la ficha, no un campo coincidente", () => {
+    expect(campoParaAviso("Documentos pendientes: Bill of Lading")).toBeNull();
+  });
+  it("conserva los destinos de las pestañas ocultas", () => {
+    expect(fichaParaAviso("Incidencia abierta")).toBe("inc");
+    expect(fichaParaAviso("Auditoría pendiente de revisión")).toBe("aud");
+    expect(fichaParaAviso("Checklist de Recepción incompleto")).toBe("recepcion");
+    expect(fichaParaAviso("Liquidación pendiente")).toBe("liqfinal");
+  });
 });

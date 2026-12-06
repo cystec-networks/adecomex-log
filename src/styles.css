@@ -924,3 +924,10 @@
 .panel-dos-alertas[data-tono="ambar"] { color: var(--warning-text); border-color: color-mix(in oklch, var(--warning) 60%, var(--border)); }
 .panel-dos-alertas[data-tono="rojo"]:hover { color: var(--destructive); }
 .panel-dos-alertas[data-tono="ambar"]:hover { color: var(--warning-text); }
+
+/* Scope colors above inherited header button specificity. */
+.expediente-detalle-header.expediente-barra-previa .panel-dos-fila-estado button.panel-dos-alertas[data-tono="rojo"] { color: var(--destructive); background: var(--background); border-color: var(--destructive); }
+.expediente-detalle-header.expediente-barra-previa .panel-dos-fila-estado button.panel-dos-alertas[data-tono="ambar"] { color: var(--warning-text); background: var(--background); border-color: var(--warning-text); }
+.panel-dos-niveles ~ div [data-campo-resolver="true"] { outline: 2px solid var(--destructive); outline-offset: 3px; border-radius: var(--radius); scroll-margin-top: 130px; }
+.expedientes-tabla-preview .expedientes-banda-tipo > th { overflow: visible; }
+.expedientes-tabla-preview .expedientes-rotulo-tipo { z-index: 41; background: var(--muted); }

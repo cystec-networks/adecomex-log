@@ -726,7 +726,7 @@ function Expedientes() {
                 </TooltipTrigger>
                 <TooltipContent className="max-w-xs border bg-popover text-popover-foreground">
                   <ul className="space-y-1 text-[11px]">
-                    {visibles.map(a => <li key={a.id}>{a.corta}</li>)}
+                    {visibles.map(a => <li key={a.id}>{preview.activa ? a.corta.replace("Etapa estancada", "Estado sin avance") : a.corta}</li>)}
                   </ul>
                 </TooltipContent>
               </Tooltip>
@@ -921,7 +921,7 @@ function Expedientes() {
                     <thead className={`sticky-table-header bg-muted/30 border-b ${preview.activa ? "" : "[&_th]:top-[33px]"}`}>
                       {preview.activa && mostrarBarrasTipo && <tr className="expedientes-banda-tipo">
                         <th colSpan={columnas.length}>
-                          <div className="sticky left-0 flex h-5 w-fit items-center gap-2 px-3">
+                          <div className="expedientes-rotulo-tipo sticky left-0 flex h-5 w-fit items-center gap-2 px-3">
                             <span className="text-[11px] font-semibold uppercase tracking-wide text-foreground">{grupoLabel[g]}</span>
                             <span className="text-[10px] tabular-nums text-muted-foreground">{rows.length}</span>
                           </div>

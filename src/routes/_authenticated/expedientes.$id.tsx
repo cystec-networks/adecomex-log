@@ -53,7 +53,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ArrowLeft, CheckCircle2, Circle, Clock, Upload, Plus, FileText, AlertTriangle, DollarSign, Pencil, Trash2, Copy, ExternalLink, Search, Scale, ShieldCheck, LayoutGrid, FileCheck, Download, Check, FileOutput, ChevronDown, ChevronRight, RefreshCw, Globe, Ship, Container, MoreVertical, Printer, Repeat2, Mail, Undo2 } from "lucide-react";
 import { Dispatch, Fragment, SetStateAction, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CLAVE_PANEL_DOS_NIVELES, CLAVE_CUENTA_SOLICITUD_ORIGINAL, claveLocalSolicitudOriginal, etiquetasFilaEstado, fichaParaAviso, normalizarPreferenciaSolicitudOriginal, tonoAlertas, type PreferenciaSolicitudOriginal } from "@/lib/panel-expediente-dos-niveles";
+import { CLAVE_PANEL_DOS_NIVELES, CLAVE_CUENTA_SOLICITUD_ORIGINAL, claveLocalSolicitudOriginal, etiquetasFilaEstado, etiquetasDatos, campoParaAviso, fichaParaAviso, normalizarPreferenciaSolicitudOriginal, tonoAlertas, type PreferenciaSolicitudOriginal } from "@/lib/panel-expediente-dos-niveles";
 import { elegirPreferenciaSincronizada, guardarPreferenciaCuenta, leerPreferenciaCuenta } from "@/lib/preferencias-cuenta";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
@@ -700,45 +700,48 @@ function AccionesOcasionalesGuardado({ expedienteId }: { expedienteId: string })
   </>;
 }
 
-function useSolicitudOriginalPreference(activa: boolean, usuarioId: string | undefined) {
-  const [preferencia, setPreferencia] = useState<PreferenciaSolicitudOriginal>({ abierto: false });
+function useSolicitudOriginalPreference(activa: boolean, usuarioId: string | undefined, general = false) {
+  const claveCuenta = general ? "expediente-informacion-general-v1" : CLAVE_CUENTA_SOLICITUD_ORIGINAL;
+  const claveLocal = (uid: string) => general ? `adecomex:expediente-informacion-general:${uid}` : claveLocalSolicitudOriginal(uid);
+  const normalizar = (valor: unknown) => valor == null ? { abierto: general } : normalizarPreferenciaSolicitudOriginal(valor);
+  const [preferencia, setPreferencia] = useState<PreferenciaSolicitudOriginal>({ abierto: general });
   const revision = useRef(0);
 
   useEffect(() => {
     revision.current += 1;
     const propia = revision.current;
     if (!activa || !usuarioId) {
-      setPreferencia({ abierto: false });
+      setPreferencia({ abierto: general });
       return;
     }
-    let local: PreferenciaSolicitudOriginal = { abierto: false };
+    let local: PreferenciaSolicitudOriginal = { abierto: general };
     try {
-      const guardada = localStorage.getItem(claveLocalSolicitudOriginal(usuarioId));
+      const guardada = localStorage.getItem(claveLocal(usuarioId));
       if (guardada) local = normalizarPreferenciaSolicitudOriginal(JSON.parse(guardada));
       else {
-        const anterior = localStorage.getItem("exp-section-datos-solicitud-original");
+        const anterior = localStorage.getItem(general ? "exp-section-informacion-general" : "exp-section-datos-solicitud-original");
         if (anterior !== null) local = { abierto: anterior === "1" };
       }
     } catch { /* La preferencia plegada es el respaldo seguro. */ }
     setPreferencia(local);
-    void leerPreferenciaCuenta(supabase, usuarioId, CLAVE_CUENTA_SOLICITUD_ORIGINAL).then(remota => {
+    void leerPreferenciaCuenta(supabase, usuarioId, claveCuenta).then(remota => {
       if (revision.current !== propia) return;
-      const eleccion = elegirPreferenciaSincronizada(local, remota, normalizarPreferenciaSolicitudOriginal);
+      const eleccion = elegirPreferenciaSincronizada(local, remota, normalizar);
       setPreferencia(eleccion.valor);
-      try { localStorage.setItem(claveLocalSolicitudOriginal(usuarioId), JSON.stringify(eleccion.valor)); } catch { /* Cuenta principal. */ }
+      try { localStorage.setItem(claveLocal(usuarioId), JSON.stringify(eleccion.valor)); } catch { /* Cuenta principal. */ }
     }).catch(() => { /* La copia local sigue disponible sin conexión. */ });
-  }, [activa, usuarioId]);
+  }, [activa, usuarioId, general]);
 
   const alternar = useCallback(() => {
     if (!activa || !usuarioId) return;
     revision.current += 1;
     const siguiente: PreferenciaSolicitudOriginal = { abierto: !preferencia.abierto, actualizadoEn: new Date().toISOString() };
     setPreferencia(siguiente);
-    try { localStorage.setItem(claveLocalSolicitudOriginal(usuarioId), JSON.stringify(siguiente)); } catch { /* Cuenta principal. */ }
-    void guardarPreferenciaCuenta(supabase, usuarioId, CLAVE_CUENTA_SOLICITUD_ORIGINAL, siguiente).catch(() => {
+    try { localStorage.setItem(claveLocal(usuarioId), JSON.stringify(siguiente)); } catch { /* Cuenta principal. */ }
+    void guardarPreferenciaCuenta(supabase, usuarioId, claveCuenta, siguiente).catch(() => {
       toast.info("La apertura se recordará en este navegador; no se pudo sincronizar con tu cuenta");
     });
-  }, [activa, preferencia.abierto, usuarioId]);
+  }, [activa, preferencia.abierto, usuarioId, general]);
 
   return { abierto: preferencia.abierto, alternar };
 }
@@ -772,6 +775,7 @@ function DetalleExpediente() {
   }, [usuarioBarra?.id]);
   const panelDos = barraPrevia && !isNuevo && preferenciaPanel !== "anterior";
   const solicitudOriginal = useSolicitudOriginalPreference(panelDos, usuarioBarra?.id);
+  const informacionGeneral = useSolicitudOriginalPreference(panelDos, usuarioBarra?.id, true);
   const [descripcionExpandida, setDescripcionExpandida] = useState(false);
   useEffect(() => setDescripcionExpandida(false), [id]);
   const cambiarPanel = () => {
@@ -790,7 +794,7 @@ function DetalleExpediente() {
   }, []);
   useLayoutEffect(() => {
     const el = lineaDatosRef.current;
-    if (!el || nivelDatos >= 3) return;
+    if (!el || nivelDatos >= 2) return;
     const hijos = Array.from(el.children) as HTMLElement[];
     hijos.forEach(h => { h.style.flexShrink = "0"; h.style.maxWidth = "none"; });
     const necesario = el.scrollWidth;
@@ -1380,11 +1384,34 @@ function DetalleExpediente() {
     <PaqueteFacturaCliente expedienteId={id} menu acciones="generar" />
   </div>;
 
+  const resolverAviso = (texto: string) => {
+    const campo = campoParaAviso(texto);
+    activarFicha(campo ? "info" : fichaParaAviso(texto));
+    setAvisosAbiertos(false);
+    if (!campo) return;
+    window.setTimeout(() => {
+      window.dispatchEvent(new CustomEvent("expediente-resolver-campo", { detail: campo }));
+      window.setTimeout(() => {
+        const scope = campo.seccion === "resumen" ? document.querySelector(".panel-dos-bloque") : campo.seccion === "resultado-oficial-dga" ? document.querySelector("[data-resultado-oficial-dga]") : document.querySelector(`[data-section-id="${campo.seccion}"]`);
+        const normal = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/^[*\s]+/, "").toLowerCase();
+        const label = Array.from(scope?.querySelectorAll("label") ?? []).find(l => normal(l.textContent ?? "").startsWith(normal(campo.etiqueta)));
+        const target = label?.parentElement;
+        if (!target) return;
+        target.setAttribute("data-campo-resolver", "true");
+        target.setAttribute("tabindex", "-1");
+        target.scrollIntoView({ block: "center", behavior: "instant" });
+        target.focus({ preventScroll: true }); // Never focus inputs: existing onFocus handlers may populate dates.
+        window.setTimeout(() => { target.removeAttribute("data-campo-resolver"); target.removeAttribute("tabindex"); }, 5000);
+      }, 80);
+    }, 80);
+  };
+  const fichasConAvisos = new Set([...pendientesAvance, ...alertasHeader, ...faltantesRequisitos].map(fichaParaAviso));
+  const datosEtiquetas = etiquetasDatos(nivelDatos);
   const clienteControl = (<>
           {clienteHeader ? (
             <Popover>
               <PopoverTrigger asChild>
-                <Button type="button" variant="link" className="h-auto min-h-8 min-w-0 max-w-full justify-start p-0 text-left text-sm font-semibold text-foreground underline decoration-dotted underline-offset-2" title={panelDos ? `${clienteHeader.nombre}${expData.descripcion_mercancia ? `\n\nDescripción: ${expData.descripcion_mercancia}` : ""}` : clienteHeader.nombre}>
+                <Button type="button" variant="link" className="h-auto min-h-8 min-w-0 max-w-full justify-start p-0 text-left text-sm font-semibold text-foreground underline decoration-dotted underline-offset-2" title={panelDos ? `Cliente: ${clienteHeader.nombre}${expData.descripcion_mercancia ? `\n\nDescripción: ${expData.descripcion_mercancia}` : ""}` : clienteHeader.nombre}>
                   <span className={panelDos ? "truncate" : undefined}>{clienteHeader.nombre}</span>
                 </Button>
               </PopoverTrigger>
@@ -1427,14 +1454,14 @@ function DetalleExpediente() {
           <div className="expediente-header-arrival">
           {expData.fecha_llegada_real ? (
             <div className="grid h-8 shrink-0 grid-cols-[auto_auto] items-center gap-1.5 text-xs md:text-sm" title={`Fecha de Llegada Real: ${fmtLocalDate(expData.fecha_llegada_real)}`}>
-              {(!panelDos || nivelDatos < 1) && <span className="text-muted-foreground">Llegada:</span>}
+              <span className={panelDos ? "text-[11px] text-muted-foreground" : "text-muted-foreground"}>Llegada:</span>
               <span className="min-w-0 whitespace-nowrap font-medium">
                 {fmtLocalDate(expData.fecha_llegada_real)}
               </span>
             </div>
           ) : (
           <div className="grid h-8 shrink-0 grid-cols-[auto_auto] items-center gap-1.5 text-xs md:text-sm" title={`Fecha Estimada de Llegada (ETA): ${expData.fecha_compromiso ? fmtLocalDate(expData.fecha_compromiso) : "—"}`}>
-              {(!panelDos || nivelDatos < 1) && <span className="text-muted-foreground">ETA:</span>}
+              <span className={panelDos ? "text-[11px] text-muted-foreground" : "text-muted-foreground"}>ETA:</span>
               <span className="min-w-0 truncate font-medium">{expData.fecha_compromiso ? fmtLocalDate(expData.fecha_compromiso) : "—"}
               {(() => {
                 if (["despachado", "entregado", "facturar", "completado"].includes(expData.estado) || !expData.fecha_compromiso) return null;
@@ -1491,7 +1518,7 @@ function DetalleExpediente() {
   const pendientesControl = !isNuevo && pendientesAvance.length > 0 && (
     <div className={cn("expediente-header-alertas flex min-w-0 flex-wrap gap-x-3 gap-y-0 text-destructive", !panelDos && "mt-1")} role="status" aria-label="Pendientes para avanzar">
       <span className="font-semibold">Pendientes para avanzar:</span>
-      {pendientesAvance.map((p) => <span key={p} className="break-words" title={p}>{p}</span>)}
+      {pendientesAvance.map((p) => <span key={p} className="break-words" title={p}>{p}{panelDos && <Button type="button" variant="link" className="ml-1 h-auto p-0 text-xs text-destructive" onClick={() => resolverAviso(p)}>Ir a {campoParaAviso(p)?.etiqueta ?? TAB_LABELS[fichaParaAviso(p)]}</Button>}</span>)}
     </div>
   );
   const alertasControl = !isNuevo && alertasHeader.length > 0 && (
@@ -1502,7 +1529,7 @@ function DetalleExpediente() {
   );
   const seguimientoControl = !isNuevo && <AvisosSeguimientoSiga exp={expData} onAvanzarManifestado={() => updateEstado.mutate("manifestado")} />;
   const confirmacionControl = !isNuevo && (
-    <div className={cn("flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs md:text-sm", panelDos ? "min-h-6" : "mt-1")} role="status" aria-label="Estado de la confirmación al cliente">
+    <div className={cn("flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs md:text-sm", panelDos ? "min-h-6 flex-nowrap whitespace-nowrap" : "mt-1")} role="status" aria-label="Estado de la confirmación al cliente">
       <span className="text-muted-foreground">Confirmación al cliente:</span>
       {!confirmacionCorreo ? (
         <span className="font-medium text-muted-foreground">No enviada</span>
@@ -1516,7 +1543,7 @@ function DetalleExpediente() {
         <span className="font-medium text-amber-600 dark:text-amber-400">Pendiente de envío</span>
       )}
       <Button size="sm" variant="outline" className={cn("px-2 text-xs", panelDos ? "h-5" : "h-6")} disabled={enviarConfirmacion.isPending} onClick={() => enviarConfirmacion.mutate()}>
-        <Mail className="h-3.5 w-3.5 mr-1" />{enviarConfirmacion.isPending ? "Preparando…" : confirmacionCorreo ? "Reenviar confirmación" : "Enviar confirmación por correo al cliente"}
+        <Mail className="h-3.5 w-3.5 mr-1" />{enviarConfirmacion.isPending ? "Preparando…" : confirmacionCorreo ? "Reenviar confirmación" : panelDos ? "Enviar confirmación" : "Enviar confirmación por correo al cliente"}
       </Button>
     </div>
   );
@@ -1659,7 +1686,7 @@ function DetalleExpediente() {
                       <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide">{titulo}</h3>
                       <ul className="space-y-1">{lista.map(t => { const ficha = fichaParaAviso(t); return <li key={t} className="flex items-start justify-between gap-2 border-b border-destructive/10 pb-1 last:border-0">
                         <span className="min-w-0 break-words">{t}</span>
-                        <button type="button" className="shrink-0 whitespace-nowrap text-xs font-medium text-primary underline underline-offset-2" onClick={() => { activarFicha(ficha); setAvisosAbiertos(false); }}>Ir a {TAB_LABELS[ficha]}</button>
+                        <button type="button" className="shrink-0 whitespace-nowrap text-xs font-medium text-primary underline underline-offset-2" onClick={() => resolverAviso(t)}>Ir a {TAB_LABELS[ficha]}</button>
                       </li>; })}</ul>
                     </section>)}
                   </div>
@@ -1865,13 +1892,13 @@ function DetalleExpediente() {
 
         {marco.activa && isNuevo && <p className="expediente-nuevo-subtitle">Completa los campos a mano, o escanea el BL y/o la factura comercial para autollenarlos. El número se genera automáticamente.</p>}
         {marco.activa && puedeVerBarraPrevia(usuarioBarra?.id) && !barraPrevia && <div className="flex justify-end print:hidden"><Button type="button" variant="link" size="sm" className="h-auto whitespace-normal px-0 py-1 text-xs" onClick={cambiarBarra}>Probar nueva barra del Expediente</Button></div>}
-        {panelDos && <div ref={observarLineaDatos} data-nivel={nivelDatos} className="panel-dos-datos flex h-7 min-w-0 items-center gap-x-4 overflow-hidden whitespace-nowrap text-[13px]" aria-label="Datos básicos del expediente">
-          <div className="flex min-w-0 max-w-[30%] shrink items-center gap-1">{nivelDatos < 1 && <span className="text-[11px] text-muted-foreground">Cliente</span>}<div className="min-w-0 [&_button]:min-h-0 [&_button]:text-[13px]">{clienteControl}</div></div>
-          <DatoLinea etiqueta="BL/AWB" valor={expData.bl_awb} rotulo={nivelDatos < 1} />
+        {panelDos && <div ref={observarLineaDatos} data-nivel={nivelDatos} className="panel-dos-datos flex h-7 min-w-0 items-center gap-x-3 overflow-hidden whitespace-nowrap text-[13px]" aria-label="Datos básicos del expediente">
+          <div className="flex min-w-0 max-w-[26%] shrink items-center gap-1">{datosEtiquetas.cliente && <span className="shrink-0 text-[11px] text-muted-foreground">Cliente</span>}<div className="min-w-0 [&_button]:min-h-0 [&_button]:text-[13px]">{clienteControl}</div></div>
+          <DatoLinea etiqueta="BL/AWB" etiquetaCorta={datosEtiquetas.bl} valor={expData.bl_awb} rotulo />
           <div className="shrink-0 [&>div]:h-7 [&>div]:text-[13px]">{llegadaControl}</div>
-          <DatoLinea etiqueta="Puerto" valor={nivelDatos >= 2 ? (expData.puerto_arribo_codigo || expData.puerto_arribo) : expData.puerto_arribo} completo={expData.puerto_arribo} rotulo={nivelDatos < 1} />
-          <DatoLinea etiqueta="DUA" valor={expData.numero_dua} rotulo={nivelDatos < 1} extra={nivelDatos >= 3 ? `N.º de despacho: ${expData.numero_igra || "—"}` : undefined} />
-          {nivelDatos < 3 && <DatoLinea etiqueta="N.º de despacho" valor={expData.numero_igra} rotulo={nivelDatos < 1} />}
+          <DatoLinea etiqueta="Puerto" valor={nivelDatos >= 1 ? (expData.puerto_arribo_codigo || expData.puerto_arribo) : expData.puerto_arribo} completo={expData.puerto_arribo} rotulo={datosEtiquetas.puerto} />
+          <DatoLinea etiqueta="DUA" valor={expData.numero_dua} rotulo />
+          <DatoLinea etiqueta="N.º de despacho" etiquetaCorta={datosEtiquetas.despacho} valor={expData.numero_igra} rotulo />
         </div>}
         {!isNuevo && !panelDos && (
         <div className="expediente-info-tabla">
@@ -1960,8 +1987,8 @@ function DetalleExpediente() {
           })}
         </TabsList>
         {panelDos && tabsOcultas.length > 0 && <DropdownMenu modal={false}>
-          <DropdownMenuTrigger asChild><Button type="button" size="sm" variant={tabsOcultas.includes(tabActiva) ? "secondary" : "ghost"} className="mt-0.5 h-8 shrink-0 text-[13px]">{tabsOcultas.includes(tabActiva) ? TAB_LABELS[tabActiva] : "Más pestañas"}<ChevronDown className="ml-1 h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
-          <DropdownMenuContent align="end">{tabsOcultas.map(k => <DropdownMenuItem key={k} onSelect={() => activarFicha(k)}>{tabActiva === k && <Check className="h-4 w-4" />}{TAB_LABELS[k]}</DropdownMenuItem>)}</DropdownMenuContent>
+          <DropdownMenuTrigger asChild><Button type="button" size="sm" variant={tabsOcultas.includes(tabActiva) ? "secondary" : "ghost"} className="mt-0.5 h-8 shrink-0 text-[13px]">{tabsOcultas.includes(tabActiva) ? TAB_LABELS[tabActiva] : "Más pestañas"}{tabsOcultas.some(k => fichasConAvisos.has(k)) && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-destructive" role="img" aria-label="Pestañas ocultas con pendientes o avisos" />}<ChevronDown className="ml-1 h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end">{tabsOcultas.map(k => <DropdownMenuItem key={k} onSelect={() => activarFicha(k)}>{tabActiva === k && <Check className="h-4 w-4" />}{TAB_LABELS[k]}{fichasConAvisos.has(k) && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-destructive" role="img" aria-label="Con pendientes o avisos" />}</DropdownMenuItem>)}</DropdownMenuContent>
         </DropdownMenu>}
         </div>
         {isNuevo && (
@@ -1977,8 +2004,9 @@ function DetalleExpediente() {
               {pendientesControl}
               {alertasControl}
               {seguimientoControl}
-              {confirmacionControl}
-              {requisitosControl}
+            </div>
+            {confirmacionControl}
+            <div className="flex min-w-0 items-center gap-6 [&>*]:min-w-0">
               {tipoInspeccionControl}
               {permisoControl}
             </div>
@@ -2007,6 +2035,8 @@ function DetalleExpediente() {
             nuevoAccionesHost={nuevoAccionesHost}
             inspeccionHost={inspeccionHost}
             compacto={panelDos}
+            informacionGeneralAbierta={informacionGeneral.abierto}
+            onAlternarInformacionGeneral={informacionGeneral.alternar}
             solicitudOriginalAbierta={solicitudOriginal.abierto}
             onAlternarSolicitudOriginal={solicitudOriginal.alternar}
           />
@@ -2182,7 +2212,13 @@ function Section({ title, subtitle, children, id, className, abiertoExterno, onA
       return guardado === null ? inicialAbierto : guardado === "1";
     } catch { return inicialAbierto; }
   });
-  const abierto = abiertoExterno ?? abiertoInterno;
+  const [resolverAbierto, setResolverAbierto] = useState(false);
+  useEffect(() => {
+    const abrir = (e: Event) => { if ((e as CustomEvent<{ seccion: string }>).detail.seccion === id) setResolverAbierto(true); };
+    window.addEventListener("expediente-resolver-campo", abrir);
+    return () => window.removeEventListener("expediente-resolver-campo", abrir);
+  }, [id]);
+  const abierto = resolverAbierto || (abiertoExterno ?? abiertoInterno);
   const [forzarAbierto, setForzarAbierto] = useState(false);
   useEffect(() => {
     const h = (e: Event) => setForzarAbierto((e as CustomEvent<boolean>).detail);
@@ -2190,6 +2226,7 @@ function Section({ title, subtitle, children, id, className, abiertoExterno, onA
     return () => window.removeEventListener("ficha-print-mode", h);
   }, []);
   const toggle = () => {
+    if (resolverAbierto) { setResolverAbierto(false); return; }
     if (onAlternarExterno) {
       onAlternarExterno();
       return;
@@ -2331,7 +2368,7 @@ function normalizarCamposExportacion(payload: any) {
   });
 }
 
-function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo = false, ocrAplicado = null, onProductosCargados, tipoParam = "", solicitudEndoso = 0, nuevoAccionesHost = null, inspeccionHost = null, compacto = false, solicitudOriginalAbierta = false, onAlternarSolicitudOriginal }: { id: string; exp: any; modoEdicion: boolean; setModoEdicion: (v: boolean) => void; canEdit: boolean; nuevo?: boolean; isNuevo?: boolean; ocrAplicado?: OcrAplicado | null; onProductosCargados?: (n: number) => void; tipoParam?: string; solicitudEndoso?: number; nuevoAccionesHost?: HTMLDivElement | null; inspeccionHost?: HTMLDivElement | null; compacto?: boolean; solicitudOriginalAbierta?: boolean; onAlternarSolicitudOriginal?: () => void }) {
+function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo = false, ocrAplicado = null, onProductosCargados, tipoParam = "", solicitudEndoso = 0, nuevoAccionesHost = null, inspeccionHost = null, compacto = false, solicitudOriginalAbierta = false, onAlternarSolicitudOriginal, informacionGeneralAbierta = true, onAlternarInformacionGeneral }: { id: string; exp: any; modoEdicion: boolean; setModoEdicion: (v: boolean) => void; canEdit: boolean; nuevo?: boolean; isNuevo?: boolean; ocrAplicado?: OcrAplicado | null; onProductosCargados?: (n: number) => void; tipoParam?: string; solicitudEndoso?: number; nuevoAccionesHost?: HTMLDivElement | null; inspeccionHost?: HTMLDivElement | null; compacto?: boolean; solicitudOriginalAbierta?: boolean; onAlternarSolicitudOriginal?: () => void; informacionGeneralAbierta?: boolean; onAlternarInformacionGeneral?: () => void }) {
   const qc = useQueryClient();
   const nav = useNavigate();
   const { correo: correoBusqueda } = Route.useSearch();
@@ -3301,7 +3338,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
         </Section>
       )}
 
-      <Section id="informacion-general" title="1. Información general" subtitle="Identificación y logística base del expediente" compacto={compacto} inicialAbierto={compacto}>
+      <Section id="informacion-general" title="1. Información general" subtitle="Identificación y logística base del expediente" compacto={compacto} inicialAbierto={compacto} abiertoExterno={compacto ? informacionGeneralAbierta : undefined} onAlternarExterno={compacto ? onAlternarInformacionGeneral : undefined}>
         {isNuevo ? (
           <>
             <div className={cn("grid gap-1.5", camposFaltantes.has("req-cliente_id") && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-cliente_id">
@@ -6955,7 +6992,7 @@ function ResultadoOficialBlock({ exp, form, set, servicioAduaneroUsd = 0, disabl
   const fmt = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return (
-    <div className="rounded-lg border p-4 bg-muted/20">
+    <div data-resultado-oficial-dga className="rounded-lg border p-4 bg-muted/20">
       <div className="flex items-center gap-2 mb-3">
         <FileCheck className="h-4 w-4 text-primary" />
         <div className="font-semibold text-sm">Resultado oficial DGA</div>
@@ -8221,12 +8258,12 @@ function CampoHeader({ etiqueta, valor, largo, className, codigo }: { etiqueta: 
   );
 }
 
-function DatoLinea({ etiqueta, valor, completo, rotulo, extra }: { etiqueta: string; valor: string | null | undefined; completo?: string | null; rotulo: boolean; extra?: string }) {
+function DatoLinea({ etiqueta, etiquetaCorta, valor, completo, rotulo, extra }: { etiqueta: string; etiquetaCorta?: string; valor: string | null | undefined; completo?: string | null; rotulo: boolean; extra?: string }) {
   const texto = valor && String(valor).trim() ? String(valor) : "—";
   const largo = completo && String(completo).trim() ? String(completo) : texto;
   return (
     <span className="flex min-w-0 shrink items-center gap-1" title={`${etiqueta}: ${largo}${extra ? `\n${extra}` : ""}`}>
-      {rotulo && <span className="shrink-0 text-[11px] text-muted-foreground">{etiqueta}</span>}
+      {rotulo && <span className="shrink-0 text-[11px] text-muted-foreground">{etiquetaCorta ?? etiqueta}</span>}
       <span className="min-w-0 truncate font-medium">{texto}</span>
     </span>
   );

@@ -19,6 +19,8 @@ const REGLAS: ReadonlyArray<readonly [RegExp, string]> = [
   // Los requisitos de campos se corrigen en Generales, aunque mencionen BL, DUA o despacho.
   [/\(Información General\)|\(Datos de importación\)|\(Descripción de mercancía\)|\(sección Declaración\)|Documentos oficiales ante DGA y VUCE|falta capturar la fecha de presentación|falta capturar el Número de despacho|falta seleccionar el Régimen Aduanero/i, "info"],
   [/Checklist de Recepción|Discrepancia de Recepción/i, "recepcion"],
+  [/incidencia/i, "inc"],
+  [/auditor[ií]a/i, "aud"],
   [/Seguimiento Operativo|Etapa estancada|Estado sin avance|Plazo de presentación|Presentación fuera de plazo|plazo de presentación/i, "checklist"],
   [/Resultado oficial DGA|N\.º Liquidación SIGA|PIN de pago DGA/i, "liqfinal"],
   [/Permisos pendientes|permiso\(s\) sin aprobar|Permiso VUCE por vencer/i, "permisos"],
@@ -51,4 +53,31 @@ export function etiquetasFilaEstado(nivel: number, cumplidos: number, total: num
 export function tonoAlertas(pendientes: number, avisos: number): "rojo" | "ambar" | null {
   if (pendientes > 0) return "rojo";
   return avisos > 0 ? "ambar" : null;
+}
+
+/** Stable row-2 abbreviation order; BL, DUA and dispatch always keep their labels. */
+export function etiquetasDatos(nivel: number) {
+  return { cliente: nivel < 2, puerto: nivel < 2, bl: nivel >= 1 ? "BL" : "BL/AWB", despacho: nivel >= 1 ? "Desp." : "N.º de despacho" };
+}
+
+/** Named field destinations, separate from business validation and tab-only warnings. */
+export function campoParaAviso(texto: string): { seccion: string; etiqueta: string } | null {
+  if (!/^Falta/i.test(texto)) return null;
+  const reglas: ReadonlyArray<readonly [RegExp, string, string]> = [
+    [/Fecha de Llegada Real/i, "informacion-general", "Fecha de Llegada Real"],
+    [/BL.*(?:AWB|Guía)/i, "informacion-general", "BL / AWB / Guía"],
+    [/País de Origen/i, "datos-importacion", "País de origen"],
+    [/Peso Neto/i, "descripcion-mercancia", "Peso neto (kg)"],
+    [/Peso Bruto/i, "descripcion-mercancia", "Peso bruto (kg)"],
+    [/Fecha de Aprobación/i, "declaracion", "Fecha de Aprobación"],
+    [/Número de despacho/i, "declaracion", "Número de despacho"],
+    [/Régimen Aduanero/i, "declaracion", "Régimen Aduanero"],
+    [/Declaración DUA/i, "declaracion", "Declaración DUA"],
+    [/fecha de presentación/i, "declaracion", "Fecha de Presentación"],
+    [/Tipo de Inspección/i, "resumen", "Tipo de Inspección"],
+    [/N.º Liquidación SIGA/i, "resultado-oficial-dga", "N.º Liquidación SIGA"],
+    [/Fecha de pago del PIN/i, "resultado-oficial-dga", "Fecha de pago del PIN de DGA"],
+  ];
+  for (const [re, seccion, etiqueta] of reglas) if (re.test(texto)) return { seccion, etiqueta };
+  return null;
 }

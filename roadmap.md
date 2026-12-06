@@ -1,3 +1,4 @@
+- [ ] Ajustes de identificación: etiquetas fila 2, resumen, enlaces a campos, preferencias por tarjeta, puntos en pestañas ocultas, rótulos de grupos y colores; verificar zooms/capturas sin datos de negocio.
 - [x] Marco uniforme · tramo 1: marco común, Expedientes, Detalle y Nuevo; reversión, móvil y capturas 80/100/125 %, lateral abierto/cerrado.
 - [x] Marco uniforme · tramo 2: Facturación, Transportes, Cotizaciones y Logística; capturas de transiciones.
 - [x] Marco uniforme · tramo 3: Finanzas, Administración y resto; selector de Catálogos y capturas de transiciones.
