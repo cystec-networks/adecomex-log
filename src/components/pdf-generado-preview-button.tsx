@@ -47,7 +47,7 @@ export function usePdfGeneradoPreview() {
       });
     } catch (motivo) {
       if (actual !== secuencia.current) return;
-      setError(`No se pudo generar el documento: ${mensajeErrorGeneracion(motivo)}`);
+      setError(`Generación del documento: ${mensajeErrorGeneracion(motivo)}`);
     } finally {
       if (actual === secuencia.current) setGenerando(false);
     }

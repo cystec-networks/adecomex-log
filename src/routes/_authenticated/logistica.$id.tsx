@@ -1006,7 +1006,7 @@ function DetalleLogistica() {
         </CardContent></Card>
         {isNuevo
           ? <DocumentosNuevosLogistica docs={documentosNuevos} setDocs={setDocumentosNuevos} />
-          : <DocumentosLogistica id={id} canEdit={canEdit} />}
+          : <DocumentosLogistica id={id} numero={form.numero} canEdit={canEdit} />}
       </div>
       {isNuevo
         ? <IncidenciasNuevasLogistica incidencias={incidenciasNuevas} setIncidencias={setIncidenciasNuevas} resueltas={incidenciasResueltas} setResueltas={setIncidenciasResueltas} />
@@ -1059,7 +1059,7 @@ function IncidenciasNuevasLogistica({ incidencias, setIncidencias, resueltas, se
 }
 
 /** Documentos categorizados de la operación (Booking, BL/AWB, Lista de Empaque, HBL, Certificado de Origen, Otro). */
-function DocumentosLogistica({ id, canEdit }: { id: string; canEdit: boolean }) {
+function DocumentosLogistica({ id, numero, canEdit }: { id: string; numero: string; canEdit: boolean }) {
   const qc = useQueryClient();
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const [subiendo, setSubiendo] = useState<string | null>(null);
@@ -1104,7 +1104,7 @@ function DocumentosLogistica({ id, canEdit }: { id: string; canEdit: boolean }) 
           ? <p className="text-xs text-muted-foreground">Sin archivo cargado.</p>
           : propios.map((d) => <div key={d.id} className="flex flex-wrap items-center gap-2">
               <span className="text-xs text-muted-foreground truncate max-w-[200px]">{d.nombre_archivo ?? "Archivo"}</span>
-              {d.documento_url && <DocumentoPreviewButton path={d.documento_url} label="Vista previa" />}
+              {d.documento_url && <DocumentoPreviewButton path={d.documento_url} label="Vista previa" nombreOriginal={d.nombre_archivo} tipoDocumento={t.nombre} referencia={numero} visorInterno />}
               {canEdit && <Button variant="ghost" size="sm" className="text-destructive" onClick={() => removeMut.mutate(d)}><X className="h-4 w-4 mr-1" />Quitar</Button>}
             </div>)}
       </div>;

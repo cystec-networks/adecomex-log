@@ -161,7 +161,7 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
       });
       faseActual = fase;
       inicioFase = ahora;
-      setMensajeCarga(fase === "enlace" ? "Obteniendo enlace firmado…" : fase === "descarga" ? "Descargando documento…" : fase === "lectura" ? "Leyendo PDF…" : "Pintando primera página…");
+      setMensajeCarga(fase === "enlace" ? "Obteniendo enlace firmado…" : fase === "descarga" ? "Descargando documento…" : fase === "lectura" ? "Mostrando… · Leyendo PDF…" : "Mostrando… · Pintando primera página…");
       cb.current.onFase?.(fase);
     };
     const eventos: EventosPedidoArchivo = { alCambiarFase: marcarFase };
