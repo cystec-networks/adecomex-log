@@ -3,3 +3,5 @@
 - Expediente «Producto correcto» (Rectificación técnica) autosaves on blur only in created expedientes for the roles allowed by the expedientes UPDATE policy (others see it read-only), as a single-column partial UPDATE guarded by `producto-correcto-rectificacion.ts`, and patches the edit-mode base and query cache, so it never resends the form or marks the global save dirty; Nuevo keeps it in the create payload.
 
 - Preview State-menu eligibility uses `expediente-estado-menu`; save acknowledgements observe successful-save sequences with a local timer so opening a record never implies a save.
+
+- Single-row preview keeps State/save visible and overflows Rastreos, DGA/VUCE, then Generar; regression menu requests reuse the existing dialog/mutation, preserving audit and validation.

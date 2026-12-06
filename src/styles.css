@@ -183,28 +183,39 @@
   .expediente-detalle-header :is(.expediente-info-fila2, .expediente-info-fila3) { flex-wrap: nowrap; }
 }
 
-/* Opt-in expediente toolbar: identity/state above, fixed action order below. */
-.expediente-nuevo-header.expediente-barra-previa .expediente-nuevo-grid {
-  grid-template-columns: auto minmax(18rem, 1fr) max-content;
-}
+/* Identity-scoped preview: compact single row, secondary menus overflow in order. */
+.expediente-nuevo-header.expediente-barra-previa .expediente-nuevo-grid { grid-template-columns: auto minmax(18rem, 1fr) max-content; }
 .expediente-detalle-header.expediente-barra-previa .expediente-header-grid {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: "back number state" "actions actions actions";
-  gap: 0.5rem;
+  grid-template-columns: 1.5rem max-content max-content minmax(0, 1fr);
+  grid-template-areas: "back number state actions";
+  gap: 0.1875rem;
 }
-.expediente-barra-acciones { grid-area: actions; }
-.expediente-barra-acciones > div { border-left: 0; padding-left: 0; }
-.expediente-barra-acciones button { height: 2rem; white-space: nowrap; }
-.expediente-barra-acciones button svg { flex-shrink: 0; }
+.expediente-detalle-header.expediente-barra-previa .expediente-header-back { width: 1.5rem; }
+.expediente-detalle-header.expediente-barra-previa { padding-inline: 0.5rem; }
+.expediente-detalle-header.expediente-barra-previa .expediente-header-state { grid-template-columns: max-content auto; gap: 0.125rem; }
+.expediente-detalle-header.expediente-barra-previa .expediente-header-state > label { display: none; }
+.expediente-detalle-header.expediente-barra-previa .expediente-header-state > button { padding-inline: 0.1875rem; gap: 0.125rem; }
+.expediente-barra-acciones { grid-area: actions; gap: 0.125rem; flex-wrap: nowrap; }
+.expediente-barra-acciones > div { border-left: 0; padding-left: 0; gap: 0.125rem; }
+.expediente-barra-acciones button { height: 2rem; padding-inline: 0.1875rem; white-space: nowrap; gap: 0.125rem; }
+.expediente-barra-acciones > button > svg:not(.lucide-chevron-down) { display: none; }
+.expediente-detalle-header.expediente-barra-previa :is(.expediente-barra-acciones, .expediente-header-state) button svg { flex-shrink: 0; width: 0.75rem; height: 0.75rem; margin-inline: 0; }
+.expediente-barra-acciones > div > button { width: auto; min-width: 5rem; }
+.expediente-barra-acciones button[aria-label="Guardar cambios"] { width: 7rem; }
 .expediente-barra-acciones button[aria-label="Editar"]:not(.editar-secundario) { background: var(--primary-deep); color: var(--primary-foreground); }
 .expediente-barra-acciones button[aria-label="Editar"].editar-secundario { background: var(--background); color: var(--header-value); }
-@media (max-width: 639px) {
+.expediente-listo-host { display: flex; align-items: center; }
+.expediente-listo-host.hidden { display: none; }
+.expediente-detalle-header.expediente-barra-previa[data-dos-filas="true"] .expediente-header-grid {
+  grid-template-columns: 2rem minmax(0, 1fr) max-content;
+  grid-template-areas: "back number state" "actions actions actions";
+}
+@container expediente-header (max-width: 420px) {
+  .expediente-detalle-header.expediente-barra-previa .expediente-header-back { width: 2rem; }
   .expediente-detalle-header.expediente-barra-previa .expediente-header-grid {
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: "back number" "state state" "actions actions";
+    grid-template-columns: 2rem minmax(0, 1fr) max-content;
+    grid-template-areas: "back number state" "actions actions actions";
   }
-  .expediente-barra-acciones { gap: 0.25rem; }
-  .expediente-barra-acciones button { padding-inline: 0.5rem; }
 }
 
 @theme inline {

@@ -1,7 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { razonEstadoOrdinario, razonCompletarMenu, razonReabrirMenu, mostrarListoCierre } from "./expediente-estado-menu";
+import { razonEstadoOrdinario, razonCompletarMenu, razonReabrirMenu, mostrarListoCierre, AVISO_GUARDADO_MS } from "./expediente-estado-menu";
 describe("Menú de Estado de la vista previa", () => {
+  it("el aviso de guardado dura cuatro segundos", () => {
+    assert.equal(AVISO_GUARDADO_MS, 4 * 1000);
+  });
   it("fuera de edición deshabilita estados ordinarios, incluso avanzar desde Entregado", () => {
     assert.ok(razonEstadoOrdinario(false, true, "entregado", 7, 6));
     assert.equal(razonEstadoOrdinario(true, true, "entregado", 7, 6), null);

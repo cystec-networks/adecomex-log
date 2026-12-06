@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { CheckCircle2, ChevronDown, CircleSlash, Lock, RotateCcw, XCircle, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Textarea } from "@/components/ui/textarea";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -89,7 +90,7 @@ function ListaRequisitos({ ev, onIrFicha }: { ev: EvaluacionCierre; onIrFicha?: 
 type ExpCierre = { id: string; numero?: string | null; estado: string; fecha_cierre?: string | null; cierre_snapshot?: any; [campo: string]: any };
 
 /** Panel «Requisitos de cierre»: visible desde Facturado y en Completado. */
-export function RequisitosCierrePanel({ exp, onIrFicha, accionHost = null, accionesEnBarra = false, solicitudReabrir = 0, solicitudCompletar = 0 }: { exp: ExpCierre; onIrFicha?: (ficha: string) => void; accionHost?: HTMLDivElement | null; accionesEnBarra?: boolean; solicitudReabrir?: number; solicitudCompletar?: number }) {
+export function RequisitosCierrePanel({ exp, onIrFicha, accionHost = null, accionesEnBarra = false, solicitudReabrir = 0, solicitudCompletar = 0, onListoChange }: { exp: ExpCierre; onIrFicha?: (ficha: string) => void; accionHost?: HTMLDivElement | null; accionesEnBarra?: boolean; solicitudReabrir?: number; solicitudCompletar?: number; onListoChange?: (listo: boolean) => void }) {
   const qc = useQueryClient();
   const { data: roles } = useMyRoles();
   const visible = exp.estado === "facturar" || exp.estado === "completado";
@@ -140,8 +141,10 @@ export function RequisitosCierrePanel({ exp, onIrFicha, accionHost = null, accio
       window.setTimeout(() => panelRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
     }
   }, [solicitudCompletar]);
-  if (!visible) return null;
   const ev = hechos ? evaluarCierre(hechos) : null;
+  const listoBarra = visible && mostrarListoCierre(exp.estado, ev?.listo ?? false) && puedeCompletar(roles);
+  useEffect(() => { onListoChange?.(listoBarra); }, [listoBarra, onListoChange]);
+  if (!visible) return null;
   const completado = exp.estado === "completado";
   const snap = exp.cierre_snapshot ?? null;
   // Con los datos bloqueados, la línea actual coincide con la del cierre y además refleja cobros posteriores.
@@ -181,7 +184,7 @@ export function RequisitosCierrePanel({ exp, onIrFicha, accionHost = null, accio
             <span className="text-[12px] text-destructive">{ev.pendientes.length} pendiente(s) · {cumplen}/{ev.requisitos.length} cumplen</span>
           )}
           <div className="ml-auto flex flex-wrap gap-2">
-            {accionesEnBarra ? accionHost && mostrarListoCierre(exp.estado, ev?.listo ?? false) && permiteCompletar && createPortal(<Button type="button" variant="link" size="sm" className="h-auto whitespace-normal px-0 py-0.5 text-xs font-normal text-muted-foreground" onClick={() => { setAbierto(true); panelRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }); }}>Listo para completar · Revisar</Button>, accionHost) : !completado && ev && accionCompletar}
+            {accionesEnBarra ? accionHost && mostrarListoCierre(exp.estado, ev?.listo ?? false) && permiteCompletar && createPortal(<TooltipProvider><Tooltip><TooltipTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label="Listo para completar · Revisar" className="h-4 w-4 shrink-0 p-0" onClick={() => { setAbierto(true); panelRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }); }}><span className="h-2 w-2 rounded-full bg-success" /></Button></TooltipTrigger><TooltipContent>Listo para completar · Revisar</TooltipContent></Tooltip></TooltipProvider>, accionHost) : !completado && ev && accionCompletar}
             {!accionesEnBarra && completado && permiteReabrir && (
               <Button size="sm" variant="outline" className="h-7" onClick={() => { setMotivo(""); setDialogo("reabrir"); }}>
                 <RotateCcw className="mr-1 h-3.5 w-3.5" />Reabrir

@@ -1,4 +1,5 @@
 /** Presentation eligibility only: mutations still use the existing closing panel. */
+export const AVISO_GUARDADO_MS = 4000;
 export function razonEstadoOrdinario(editando: boolean, autorizado: boolean, actual: string, destino: number, origen: number) {
   if (!autorizado) return "No tienes permiso para cambiar el estado";
   if (actual === "completado") return "Requiere Reabrir (Administrador)";
