@@ -3,6 +3,7 @@ import { PdfGeneradoPreviewButton } from "@/components/pdf-generado-preview-butt
 import { documentoPdfGenerado } from "@/lib/pdf-generado";
 import { camposAplicadosParaFormulario, EVENTO_AUTOCOMPLETADO_APLICADO, type DetalleAutocompletadoAplicado } from "@/lib/autocompletar-operativo-formulario";
 import { fmtRD } from "@/lib/facturas-ecf";
+import { razonEstadoOrdinario, razonCompletarMenu, razonReabrirMenu } from "@/lib/expediente-estado-menu";
 import { RequisitosCierrePanel } from "@/components/cierre-expediente";
 import { payloadGuardadoCompletado, puedeCompletar } from "@/lib/expediente-cierre";
 import { optimizarArchivo, optimizarDocumento } from "@/lib/documento-optimizacion";
@@ -497,7 +498,7 @@ function publicarEstadoGuardado(e: EstadoGuardadoHeader) {
   window.dispatchEvent(new CustomEvent("exp-guardado-estado", { detail: e }));
 }
 
-function ControlesGuardadoHeader({ expedienteId, compacto = false, soloGuardar = false, editarSecundario = false }: { expedienteId: string; compacto?: boolean; soloGuardar?: boolean; editarSecundario?: boolean }) {
+function ControlesGuardadoHeader({ expedienteId, compacto = false, soloGuardar = false, editarSecundario = false, avisoTemporal = false }: { expedienteId: string; compacto?: boolean; soloGuardar?: boolean; editarSecundario?: boolean; avisoTemporal?: boolean }) {
   const qc = useQueryClient();
   const registro = useGuardadoExpediente();
   const [st, setSt] = useState<EstadoGuardadoHeader>(null);
@@ -507,6 +508,16 @@ function ControlesGuardadoHeader({ expedienteId, compacto = false, soloGuardar =
     window.addEventListener("exp-guardado-estado", h);
     return () => window.removeEventListener("exp-guardado-estado", h);
   }, []);
+  const [guardadoReciente, setGuardadoReciente] = useState(false);
+  const ultimoAnuncio = useRef(registro?.guardados ?? 0);
+  useEffect(() => {
+    const numero = registro?.guardados ?? 0;
+    if (numero === ultimoAnuncio.current) return;
+    ultimoAnuncio.current = numero;
+    setGuardadoReciente(true);
+    const timer = window.setTimeout(() => setGuardadoReciente(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [registro?.guardados]);
   const [refrescando, setRefrescando] = useState(false);
   const refrescar = async () => {
     setRefrescando(true);
@@ -514,8 +525,8 @@ function ControlesGuardadoHeader({ expedienteId, compacto = false, soloGuardar =
   };
   return (
     <div className={compacto ? "flex items-center gap-1" : "flex items-center gap-1.5 border-l pl-1.5"}>
-      <span className="flex h-4 w-4 shrink-0 items-center justify-center text-xs" role="status" title={registro?.estado === "error" ? "No se pudo guardar, intenta de nuevo" : registro?.hayCambios ? "Cambios sin guardar" : registro?.estado === "ok" ? "Cambios guardados" : undefined}>
-        {registro?.estado === "error" ? <span className="text-destructive">✗<span className="sr-only">No se pudo guardar, intenta de nuevo</span></span> : registro?.hayCambios ? <span className="h-2 w-2 rounded-full bg-warning"><span className="sr-only">Cambios sin guardar</span></span> : registro?.estado === "ok" ? <span className="text-success">✓<span className="sr-only">Cambios guardados</span></span> : null}
+      <span className="flex shrink-0 items-center justify-center gap-1 text-xs" role="status" title={registro?.estado === "error" ? "No se pudo guardar, intenta de nuevo" : registro?.hayCambios ? "Cambios sin guardar" : undefined}>
+        {registro?.estado === "error" ? <span className="text-destructive">✗<span className="sr-only">No se pudo guardar, intenta de nuevo</span></span> : registro?.hayCambios ? <span className="h-2 w-2 rounded-full bg-warning"><span className="sr-only">Cambios sin guardar</span></span> : (avisoTemporal ? guardadoReciente : true) && registro?.estado === "ok" ? <span className="text-success">{avisoTemporal ? "✓ Cambios guardados" : "✓"}<span className="sr-only">{!avisoTemporal && "Cambios guardados"}</span></span> : null}
       </span>
       {st?.puedeEditar && !registro?.hayCambios ? (
         <Button size={compacto ? "sm" : "default"} variant={editarSecundario ? "outline" : "default"} className={cn(compacto ? "w-24 shrink-0" : "w-32 shrink-0", editarSecundario && "editar-secundario")} onClick={() => window.dispatchEvent(new Event("exp-editar"))} aria-label="Editar">
@@ -695,6 +706,7 @@ function DetalleExpediente() {
   const [barraCompacta, setBarraCompacta] = useState(false);
   const [accionEtapaHost, setAccionEtapaHost] = useState<HTMLDivElement | null>(null);
   const [solicitudReabrir, setSolicitudReabrir] = useState(0);
+  const [solicitudCompletar, setSolicitudCompletar] = useState(0);
   useEffect(() => {
     try { setPreferenciaBarra(localStorage.getItem(CLAVE_VISTA_PREVIA_BARRA)); } catch { setPreferenciaBarra(null); }
   }, [usuarioBarra?.id]);
@@ -1286,7 +1298,19 @@ function DetalleExpediente() {
           {!isNuevo && (
             <div className="expediente-header-state grid min-w-0 grid-cols-[auto_minmax(0,1fr)_2rem] items-center gap-1.5">
               <Label className="mb-0 whitespace-nowrap text-xs text-muted-foreground md:text-sm">Estado:</Label>
-              <Select value={expData.estado} onValueChange={(v) => updateEstado.mutate(v)} disabled={!(canEditExpediente && modoEdicion) || updateEstado.isPending || expData.estado === "completado"}>
+              {barraPrevia ? <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm" aria-label="Estado del expediente" className="h-8 min-w-0 justify-between text-xs"><span className="truncate">{ESTADO_LABEL[expData.estado]}</span><ChevronDown className="ml-1 h-3.5 w-3.5 shrink-0" /></Button></DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="max-h-[70vh] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto">
+                  {(!modoEdicion || !canEditExpediente) && <DropdownMenuLabel className="whitespace-normal text-xs font-normal text-muted-foreground">{canEditExpediente ? "Pulsa Editar para cambiar el estado" : "No tienes permiso para cambiar el estado"}</DropdownMenuLabel>}
+                  {ESTADO_ORDEN.map(e => {
+                    const razon = razonEstadoOrdinario(modoEdicion, canEditExpediente, expData.estado, estadoIndex(e), estadoIndex(expData.estado));
+                    return <DropdownMenuItem key={e} disabled={Boolean(razon) || updateEstado.isPending} title={razon ?? undefined} onSelect={() => updateEstado.mutate(e)}>{ESTADO_LABEL[e]}</DropdownMenuItem>;
+                  })}
+                  {(puedeCompletar(roles) || roles?.includes("admin")) && <DropdownMenuSeparator />}
+                  {puedeCompletar(roles) && <DropdownMenuItem disabled={Boolean(razonCompletarMenu(expData.estado))} onSelect={() => setSolicitudCompletar(v => v + 1)}><span>Completado…{razonCompletarMenu(expData.estado) && <small className="block text-xs">{razonCompletarMenu(expData.estado)}</small>}</span></DropdownMenuItem>}
+                  {roles?.includes("admin") && <DropdownMenuItem disabled={Boolean(razonReabrirMenu(expData.estado))} onSelect={() => setSolicitudReabrir(v => v + 1)}><span>Reabrir{razonReabrirMenu(expData.estado) && <small className="block text-xs">{razonReabrirMenu(expData.estado)}</small>}</span></DropdownMenuItem>}
+                </DropdownMenuContent>
+              </DropdownMenu> : <Select value={expData.estado} onValueChange={(v) => updateEstado.mutate(v)} disabled={!(canEditExpediente && modoEdicion) || updateEstado.isPending || expData.estado === "completado"}>
                 <SelectTrigger aria-label="Estado del expediente" className="h-8 w-full min-w-0 text-xs text-foreground disabled:opacity-100 [&>svg]:shrink-0 [&>svg]:opacity-100 md:text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {ESTADO_ORDEN.map((e) => (
@@ -1296,7 +1320,7 @@ function DetalleExpediente() {
                   ))}
                   {expData.estado === "completado" && <SelectItem value="completado" disabled>{ESTADO_LABEL.completado}</SelectItem>}
                 </SelectContent>
-              </Select>
+              </Select>}
               <div className={cn("w-8", !(puedeForzarRegreso && estadoIndex(expData.estado) > 0 && expData.estado !== "completado") && "invisible")}>
                 <ForzarRegresoEstadoDialog
                   estadoActual={expData.estado}
@@ -1304,6 +1328,7 @@ function DetalleExpediente() {
                   onConfirm={(estado, motivo) => forzarRegreso.mutate({ estado, motivo })}
                 />
               </div>
+              {barraPrevia && <div ref={setAccionEtapaHost} className="col-span-3 min-w-0" />}
             </div>
           )}
           {isNuevo && (
@@ -1470,10 +1495,8 @@ function DetalleExpediente() {
             </DropdownMenu>
           )}
           {!isNuevo && barraPrevia && <div className="expediente-barra-acciones flex min-w-0 flex-wrap items-center justify-end gap-1.5" role="toolbar" aria-label="Acciones del Expediente">
-            <div ref={setAccionEtapaHost} className="flex shrink-0" />
-            <ControlesGuardadoHeader expedienteId={id} compacto={barraCompacta} soloGuardar editarSecundario={expData.estado === "facturar" && puedeCompletar(roles)} />
+            <ControlesGuardadoHeader expedienteId={id} compacto={barraCompacta} soloGuardar avisoTemporal />
             {!barraCompacta && <>
-              <Button type="button" size="sm" variant="outline" onClick={() => activarFicha("docs")}><FileText className="mr-1 h-4 w-4" />Documentos</Button>
               <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild><Button size="sm" variant="outline">Generar<ChevronDown className="ml-1 h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="max-h-[70vh] w-[22rem] max-w-[calc(100vw-1rem)] overflow-y-auto">{generadoresBarra()}</DropdownMenuContent>
@@ -1485,7 +1508,6 @@ function DetalleExpediente() {
               <DropdownMenuTrigger asChild><Button size="sm" variant="outline">Más<ChevronDown className="ml-1 h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="max-h-[70vh] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto">
                 {barraCompacta && <>
-                  <DropdownMenuItem onSelect={() => activarFicha("docs")}><FileText className="h-4 w-4" />Documentos</DropdownMenuItem>
                   <DropdownMenuSub><DropdownMenuSubTrigger>Generar</DropdownMenuSubTrigger><DropdownMenuSubContent className="max-h-[65vh] w-[22rem] max-w-[calc(100vw-1rem)] overflow-y-auto">{generadoresBarra()}</DropdownMenuSubContent></DropdownMenuSub>
                   <DropdownMenuSub><DropdownMenuSubTrigger>DGA/VUCE</DropdownMenuSubTrigger><DropdownMenuSubContent className="w-64"><HerramientasDgaVuceItems /></DropdownMenuSubContent></DropdownMenuSub>
                   <DropdownMenuSub><DropdownMenuSubTrigger>Rastreos</DropdownMenuSubTrigger><DropdownMenuSubContent className="max-h-[65vh] w-64 overflow-y-auto"><RastreosEnvioItems /></DropdownMenuSubContent></DropdownMenuSub>
@@ -1498,10 +1520,6 @@ function DetalleExpediente() {
                 <DropdownMenuSeparator />
                 {expData.rectificacion_tecnica ? <CorreoDgaButton expedienteId={id} menu /> : <DropdownMenuItem disabled><Mail className="h-4 w-4" /><span>Preparar Correo a DGA<small className="block text-xs">Requiere Rectificación técnica = Sí</small></span></DropdownMenuItem>}
                 <PaqueteFacturaCliente expedienteId={id} menu acciones="correo" />
-                {roles?.includes("admin") && <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem disabled={expData.estado !== "completado"} onSelect={() => setSolicitudReabrir(v => v + 1)}><Undo2 className="h-4 w-4" /><span>Reabrir{expData.estado !== "completado" && <small className="block text-xs">Disponible en Completado</small>}</span></DropdownMenuItem>
-                </>}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>}
@@ -1738,7 +1756,7 @@ function DetalleExpediente() {
         )}
       </div>
       <div className="px-6">
-        {!isNuevo && <div className="pt-2"><RequisitosCierrePanel exp={expData} onIrFicha={activarFicha} accionHost={barraPrevia ? accionEtapaHost : null} accionesEnBarra={barraPrevia} solicitudReabrir={solicitudReabrir} /></div>}
+        {!isNuevo && <div className="pt-2"><RequisitosCierrePanel exp={expData} onIrFicha={activarFicha} accionHost={barraPrevia ? accionEtapaHost : null} accionesEnBarra={barraPrevia} solicitudReabrir={solicitudReabrir} solicitudCompletar={solicitudCompletar} /></div>}
         <TabsContent value="info" forceMount={fichasVisitadas.includes("info") ? true : undefined} className="data-[state=inactive]:hidden">
           <div id="ficha-generales-print">
             <div className="hidden print:block mb-4">

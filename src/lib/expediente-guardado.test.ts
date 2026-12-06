@@ -3,6 +3,15 @@ import assert from "node:assert/strict";
 import { GuardadoExpediente } from "./expediente-guardado";
 
 describe("Guardado global del expediente", () => {
+  it("no anuncia guardado al abrir ni al guardar sin cambios; cuenta solo guardados correctos", async () => {
+    const r = new GuardadoExpediente();
+    assert.equal(r.guardados, 0);
+    await r.guardar(); assert.equal(r.guardados, 0); assert.equal(r.estado, null);
+    r.registrar("ficha", { hayCambios: true, pendiente: false, guardar: async () => {} });
+    await r.guardar(); assert.equal(r.guardados, 1);
+    r.registrar("ficha", { hayCambios: true, pendiente: false, guardar: async () => { throw Error("Fallo"); } });
+    await assert.rejects(r.guardar()); assert.equal(r.guardados, 1);
+  });
   for (const ficha of ["Generales", "Documentos", "Permisos", "Finanzas", "Transportes", "Costos", "Liquidación", "Recepción", "Incidencias", "Seguimientos"]) {
     it(`${ficha} activa el indicador y se guarda sin depender de la ficha visible`, async () => {
       const registro = new GuardadoExpediente(); let guardados = 0;

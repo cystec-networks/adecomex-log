@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { mostrarListoCierre } from "@/lib/expediente-estado-menu";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -8,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { fmtLocalDate } from "@/lib/dates";
 import { useMyRoles } from "@/lib/auth-hooks";
 import { cn } from "@/lib/utils";
@@ -89,11 +89,12 @@ function ListaRequisitos({ ev, onIrFicha }: { ev: EvaluacionCierre; onIrFicha?: 
 type ExpCierre = { id: string; numero?: string | null; estado: string; fecha_cierre?: string | null; cierre_snapshot?: any; [campo: string]: any };
 
 /** Panel «Requisitos de cierre»: visible desde Facturado y en Completado. */
-export function RequisitosCierrePanel({ exp, onIrFicha, accionHost = null, accionesEnBarra = false, solicitudReabrir = 0 }: { exp: ExpCierre; onIrFicha?: (ficha: string) => void; accionHost?: HTMLDivElement | null; accionesEnBarra?: boolean; solicitudReabrir?: number }) {
+export function RequisitosCierrePanel({ exp, onIrFicha, accionHost = null, accionesEnBarra = false, solicitudReabrir = 0, solicitudCompletar = 0 }: { exp: ExpCierre; onIrFicha?: (ficha: string) => void; accionHost?: HTMLDivElement | null; accionesEnBarra?: boolean; solicitudReabrir?: number; solicitudCompletar?: number }) {
   const qc = useQueryClient();
   const { data: roles } = useMyRoles();
   const visible = exp.estado === "facturar" || exp.estado === "completado";
   const { data: hechos, isLoading } = useHechosCierre(exp.id, visible);
+  const panelRef = useRef<HTMLElement | null>(null);
   const [abierto, setAbierto] = useState(false);
   const [dialogo, setDialogo] = useState<null | "completar" | "reabrir">(null);
   const [motivo, setMotivo] = useState("");
@@ -133,18 +134,13 @@ export function RequisitosCierrePanel({ exp, onIrFicha, accionHost = null, accio
   useEffect(() => {
     if (solicitudReabrir > 0 && exp.estado === "completado" && puedeReabrir(roles)) { setMotivo(""); setDialogo("reabrir"); }
   }, [solicitudReabrir]);
-  if (!visible) return accionesEnBarra && accionHost && puedeCompletar(roles) ? createPortal(
-    <TooltipProvider delayDuration={200}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span tabIndex={0} className="inline-flex" aria-label="Marcar Completado: disponible desde Facturado">
-            <Button type="button" size="sm" variant="outline" disabled>Marcar Completado</Button>
-          </span>
-        </TooltipTrigger>
-        <TooltipContent>Disponible desde Facturado</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>, accionHost,
-  ) : null;
+  useEffect(() => {
+    if (solicitudCompletar > 0 && exp.estado === "facturar" && puedeCompletar(roles)) {
+      setAbierto(true);
+      window.setTimeout(() => panelRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
+    }
+  }, [solicitudCompletar]);
+  if (!visible) return null;
   const ev = hechos ? evaluarCierre(hechos) : null;
   const completado = exp.estado === "completado";
   const snap = exp.cierre_snapshot ?? null;
@@ -163,7 +159,7 @@ export function RequisitosCierrePanel({ exp, onIrFicha, accionHost = null, accio
     <CheckCircle2 className="mr-1 h-3.5 w-3.5" />{completado ? "Completado" : "Marcar Completado"}
   </Button></span>;
   return (
-    <section aria-label="Requisitos de cierre" className={cn("mb-3 rounded-md border px-3 py-2", completado ? "border-[var(--success)]/40 bg-[var(--success)]/5" : ev?.listo ? "border-[var(--success)]/40" : "border-border")}>
+    <section ref={panelRef} aria-label="Requisitos de cierre" className={cn("mb-3 rounded-md border px-3 py-2", completado ? "border-[var(--success)]/40 bg-[var(--success)]/5" : ev?.listo ? "border-[var(--success)]/40" : "border-border")}>
       <Collapsible open={abierto} onOpenChange={setAbierto}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <CollapsibleTrigger asChild>
@@ -185,7 +181,7 @@ export function RequisitosCierrePanel({ exp, onIrFicha, accionHost = null, accio
             <span className="text-[12px] text-destructive">{ev.pendientes.length} pendiente(s) · {cumplen}/{ev.requisitos.length} cumplen</span>
           )}
           <div className="ml-auto flex flex-wrap gap-2">
-            {accionesEnBarra ? accionHost && createPortal(accionCompletar, accionHost) : !completado && ev && accionCompletar}
+            {accionesEnBarra ? accionHost && mostrarListoCierre(exp.estado, ev?.listo ?? false) && permiteCompletar && createPortal(<Button type="button" variant="link" size="sm" className="h-auto whitespace-normal px-0 py-0.5 text-xs font-normal text-muted-foreground" onClick={() => { setAbierto(true); panelRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }); }}>Listo para completar · Revisar</Button>, accionHost) : !completado && ev && accionCompletar}
             {!accionesEnBarra && completado && permiteReabrir && (
               <Button size="sm" variant="outline" className="h-7" onClick={() => { setMotivo(""); setDialogo("reabrir"); }}>
                 <RotateCcw className="mr-1 h-3.5 w-3.5" />Reabrir
@@ -194,6 +190,7 @@ export function RequisitosCierrePanel({ exp, onIrFicha, accionHost = null, accio
           </div>
         </div>
         <CollapsibleContent className="space-y-3 pt-2">
+          {accionesEnBarra && !completado && ev && <div className="flex justify-end">{accionCompletar}</div>}
           {completado ? (
             <>
               {snap?.motivo && <p className="text-[12px]"><b>Motivo del cierre con pendientes:</b> {snap.motivo}</p>}

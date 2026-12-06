@@ -14,6 +14,7 @@ export class GuardadoExpediente {
   private listeners = new Set<() => void>();
   private guardando: Promise<void> | null = null;
   estado: "ok" | "error" | null = null;
+  guardados = 0;
   revision = 0;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   private emitir() { this.revision++; this.listeners.forEach((l) => l()); }
@@ -32,11 +33,13 @@ export class GuardadoExpediente {
   guardar = (): Promise<void> => {
     if (this.guardando) return this.guardando;
     const tareas = [...this.editores.values()].filter((e) => e.hayCambios);
+    if (!tareas.length) return Promise.resolve();
     const trabajo = async () => {
       try {
         // No reejecutar los editores ya guardados si otra ficha falla.
         for (const editor of tareas) await editor.guardar();
         this.estado = "ok";
+        this.guardados++;
       } catch (error) { this.estado = "error"; throw error; }
       finally { this.guardando = null; this.emitir(); }
     };
