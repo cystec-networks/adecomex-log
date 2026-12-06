@@ -566,11 +566,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SidebarTrigger />
             <GlobalSearch />
             <div className="min-w-0 flex-1" />
-            <NotificationsBell />
-            <TamanoInterfazControl interfaz={interfaz} />
-            <Button variant="ghost" size="sm" onClick={signOut} className="shrink-0">
-              <LogOut className="h-4 w-4 mr-1" /> Salir
-            </Button>
+            <div className={`flex shrink-0 items-center ${interfaz.activa ? "gap-2" : ""}`}>
+              <NotificationsBell globoInterior={interfaz.activa} />
+              <TamanoInterfazControl interfaz={interfaz} />
+              <Button variant="ghost" size="sm" onClick={signOut} className="shrink-0">
+                <LogOut className="h-4 w-4 mr-1" /> Salir
+              </Button>
+            </div>
           </header>
           <main data-testid="area-trabajo" className="min-w-0 flex-1 overflow-auto">
             {children}

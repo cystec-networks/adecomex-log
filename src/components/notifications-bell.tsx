@@ -33,7 +33,7 @@ const SEV_STYLE = {
   media: "text-[var(--info)]",
 } as const;
 
-export function NotificationsBell() {
+export function NotificationsBell({ globoInterior = false }: { globoInterior?: boolean } = {}) {
   const { visible, dismiss, clearAll, isLoading } = useReminders();
   // Mientras cargan las alertas o los descartes (BD), no pintar ningún número:
   // evita el conteo transitorio incorrecto.
@@ -43,11 +43,11 @@ export function NotificationsBell() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
+        <Button variant="ghost" size="icon" className={`relative ${globoInterior ? "w-10 shrink-0" : ""}`} aria-label="Notificaciones" title="Notificaciones">
           <Bell className="h-5 w-5" />
           {count !== null && count > 0 && (
             <span
-              className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold grid place-items-center ${
+              className={`absolute rounded-full font-bold grid place-items-center ${globoInterior ? "top-0.5 right-0 h-4 min-w-4 px-[3px] text-[9px] leading-none ring-2 ring-white" : "-top-1 -right-1 min-w-[18px] h-[18px] px-1 text-[10px]"} ${
                 critical > 0 ? "bg-destructive text-destructive-foreground" : "bg-primary text-primary-foreground"
               }`}
             >
@@ -63,7 +63,7 @@ export function NotificationsBell() {
             {count !== null && <Badge variant="outline" className="text-xs">{count} activos</Badge>}
             {count !== null && count > 0 && (
               <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => visible.forEach((r) => dismiss(r.id))}>
-                Marcar todo visto
+                {globoInterior ? "Marcar todas como leídas" : "Marcar todo visto"}
               </Button>
             )}
           </div>
