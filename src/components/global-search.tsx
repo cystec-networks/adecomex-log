@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useListadoExpedientesPreview } from "@/components/use-listado-expedientes-preview";
+import { esAtajoBusqueda, puedeEnfocarBusqueda } from "@/lib/busqueda-atajos";
 
 type Result = {
   id: string;
@@ -32,11 +34,24 @@ function useDebounced<T>(value: T, delay = 250) {
 }
 
 export function GlobalSearch() {
+  const preview = useListadoExpedientesPreview();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const debounced = useDebounced(query.trim(), 250);
   const boxRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!preview.activa) return;
+    const enfocar = (event: KeyboardEvent) => {
+      if (!esAtajoBusqueda(event, "global") || !puedeEnfocarBusqueda(document, event.target)) return;
+      event.preventDefault();
+      inputRef.current?.focus();
+    };
+    window.addEventListener("keydown", enfocar);
+    return () => window.removeEventListener("keydown", enfocar);
+  }, [preview.activa]);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -142,13 +157,15 @@ export function GlobalSearch() {
     <div ref={boxRef} className="relative flex-1 max-w-md">
       <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
       <Input
+        ref={inputRef}
+        aria-label={preview.activa ? "Buscar en toda la aplicación" : "Buscar expediente, BL/AWB, solicitud, cliente"}
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
-        placeholder="Buscar expediente, BL/AWB, solicitud, cliente…"
+        placeholder={preview.activa ? "Buscar en toda la aplicación…" : "Buscar expediente, BL/AWB, solicitud, cliente…"}
         className="pl-9 h-9 bg-background"
       />
       {isFetching && debounced.length >= 2 && (

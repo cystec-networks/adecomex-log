@@ -18,7 +18,10 @@ import { WhatsAppButton } from "@/components/whatsapp-button";
 import { HerramientasDgaVuceMenu, RastreosEnvioMenu } from "@/components/accesos-rapidos-expediente";
 import { EmailButton } from "@/components/email-button";
 import { TruncatedCell } from "@/components/truncated-cell";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useListadoExpedientesPreview } from "@/components/use-listado-expedientes-preview";
+import { ExpedientesListadoHeader } from "@/components/expedientes-listado-header";
+import { indiceBusquedaExpediente, leerExpedientesCompletos, normalizarBusqueda } from "@/lib/expedientes-busqueda";
 import { toast } from "sonner";
 import { ESTADO_LABEL, ESTADOS_FILTRO } from "@/lib/estados-expediente";
 import { CierreLoteBoton } from "@/components/cierre-expediente";
@@ -53,6 +56,7 @@ export const Route = createFileRoute("/_authenticated/expedientes/")({
 });
 
 function Expedientes() {
+  const preview = useListadoExpedientesPreview();
   const { tipo = "todos", estado: estadoParam, eta: etaParam } = Route.useSearch();
   const navigate = useNavigate({ from: "/expedientes/" });
   const [q, setQ] = useState("");
@@ -83,14 +87,21 @@ function Expedientes() {
     });
   };
 
-  const { data } = useQuery({
-    queryKey: ["expedientes"],
-    queryFn: async () => (await supabase
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: preview.activa ? ["expedientes", "listado-previo", preview.usuarioId] : ["expedientes"],
+    queryFn: async () => {
+      const consulta = () => supabase
       .from("expedientes")
-      .select("id,cliente_id,factura_ecf_id,fecha_presentacion_real,numero,estado,bl_awb,factura_comercial,fecha_compromiso,fecha_llegada_real,created_at,updated_at,medio_transporte,naviera,suplidor,pais_origen,pais_procedencia,incoterm,puerto_salida,puerto_arribo,puerto_arribo_codigo,numero_dua,numero_vuce,numero_igra,descripcion_mercancia,numeros_contenedores,numero_certificado_origen,tipo_operacion,tipo_carga,regimen_aduanero,plazo_presentar_override,observaciones,total_fob,total_cif,liq_siga_numero,liq_siga_termino_at,liq_siga_fecha_pago, clientes(nombre,telefono,email), expediente_endosos(activo, endosado:clientes!expediente_endosos_consignatario_endosado_id_fkey(nombre)), solicitudes(tipo_operacion), expediente_hitos(hito_codigo, fecha_programada, fecha_cumplimiento), mercancia_items(item_no, detalle_producto, deleted_at)")
+      .select("id,cliente_id,factura_ecf_id,fecha_presentacion_real,numero,estado,bl_awb,factura_comercial,fecha_compromiso,fecha_llegada_real,created_at,updated_at,medio_transporte,naviera,suplidor,pais_origen,pais_procedencia,incoterm,puerto_salida,puerto_arribo,puerto_arribo_codigo,numero_dua,numero_vuce,numero_igra,descripcion_mercancia,numeros_contenedores,numero_certificado_origen,tipo_operacion,tipo_carga,regimen_aduanero,plazo_presentar_override,observaciones,total_fob,total_cif,liq_siga_numero,liq_siga_termino_at,liq_siga_fecha_pago, clientes(nombre,telefono,email), expediente_endosos(activo, endosado:clientes!expediente_endosos_consignatario_endosado_id_fkey(nombre)), solicitudes(tipo_operacion), expediente_hitos(hito_codigo, fecha_programada, fecha_cumplimiento), mercancia_items(item_no, detalle_producto, deleted_at)", preview.activa ? { count: "exact" } : {})
       .is("eliminado_en", null)
-      .order("created_at", { ascending: false })).data ?? [],
+      .order("created_at", { ascending: false });
+      if (preview.activa) return leerExpedientesCompletos((desde, hasta) => consulta().order("id").range(desde, hasta));
+      return (await consulta()).data ?? [];
+    },
   });
+
+  const indiceBusqueda = useMemo(() => new Map((data ?? []).map(e => [e.id, indiceBusquedaExpediente(e)])), [data]);
+  const terminoBusqueda = normalizarBusqueda(q.trim());
 
   const trashMut = useMutation({
     mutationFn: async (id: string) => {
@@ -183,7 +194,9 @@ function Expedientes() {
       const d = daysFromToday(e.fecha_compromiso);
       if (isNaN(d) || d < 0 || d > 7) return false;
     }
-    if (q && !norm(JSON.stringify(e)).includes(norm(q))) return false;
+    if (q && (preview.activa
+      ? !(indiceBusqueda.get(e.id) ?? "").includes(terminoBusqueda)
+      : !norm(JSON.stringify(e)).includes(norm(q)))) return false;
     return true;
   });
 
@@ -550,7 +563,7 @@ function Expedientes() {
   return (
     <div className="p-3 md:p-4 space-y-3 max-w-[1600px] mx-auto h-full flex flex-col">
       <div className="space-y-1.5 shrink-0">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
+        {preview.activa ? <ExpedientesListadoHeader tipoLabel={tipoLabel} exportacion={tipo === "exportacion"} contador={filtered.length} cargando={isPending} query={q} onQuery={setQ} onAnterior={preview.alternar} /> : <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="min-w-0">
             <h1 className="font-display text-lg font-bold leading-tight truncate">Expedientes · {tipoLabel}</h1>
             <p className="expediente-nuevo-subtitle">Expedientes aduanales agrupados por tipo de solicitud.</p>
@@ -559,11 +572,12 @@ function Expedientes() {
             <HerramientasDgaVuceMenu compacto className="px-2.5" />
             <RastreosEnvioMenu compacto className="px-2.5" />
             <CierreLoteBoton className="px-2.5" />
+            {preview.disponible && <Button variant="outline" size="sm" onClick={preview.alternar}>Probar nuevo listado</Button>}
             <Button size="sm" className="px-2.5" asChild>
               <Link to="/expedientes/$id" params={{ id: "nuevo" }} search={{ nuevo: "", solicitud: "", tipo: tipo === "exportacion" ? "exportacion" : "" }}><Plus className="h-4 w-4 mr-1" />{tipo === "exportacion" ? "Nuevo Expediente de Exportación" : "Nuevo Expediente"}</Link>
             </Button>
           </div>
-        </div>
+        </div>}
         <div className="flex items-center justify-between gap-1 flex-wrap">
           <div className="flex items-center gap-1 min-w-0 max-w-full flex-wrap">
             <div className="flex gap-0.5 rounded-md border p-0.5 bg-card overflow-x-auto max-w-full">
@@ -574,9 +588,9 @@ function Expedientes() {
             <Link to="/expedientes" search={{ tipo: "completados", estado: estadoParam, eta: etaParam }} className={`shrink-0 whitespace-nowrap px-2 py-1 text-xs rounded inline-flex items-center gap-1.5 ${tipo === "completados" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>Completados <Badge variant="secondary" className="text-[10px] h-4 px-1">{countComp}</Badge></Link>
             </div>
             <Link to="/expedientes/correo" className={`px-2 py-1 text-xs rounded border inline-flex items-center gap-1.5 hover:bg-muted ${pendientesCorreo > 0 ? "border-destructive/40 bg-destructive/5 text-destructive" : "bg-card text-muted-foreground"}`} title="Solicitudes recibidas por correo (borradores por confirmar)">Por correo <Badge variant={pendientesCorreo > 0 ? "destructive" : "secondary"} className="text-[10px] h-4 px-1">{pendientesCorreo}</Badge></Link>
-            <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">{filtered.length} expedientes</span>
+            {!preview.activa && <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">{filtered.length} expedientes</span>}
           </div>
-          <div className="flex items-center gap-0.5 flex-wrap justify-end flex-1 min-w-[min(100%,520px)]">
+          <div className={`flex items-center gap-0.5 flex-wrap justify-end flex-1 ${preview.activa ? "min-w-[min(100%,430px)] [&>button]:shrink-0" : "min-w-[min(100%,520px)]"}`}>
             <Select value={estado} onValueChange={setEstado}>
               <SelectTrigger className="w-[136px] px-2 h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -605,14 +619,16 @@ function Expedientes() {
               <AlarmClock className="h-3.5 w-3.5" />
               <span className="text-xs">Solo urgentes ETA</span>
             </Toggle>
-            <Input placeholder="Buscar por BL/AWB, expediente, cliente, mercancía o contenedor..." value={q} onChange={(e) => setQ(e.target.value)} className="min-w-[120px] flex-1 max-w-xs h-8 text-[13px]" />
+            {!preview.activa && <Input placeholder="Buscar por BL/AWB, expediente, cliente, mercancía o contenedor..." value={q} onChange={(e) => setQ(e.target.value)} className="min-w-[120px] flex-1 max-w-xs h-8 text-[13px]" />}
           </div>
         </div>
       </div>
 
       <Card className="overflow-hidden flex-1 min-h-0 flex flex-col">
         <CardContent className="p-0 flex-1 min-h-0">
-          {filtered.length === 0 && (
+          {preview.activa && isPending && <p role="status" className="px-4 py-8 text-center text-sm text-muted-foreground">Cargando expedientes…</p>}
+          {preview.activa && isError && <div role="alert" className="px-4 py-8 text-center text-sm text-destructive">No se pudieron cargar todos los expedientes.<Button variant="outline" size="sm" className="ml-2" onClick={() => { void refetch(); }}>Reintentar</Button></div>}
+          {filtered.length === 0 && !(preview.activa && (isPending || isError)) && (
             <div className="px-4 py-8 text-center text-muted-foreground text-sm">{tipo === "completados" ? "Aún no hay Expedientes Completados. Se completan desde «Requisitos de cierre» en un Facturado o con «Completar en lote»." : "Sin expedientes. Crea uno con \"Nuevo Expediente\" o súbelo por OCR."}</div>
           )}
           <div className="expedientes-tabla-wrap overflow-auto h-full">
