@@ -462,17 +462,30 @@
 .expedientes-tabla-preview .expedientes-col-vuce { width: 150px; }
 .expedientes-tabla-preview .expedientes-col-acciones { width: 148px; }
 .expedientes-tabla-preview td { overflow: hidden; text-overflow: ellipsis; }
-.expedientes-tabla-preview thead th { top: 0; height: 32px; background: var(--muted); }
-.expedientes-tabla-preview[data-grupo-principal="true"] thead th { top: 20px; }
+.expedientes-tabla-preview { --exp-alto-tipo: 0px; --exp-alto-columnas: 32px; }
+.expedientes-tabla-preview[data-grupo-principal="true"] { --exp-alto-tipo: 20px; }
+.expedientes-tabla-preview thead th {
+  top: var(--exp-alto-tipo);
+  height: var(--exp-alto-columnas);
+  z-index: 20;
+  background: var(--muted);
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+.expedientes-tabla-preview thead .expedientes-banda-tipo > th {
+  top: 0;
+  height: var(--exp-alto-tipo);
+  padding: 0;
+  z-index: 40;
+  text-align: left;
+}
 .expedientes-tabla-preview .exp-fila-grupo > td {
   position: sticky;
-  top: 32px;
+  top: calc(var(--exp-alto-tipo) + var(--exp-alto-columnas));
   z-index: 12;
   overflow: visible;
   background: var(--muted);
   box-shadow: inset 0 -1px 0 var(--border);
 }
-.expedientes-tabla-preview[data-grupo-principal="true"] .exp-fila-grupo > td { top: 52px; }
 .expedientes-tabla-preview .expedientes-fila-clara { --fila-fondo: var(--card); background: var(--fila-fondo); }
 .expedientes-tabla-preview .expedientes-fila-clara[data-estado="digitar"] { --fila-fondo: var(--expediente-fila-digitar); }
 .expedientes-tabla-preview .expedientes-fila-clara[data-estado="en_transito"] { --fila-fondo: var(--expediente-fila-en-transito); }
@@ -716,7 +729,35 @@
 :root[data-modo-interfaz="escritorio"] *::-webkit-scrollbar-corner {
   background: transparent;
 }
+/* Chromium's standard `thin` overrides its WebKit thumb geometry. Keep
+   Firefox thin, but let Chrome/Edge paint the requested 8px / 6px handle. */
+@supports selector(::-webkit-scrollbar) {
+  :root[data-modo-interfaz="escritorio"],
+  :root[data-modo-interfaz="escritorio"] * {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+}
+/* ScrollArea paints its own handle instead of using the native scrollbar. */
+:root[data-modo-interfaz="escritorio"] [data-radix-scroll-area-viewport] ~ [data-orientation] {
+  padding: 1px;
+  border: 0;
+  background: var(--scrollbar-riel);
+}
+:root[data-modo-interfaz="escritorio"] [data-radix-scroll-area-viewport] ~ [data-orientation="vertical"] { width: 8px; }
+:root[data-modo-interfaz="escritorio"] [data-radix-scroll-area-viewport] ~ [data-orientation="horizontal"] { height: 8px; }
+:root[data-modo-interfaz="escritorio"] [data-radix-scroll-area-viewport] ~ [data-orientation] > div {
+  background: var(--scrollbar-control);
+  border-radius: 999px;
+}
+:root[data-modo-interfaz="escritorio"] [data-radix-scroll-area-viewport] ~ [data-orientation="vertical"] > div { min-height: 32px; }
+:root[data-modo-interfaz="escritorio"] [data-radix-scroll-area-viewport] ~ [data-orientation="horizontal"] > div { min-width: 32px; }
+:root[data-modo-interfaz="escritorio"] [data-radix-scroll-area-viewport] ~ [data-orientation]:is(:hover, :active) { padding: 0; }
+:root[data-modo-interfaz="escritorio"] [data-radix-scroll-area-viewport] ~ [data-orientation]:is(:hover, :active) > div { background: var(--scrollbar-control-interaccion); }
 @media (forced-colors: active) {
+  :root[data-modo-interfaz="escritorio"] [data-radix-scroll-area-viewport] ~ [data-orientation] { background: Canvas; }
+  :root[data-modo-interfaz="escritorio"] [data-radix-scroll-area-viewport] ~ [data-orientation] > div,
+  :root[data-modo-interfaz="escritorio"] [data-radix-scroll-area-viewport] ~ [data-orientation]:is(:hover, :active) > div { background: ButtonText; }
   :root[data-modo-interfaz="escritorio"],
   :root[data-modo-interfaz="escritorio"] * {
     scrollbar-color: ButtonText Canvas;

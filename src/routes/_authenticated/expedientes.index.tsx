@@ -420,7 +420,12 @@ function Expedientes() {
     tipo === "completados" ? ["completados"] :
     ["importacion", "exportacion", "facturados", "otros", "completados"]
   ) as Array<keyof typeof grupos>;
-  const mostrarBarrasTipo = !preview.activa || gruposVisibles.filter(g => grupos[g].length > 0).length > 1;
+  // Facturados/Completados son etapas, no un segundo tipo de operación.
+  const tiposOperacionConDatos = new Set(filtered.map(e => {
+    const operacion = norm(e.tipo_operacion ?? "");
+    return operacion.includes("import") ? "importacion" : operacion.includes("export") ? "exportacion" : "otros";
+  }));
+  const mostrarBarrasTipo = !preview.activa || tiposOperacionConDatos.size > 1;
 
   const grupoLabel: Record<string, string> = {
     importacion: "Importaciones",
@@ -893,13 +898,21 @@ function Expedientes() {
               if (rows.length === 0) return null;
               return (
                 <div key={g}>
-                  {mostrarBarrasTipo && <div className={`${preview.activa ? "h-5 px-3 py-0" : "h-7 px-3 py-1"} bg-muted/60 border-y flex items-center gap-2 sticky top-0 left-0 z-10`}>
+                  {!preview.activa && mostrarBarrasTipo && <div className="h-7 px-3 py-1 bg-muted/60 border-y flex items-center gap-2 sticky top-0 left-0 z-10">
                     <span className={`${preview.activa ? "text-[11px]" : "text-xs"} font-semibold uppercase tracking-wide text-foreground/80`}>{grupoLabel[g]}</span>
                     <Badge variant="secondary" className="text-[10px]">{rows.length}</Badge>
                   </div>}
                   <table data-grupo-principal={preview.activa && mostrarBarrasTipo ? "true" : "false"} style={escritorioFijo ? { minWidth: `${anchoTablaFija(columnas) / 16}rem` } : undefined} className={`expedientes-tabla w-full text-[13px] border-separate border-spacing-0 ${preview.activa ? "expedientes-tabla-preview" : ""}`}>
                     {preview.activa && <colgroup>{columnas.map(c => <col key={c} className={`expedientes-col-${c}`} style={escritorioFijo ? { width: `${ANCHOS_COLUMNAS_FIJAS[c] / 16}rem` } : undefined} />)}</colgroup>}
                     <thead className={`sticky-table-header bg-muted/30 border-b ${preview.activa ? "" : "[&_th]:top-[33px]"}`}>
+                      {preview.activa && mostrarBarrasTipo && <tr className="expedientes-banda-tipo">
+                        <th colSpan={columnas.length}>
+                          <div className="sticky left-0 flex h-5 w-fit items-center gap-2 px-3">
+                            <span className="text-[11px] font-semibold uppercase tracking-wide text-foreground">{grupoLabel[g]}</span>
+                            <span className="text-[10px] tabular-nums text-muted-foreground">{rows.length}</span>
+                          </div>
+                        </th>
+                      </tr>}
                       {(() => {
                         const fila = <tr>{columnas.map(c => {
                           const encabezados: Record<ColumnaExpediente, React.ReactNode> = {
