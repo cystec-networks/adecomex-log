@@ -36,6 +36,7 @@ import { borrarHistorialSesion } from "@/lib/asistente-virtual";
 import { useListadoExpedientesPreview } from "@/components/use-listado-expedientes-preview";
 import { useInterfazEscritorioPreview } from "@/components/use-interfaz-escritorio-preview";
 import { TamanoInterfazControl } from "@/components/tamano-interfaz-control";
+import { SidebarModuloFlotante } from "@/components/sidebar-modulo-flotante";
 import { ANCHO_MENU_FIJO, ANCHO_MINIMO_ESCRITORIO } from "@/lib/interfaz-escritorio-vista-previa";
 
 type SubItem = {
@@ -43,6 +44,7 @@ type SubItem = {
   label: string;
   icon: ComponentType<{ className?: string }>;
   search?: Record<string, unknown>;
+  seccion?: string;
   match?: (pathname: string, search: Record<string, unknown>) => boolean;
   adminOnly?: boolean;
   roles?: AppRole[]; // if set, requires user to have at least one of these
@@ -259,6 +261,27 @@ const GROUPS: Group[] = [
 
 const SIMPLE_ITEMS: SimpleItem[] = [];
 
+// Presentation-only headings for the collapsed flyout; indexes refer to the complete GROUPS arrays above.
+const SECCIONES_PANEL: Record<string, readonly string[]> = {
+  comercial: ["Compras", "Compras", "Herramientas", "Herramientas", "Herramientas", "Herramientas"],
+  logistica: ["Operación", "Operación"],
+  expedientes: ["Gestión", "Gestión", "Por tipo", "Por tipo", "Análisis"],
+  transporte: ["Gestión", "Gestión", "Análisis"],
+  administracion: [
+    "Personas y clientes", "Personas y clientes", "Personas y clientes", "Personas y clientes",
+    "Catálogos y documentos", "Catálogos y documentos", "Catálogos y documentos", "Catálogos y documentos", "Catálogos y documentos",
+    "Información y sistema", "Información y sistema", "Información y sistema", "Información y sistema", "Información y sistema",
+    "Información y sistema", "Información y sistema", "Información y sistema", "Información y sistema",
+  ],
+  academia: ["Gestión académica", "Gestión académica", "Gestión académica", "Accesos"],
+  finanzas: [
+    "Facturación y cobros", "Facturación y cobros", "Facturación y cobros", "Facturación y cobros",
+    "Pagos y gastos", "Pagos y gastos", "Pagos y gastos", "Pagos y gastos", "Pagos y gastos", "Pagos y gastos",
+    "Facturación y cobros", "Fiscal y bancos", "Fiscal y bancos", "Préstamos", "Préstamos",
+  ],
+  almacen: ["Inventario", "Inventario"],
+};
+
 function AppSidebarInner() {
   const pathname = useRouterState({ select: (r) => r.location.pathname });
   const search = useRouterState({ select: (r) => (r.location.search as any) ?? {} }) as unknown as Record<string, unknown>;
@@ -266,6 +289,7 @@ function AppSidebarInner() {
   const collapsed = state === "collapsed";
   const { data: profile } = useMyProfile();
   const { data: roles } = useMyRoles();
+  const interfaz = useInterfazEscritorioPreview(false);
   const isAdmin = roles?.includes("admin");
   const rolesSet = new Set<AppRole>((roles ?? []) as AppRole[]);
 
@@ -277,7 +301,9 @@ function AppSidebarInner() {
 
   const visibleGroups = GROUPS.filter(canSee).map((g) => ({
     ...g,
-    items: g.items.filter(canSee),
+    items: g.items
+      .map((item, indice) => ({ ...item, seccion: SECCIONES_PANEL[g.id]?.[indice] ?? "Opciones" }))
+      .filter(canSee),
   })).filter((g) => g.items.length > 0);
 
   const visibleSimpleItems = SIMPLE_ITEMS.filter(canSee);
@@ -391,6 +417,16 @@ function AppSidebarInner() {
     if (!g) return null;
     const open = openMap[g.id] ?? false;
     const hasActive = groupHasActive(g);
+
+    if (collapsed && interfaz.activa && interfaz.modo === "escritorio" && interfaz.menuFlotante) {
+      return <SidebarModuloFlotante
+        key={g.id}
+        grupo={g}
+        activo={hasActive}
+        esOpcionActiva={isItemActive}
+        ruta={`${pathname}?${JSON.stringify(search)}`}
+      />;
+    }
 
     if (collapsed) {
       const first = g.items[0];

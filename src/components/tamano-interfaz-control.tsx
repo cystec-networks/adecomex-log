@@ -27,7 +27,14 @@ export function TamanoInterfazControl({ interfaz }: { interfaz: ReturnType<typeo
         </DropdownMenuRadioItem>)}
       </DropdownMenuRadioGroup>
       <DropdownMenuSeparator />
-      <div className="px-2 py-1.5 text-[11px] leading-4 text-muted-foreground">El menú lateral recuerda si lo dejas abierto o cerrado.</div>
+      <DropdownMenuCheckboxItem
+        checked={interfaz.activa && interfaz.menuFlotante}
+        disabled={!interfaz.activa}
+        onCheckedChange={menuFlotante => interfaz.actualizar({ menuFlotante, activa: true })}
+      >
+        Paneles flotantes del menú
+      </DropdownMenuCheckboxItem>
+      <div className="px-2 py-1.5 text-[11px] leading-4 text-muted-foreground">Desactiva los paneles para volver al menú anterior. El menú lateral recuerda si lo dejas abierto o cerrado.</div>
     </DropdownMenuContent>
   </DropdownMenu>;
 }

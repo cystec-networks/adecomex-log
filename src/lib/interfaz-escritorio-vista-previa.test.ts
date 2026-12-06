@@ -14,16 +14,23 @@ describe("Vista previa de interfaz fija de escritorio", () => {
   });
 
   it("inicia activa, Compacta y con el menú lateral cerrado para Francisco", () => {
-    expect(normalizarPreferenciasInterfaz(USUARIO_VISTA_PREVIA_BARRA, null)).toEqual({ activa: true, tamano: "compacta", menuAbierto: false });
+    expect(normalizarPreferenciasInterfaz(USUARIO_VISTA_PREVIA_BARRA, null)).toEqual({ activa: true, tamano: "compacta", menuAbierto: false, menuFlotante: true });
   });
 
   it("recuerda Normal, Amplia y el menú abierto", () => {
-    expect(normalizarPreferenciasInterfaz(USUARIO_VISTA_PREVIA_BARRA, { tamano: "normal", menuAbierto: true })).toEqual({ activa: true, tamano: "normal", menuAbierto: true });
+    expect(normalizarPreferenciasInterfaz(USUARIO_VISTA_PREVIA_BARRA, { tamano: "normal", menuAbierto: true })).toEqual({ activa: true, tamano: "normal", menuAbierto: true, menuFlotante: true });
     expect(normalizarPreferenciasInterfaz(USUARIO_VISTA_PREVIA_BARRA, { tamano: "amplia", menuAbierto: false }).tamano).toBe("amplia");
   });
 
   it("conserva la vuelta al diseño adaptable", () => {
     expect(normalizarPreferenciasInterfaz(USUARIO_VISTA_PREVIA_BARRA, { activa: false }).activa).toBe(false);
+  });
+
+  it("permite volver al menú anterior sin cambiar el resto de la interfaz", () => {
+    const preferencias = normalizarPreferenciasInterfaz(USUARIO_VISTA_PREVIA_BARRA, { menuFlotante: false, tamano: "normal" });
+    expect(preferencias.menuFlotante).toBe(false);
+    expect(preferencias.activa).toBe(true);
+    expect(preferencias.tamano).toBe("normal");
   });
 
   it("restablece valores inválidos sin cambiar el alcance por usuario", () => {
