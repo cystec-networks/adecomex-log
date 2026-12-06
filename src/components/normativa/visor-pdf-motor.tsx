@@ -17,6 +17,8 @@ import {
 } from "@/lib/documento-vista-previa";
 import { imprimirDocumentoPdf } from "./visor-pdf-impresion";
 import { importarModuloConReintento } from "@/lib/modulos-dinamicos";
+import { abrirCachePdf, claveCachePdf, guardarPdfCache, leerPdfCache, versionArchivoPdf } from "@/lib/pdf-cache-navegador";
+import { supabase } from "@/integrations/supabase/client";
 
 type ViewerMod = typeof import("pdfjs-dist/legacy/web/pdf_viewer.mjs");
 let modViewer: Promise<ViewerMod> | null = null;
@@ -49,6 +51,7 @@ export type MotorPdfApi = {
 export type MotorPdfProps = {
   obtenerUrl: (renovar: boolean) => Promise<string>;
   obtenerBytes?: () => Promise<Uint8Array>;
+  cacheGuardado?: boolean;
   bytes?: number | null;
   sinRangos?: boolean;
   forzarRangos?: boolean;
@@ -228,6 +231,32 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
 
         const obtener = cb.current.obtenerUrl;
         let bytes = cb.current.bytes ?? null;
+        let cache: Awaited<ReturnType<typeof abrirCachePdf>> = null;
+        let clave = "";
+        let version: ReturnType<typeof versionArchivoPdf> = null;
+        let bytesCache: Uint8Array | null = null;
+        if (cb.current.cacheGuardado && !cb.current.obtenerBytes) {
+          // Revalidate both access and version on every open, including /visor.
+          const { data: sesion } = await supabase.auth.getSession();
+          if (sesion.session?.user.id) {
+            let urlArchivo = "";
+            const head = await pedirArchivoVistaPrevia(async (renovar) => {
+              urlArchivo = await obtener(renovar);
+              return urlArchivo;
+            }, { method: "HEAD", cache: "no-store", signal: abortar.signal }, fetch, eventos).catch(() => null);
+            if (head) {
+              bytes = Number(head.headers.get("content-length")) || bytes;
+              version = versionArchivoPdf(head);
+              if (version) {
+                cache = await abrirCachePdf();
+                if (cache) {
+                  clave = await claveCachePdf(sesion.session.user.id, urlArchivo);
+                  bytesCache = await leerPdfCache(cache, clave, version);
+                }
+              }
+            }
+          }
+        }
         const umbral = cb.current.umbralCargaPorPartes ?? UMBRAL_CARGA_POR_PARTES;
         if (!cb.current.obtenerBytes && !cb.current.sinRangos && (!bytes || bytes <= 0)) {
           bytes = await tamanoArchivo(obtener, eventos).catch(() => null);
@@ -244,7 +273,13 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
           iccUrl: `${base}/iccs/`,
         };
 
-        if (cb.current.obtenerBytes) {
+        if (bytesCache) {
+          if (cancelado) return;
+          console.debug("[visor] caché de PDF validada", { bytes: bytesCache.byteLength });
+          cb.current.onEstrategia?.("completo");
+          marcarFase("lectura");
+          tarea = pdfjs.getDocument({ ...comun, data: bytesCache });
+        } else if (cb.current.obtenerBytes) {
           cb.current.onEstrategia?.("completo");
           marcarFase("lectura");
           const data = await cb.current.obtenerBytes();
@@ -254,8 +289,11 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
           const usarRangos = !cb.current.sinRangos && Boolean(cb.current.forzarRangos || (bytes && bytes > umbral));
           cb.current.onEstrategia?.(usarRangos ? "partes" : "completo");
           if (!usarRangos) {
-            const respuesta = await pedirArchivoVistaPrevia(obtener, { signal: abortar.signal }, fetch, eventos);
+            const inicioDescarga = performance.now();
+            const respuesta = await pedirArchivoVistaPrevia(obtener, { signal: abortar.signal, cache: "no-store" }, fetch, eventos);
             const data = await leerCuerpoCompleto(respuesta, progreso);
+            if (cancelado) return;
+            if (version) await guardarPdfCache(cache, clave, version, respuesta, data, performance.now() - inicioDescarga);
             if (cancelado) return;
             marcarFase("lectura");
             tarea = pdfjs.getDocument({ ...comun, data });

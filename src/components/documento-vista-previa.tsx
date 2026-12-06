@@ -273,6 +273,7 @@ export function DocumentoVistaPrevia({
     <ErrorVisorLocal key={intento} onError={procesarErrorVisor}><VisorPdf
       claveArchivo={`documento-${intento}`}
       obtenerUrl={obtenerUrl}
+      cacheGuardado={!generado && !obtenerBytes}
       {...(obtenerBytes ? { obtenerBytes } : {})}
       sinRangos={generado || estrategiaForzada === "completo"}
       forzarRangos={!generado && estrategiaForzada === "partes"}

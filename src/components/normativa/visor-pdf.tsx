@@ -43,6 +43,7 @@ export type VisorPdfProps = {
   claveArchivo: string | null;
   obtenerUrl: (renovar: boolean) => Promise<string>;
   obtenerBytes?: () => Promise<Uint8Array>;
+  cacheGuardado?: boolean;
   modoSimple?: boolean;
   bytes?: number | null;
   /** Archivo completo en memoria (URL local): se abre sin pedir partes. */
@@ -73,6 +74,7 @@ export function VisorPdf({
   claveArchivo,
   obtenerUrl,
   obtenerBytes,
+  cacheGuardado,
   modoSimple = false,
   bytes,
   sinRangos,
@@ -323,6 +325,7 @@ export function VisorPdf({
               ref={motor}
               obtenerUrl={obtenerUrl}
               {...(obtenerBytes ? { obtenerBytes } : {})}
+              cacheGuardado={cacheGuardado}
               bytes={bytes}
               sinRangos={sinRangos}
               forzarRangos={forzarRangos}
