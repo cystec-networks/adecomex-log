@@ -5,13 +5,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ChevronRight, Repeat2, Trash2, AlarmClock, Plus, Copy, AlertTriangle, Check, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Repeat2, Trash2, AlarmClock, Plus, Copy, AlertTriangle, Check, X } from "lucide-react";
 import { duplicarExpediente } from "@/lib/duplicar-expediente";
 import { Toggle } from "@/components/ui/toggle";
 import { WhatsAppButton } from "@/components/whatsapp-button";
@@ -24,7 +25,7 @@ import { useInterfazEscritorioPreview } from "@/components/use-interfaz-escritor
 import { ExpedientesListadoHeader } from "@/components/expedientes-listado-header";
 import { ExpedientesColumnas, useColumnasExpedientes } from "@/components/expedientes-columnas";
 import { ExpedientesTextoCompleto } from "@/components/expedientes-texto-completo";
-import { ANCHOS_COLUMNAS_FIJAS, anchoListadoFijo, COLUMNAS_ANTERIORES, coincidenciasEnCompletados, hayFiltrosListado, tonoAtrasoEta, type ColumnaExpediente } from "@/lib/listado-expedientes-presentacion";
+import { ANCHOS_COLUMNAS_FIJAS, anchoTablaFija, COLUMNAS_ANTERIORES, coincidenciasEnCompletados, hayFiltrosListado, tonoAtrasoEta, type ColumnaExpediente } from "@/lib/listado-expedientes-presentacion";
 import { indiceBusquedaExpediente, leerExpedientesCompletos, normalizarBusqueda } from "@/lib/expedientes-busqueda";
 import { toast } from "sonner";
 import { ESTADO_LABEL, ESTADOS_FILTRO } from "@/lib/estados-expediente";
@@ -67,28 +68,18 @@ function Expedientes() {
   const escritorioFijo = preview.activa && interfazEscritorio.activa && interfazEscritorio.modo === "escritorio";
   const paginaRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!preview.activa || interfazEscritorio.activa) return;
+    if (!preview.activa) return;
     const pagina = paginaRef.current;
     const main = pagina?.closest("main");
     if (!pagina || !main) return;
-    // Only the table may scroll horizontally; inherited main offsets clip every left-hand label.
+    // The page never scrolls horizontally; only the table does.
     const anterior = main.style.overflowX;
     main.style.overflowX = "hidden";
     main.scrollLeft = 0;
     const observer = new ResizeObserver(() => { main.scrollLeft = 0; });
     observer.observe(pagina);
     return () => { observer.disconnect(); main.style.overflowX = anterior; };
-  }, [preview.activa, interfazEscritorio.activa]);
-  useEffect(() => {
-    const pagina = paginaRef.current;
-    const main = pagina?.closest("main");
-    if (!escritorioFijo || !pagina || !main) return;
-    // Keep the identifier pinned while the common work area owns horizontal scrolling.
-    const sincronizar = () => pagina.style.setProperty("--desplazamiento-listado", `${main.scrollLeft}px`);
-    sincronizar();
-    main.addEventListener("scroll", sincronizar, { passive: true });
-    return () => { main.removeEventListener("scroll", sincronizar); pagina.style.removeProperty("--desplazamiento-listado"); };
-  }, [escritorioFijo]);
+  }, [preview.activa]);
   const { tipo = "todos", estado: estadoParam, eta: etaParam } = Route.useSearch();
   const navigate = useNavigate({ from: "/expedientes/" });
   const [q, setQ] = useState("");
@@ -233,6 +224,7 @@ function Expedientes() {
   });
 
   const filtrosActivos = hayFiltrosListado(q, estado, etaFilter, soloUrgentes);
+  const filtrosPanel = [estado !== "todos", etaFilter !== "all", soloUrgentes].filter(Boolean).length;
   const totalPestana = (data ?? []).filter(e => tipo === "completados" ? e.estado === "completado" : e.estado !== "completado" && (tipo === "todos" || detectTipo(e) === tipo)).length;
   const completadosCoincidentes = preview.activa && tipo !== "completados" ? coincidenciasEnCompletados(data ?? [], q).length : 0;
   const quitarFiltros = () => {
@@ -614,7 +606,7 @@ function Expedientes() {
   };
 
   return (
-    <div ref={paginaRef} data-escritorio-fijo={escritorioFijo ? "true" : "false"} style={escritorioFijo ? { width: `${anchoListadoFijo(columnas) / 16}rem`, minWidth: `${anchoListadoFijo(columnas) / 16}rem`, maxWidth: `${anchoListadoFijo(columnas) / 16}rem` } : undefined} data-densidad={preferenciasColumnas.densidad} data-colorear-filas={preferenciasColumnas.colorearFilas ? "true" : "false"} className={`max-w-[1600px] mx-auto h-full flex flex-col ${preview.activa ? "expedientes-listado-preview w-full min-w-0 overflow-x-hidden p-3 space-y-2" : "p-3 md:p-4 space-y-3"}`}>
+    <div ref={paginaRef} data-escritorio-fijo={escritorioFijo ? "true" : "false"} data-densidad={preferenciasColumnas.densidad} data-colorear-filas={preferenciasColumnas.colorearFilas ? "true" : "false"} className={`max-w-[1600px] mx-auto h-full flex flex-col ${preview.activa ? "expedientes-listado-preview w-full min-w-0 overflow-x-hidden p-3 space-y-2" : "p-3 md:p-4 space-y-3"}`}>
       <div className={`${preview.activa ? "space-y-1" : "space-y-1.5"} shrink-0`}>
         {preview.activa ? <ExpedientesListadoHeader escritorioFijo={escritorioFijo} tipoLabel={tipoLabel} exportacion={tipo === "exportacion"} contador={filtered.length} total={totalPestana} filtrando={filtrosActivos} cargando={isPending} query={q} onQuery={setQ} onAnterior={preview.alternar} /> : <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="min-w-0">
@@ -644,8 +636,11 @@ function Expedientes() {
             {!preview.activa && <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">{filtered.length} expedientes</span>}
           </div>
           <div className={`expedientes-listado-filtros flex items-center gap-0.5 justify-end ${preview.activa ? "flex-none flex-nowrap [&>button]:shrink-0" : "flex-wrap flex-1 min-w-[min(100%,520px)]"}`}>
+            {escritorioFijo ? <Popover>
+              <PopoverTrigger asChild><Button variant="outline" size="sm" className={`h-8 gap-1 px-2 text-xs ${filtrosPanel > 0 ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground" : ""}`}>Filtros{filtrosPanel > 0 ? ` · ${filtrosPanel}` : ""}<ChevronDown className="size-3.5" /></Button></PopoverTrigger>
+              <PopoverContent align="end" className="flex w-60 flex-col items-stretch gap-1.5 p-2">
             <Select value={estado} onValueChange={setEstado}>
-              <SelectTrigger title={estado === "todos" ? "Todos los estados" : "Estado seleccionado"} className={`${preview.activa ? "w-[118px]" : "w-[136px]"} px-2 h-8 text-xs ${preview.activa && estado !== "todos" ? "border-primary bg-primary text-primary-foreground" : ""}`}>{preview.activa ? <span className="truncate">{estado === "todos" ? "Estado: todos" : `Estado: ${estado.includes(",") ? "Dashboard" : ESTADO_LABEL[estado] ?? estado}`}</span> : <SelectValue />}</SelectTrigger>
+              <SelectTrigger title={estado === "todos" ? "Todos los estados" : "Estado seleccionado"} className={`${escritorioFijo ? "w-full" : preview.activa ? "w-[118px]" : "w-[136px]"} px-2 h-8 text-xs ${preview.activa && estado !== "todos" ? "border-primary bg-primary text-primary-foreground" : ""}`}>{preview.activa ? <span className="truncate">{estado === "todos" ? "Estado: todos" : `Estado: ${estado.includes(",") ? "Dashboard" : ESTADO_LABEL[estado] ?? estado}`}</span> : <SelectValue />}</SelectTrigger>
               <SelectContent>
                 <SelectItem value="todos">Todos los estados</SelectItem>
                 {estado.includes(",") && <SelectItem value={estado}>Estados del Dashboard</SelectItem>}
@@ -656,7 +651,7 @@ function Expedientes() {
               setEtaFilter(v);
               navigate({ search: (prev) => ({ ...prev, eta: v === "7" ? 7 : undefined }) });
             }}>
-              <SelectTrigger title={etaFilter === "all" ? "Cualquier ETA" : "Por llegar en 7 días o menos"} className={`${preview.activa ? "w-[100px]" : "w-[118px]"} px-2 h-8 text-xs ${preview.activa && etaFilter !== "all" ? "border-primary bg-primary text-primary-foreground" : ""}`}>{preview.activa ? <span className="truncate">{etaFilter === "all" ? "ETA: todas" : "ETA: ≤7 días"}</span> : <SelectValue />}</SelectTrigger>
+              <SelectTrigger title={etaFilter === "all" ? "Cualquier ETA" : "Por llegar en 7 días o menos"} className={`${escritorioFijo ? "w-full" : preview.activa ? "w-[100px]" : "w-[118px]"} px-2 h-8 text-xs ${preview.activa && etaFilter !== "all" ? "border-primary bg-primary text-primary-foreground" : ""}`}>{preview.activa ? <span className="truncate">{etaFilter === "all" ? "ETA: todas" : "ETA: ≤7 días"}</span> : <SelectValue />}</SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Cualquier ETA</SelectItem>
                 <SelectItem value="7">Por llegar (≤7 días)</SelectItem>
@@ -672,8 +667,39 @@ function Expedientes() {
               {preview.activa && soloUrgentes ? <Check className="h-3.5 w-3.5" /> : <AlarmClock className="h-3.5 w-3.5" />}
               <span className="text-xs">Solo urgentes ETA</span>
             </Toggle>
+              </PopoverContent>
+            </Popover> : <>
+            <Select value={estado} onValueChange={setEstado}>
+              <SelectTrigger title={estado === "todos" ? "Todos los estados" : "Estado seleccionado"} className={`${escritorioFijo ? "w-full" : preview.activa ? "w-[118px]" : "w-[136px]"} px-2 h-8 text-xs ${preview.activa && estado !== "todos" ? "border-primary bg-primary text-primary-foreground" : ""}`}>{preview.activa ? <span className="truncate">{estado === "todos" ? "Estado: todos" : `Estado: ${estado.includes(",") ? "Dashboard" : ESTADO_LABEL[estado] ?? estado}`}</span> : <SelectValue />}</SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todos los estados</SelectItem>
+                {estado.includes(",") && <SelectItem value={estado}>Estados del Dashboard</SelectItem>}
+                {ESTADOS_FILTRO.map((e) => <SelectItem key={e} value={e}>{ESTADO_LABEL[e]}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={etaFilter} onValueChange={(v) => {
+              setEtaFilter(v);
+              navigate({ search: (prev) => ({ ...prev, eta: v === "7" ? 7 : undefined }) });
+            }}>
+              <SelectTrigger title={etaFilter === "all" ? "Cualquier ETA" : "Por llegar en 7 días o menos"} className={`${escritorioFijo ? "w-full" : preview.activa ? "w-[100px]" : "w-[118px]"} px-2 h-8 text-xs ${preview.activa && etaFilter !== "all" ? "border-primary bg-primary text-primary-foreground" : ""}`}>{preview.activa ? <span className="truncate">{etaFilter === "all" ? "ETA: todas" : "ETA: ≤7 días"}</span> : <SelectValue />}</SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Cualquier ETA</SelectItem>
+                <SelectItem value="7">Por llegar (≤7 días)</SelectItem>
+              </SelectContent>
+            </Select>
+            <Toggle
+              pressed={soloUrgentes}
+              onPressedChange={setSoloUrgentes}
+              size="sm"
+              className={preview.activa ? "expedientes-filtro-urgente px-2 gap-1" : "px-2 gap-1 data-[state=on]:bg-orange-100 data-[state=on]:text-orange-700 dark:data-[state=on]:bg-orange-950/40 dark:data-[state=on]:text-orange-300"}
+              title="Filtrar expedientes urgentes: plazo legal de presentación (5 días hábiles desde la llegada real) o ETA a menos de 3 días"
+            >
+              {preview.activa && soloUrgentes ? <Check className="h-3.5 w-3.5" /> : <AlarmClock className="h-3.5 w-3.5" />}
+              <span className="text-xs">Solo urgentes ETA</span>
+            </Toggle>
+            </>}
             {preview.activa && <ExpedientesColumnas {...preferenciasColumnas} />}
-            {preview.activa && filtrosActivos && <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-[13px]" onClick={quitarFiltros}><X className="size-3.5" />{[q.trim().length > 0, estado !== "todos", etaFilter !== "all", soloUrgentes].filter(Boolean).length > 1 ? "Quitar filtros" : "Quitar filtro"}</Button>}
+            {preview.activa && filtrosActivos && <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-[13px]" onClick={quitarFiltros} title="Quitar filtros" aria-label="Quitar filtros"><X className="size-3.5" />{escritorioFijo ? null : [q.trim().length > 0, estado !== "todos", etaFilter !== "all", soloUrgentes].filter(Boolean).length > 1 ? "Quitar filtros" : "Quitar filtro"}</Button>}
             {!preview.activa && <Input placeholder="Buscar por BL/AWB, expediente, cliente, mercancía o contenedor..." value={q} onChange={(e) => setQ(e.target.value)} className="min-w-[120px] flex-1 max-w-xs h-8 text-[13px]" />}
           </div>
         </div>
@@ -697,7 +723,7 @@ function Expedientes() {
                     <span className={`${preview.activa ? "text-[11px]" : "text-xs"} font-semibold uppercase tracking-wide text-foreground/80`}>{grupoLabel[g]}</span>
                     <Badge variant="secondary" className="text-[10px]">{rows.length}</Badge>
                   </div>}
-                  <table data-grupo-principal={preview.activa && mostrarBarrasTipo ? "true" : "false"} className={`expedientes-tabla w-full text-[13px] border-separate border-spacing-0 ${preview.activa ? "expedientes-tabla-preview" : ""}`}>
+                  <table data-grupo-principal={preview.activa && mostrarBarrasTipo ? "true" : "false"} style={escritorioFijo ? { minWidth: `${anchoTablaFija(columnas) / 16}rem` } : undefined} className={`expedientes-tabla w-full text-[13px] border-separate border-spacing-0 ${preview.activa ? "expedientes-tabla-preview" : ""}`}>
                     {preview.activa && <colgroup>{columnas.map(c => <col key={c} className={`expedientes-col-${c}`} style={escritorioFijo ? { width: `${ANCHOS_COLUMNAS_FIJAS[c] / 16}rem` } : undefined} />)}</colgroup>}
                     <thead className={`sticky-table-header bg-muted/30 border-b ${preview.activa ? "" : "[&_th]:top-[33px]"}`}>
                       <tr>{columnas.map(c => {

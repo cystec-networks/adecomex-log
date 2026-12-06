@@ -41,6 +41,7 @@ export function hayFiltrosListado(consulta: string, estado: string, eta: string,
 
 /** Fixed desktop dimensions in CSS pixels at the base interface size. */
 export const ANCHOS_COLUMNAS_FIJAS: Record<ColumnaExpediente, number> = { numero: 116, cliente: 160, estado: 136, alerta: 56, eta: 80, dias: 58, mercancia: 160, bl: 148, puerto: 88, despacho: 124, dua: 190, vuce: 150, acciones: 148 };
-export function anchoListadoFijo(columnas: ColumnaExpediente[]) {
-  return Math.max(1300, columnas.reduce((total, columna) => total + ANCHOS_COLUMNAS_FIJAS[columna], 0) + 26);
+/** Minimum table width; only the table scrolls horizontally, the page never does. */
+export function anchoTablaFija(columnas: ColumnaExpediente[]) {
+  return columnas.reduce((total, columna) => total + ANCHOS_COLUMNAS_FIJAS[columna], 0);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anchoListadoFijo, COLOREAR_FILAS_INICIAL, COLUMNAS_INICIALES, DENSIDAD_INICIAL, normalizarColorearFilas, normalizarColumnas, normalizarDensidad, coincidenciasEnCompletados, hayFiltrosListado, tonoAtrasoEta } from "./listado-expedientes-presentacion";
+import { ANCHOS_COLUMNAS_FIJAS, anchoTablaFija, COLOREAR_FILAS_INICIAL, COLUMNAS_INICIALES, DENSIDAD_INICIAL, normalizarColorearFilas, normalizarColumnas, normalizarDensidad, coincidenciasEnCompletados, hayFiltrosListado, tonoAtrasoEta } from "./listado-expedientes-presentacion";
 import { indiceBusquedaExpediente } from "./expedientes-busqueda";
 
 describe("Columnas del listado", () => {
@@ -65,11 +65,11 @@ describe("Filtros adicionales", () => {
   });
 });
 describe("Ancho fijo de escritorio", () => {
-  it("cabe a 1366 con lateral cerrado y columnas iniciales sin DUA/VUCE", () => {
-    expect(anchoListadoFijo(COLUMNAS_INICIALES)).toBe(1300);
-    expect(anchoListadoFijo(COLUMNAS_INICIALES) + 48).toBeLessThanOrEqual(1366);
+  it("la tabla reserva exactamente la suma de sus columnas", () => {
+    const suma = COLUMNAS_INICIALES.reduce((t, c) => t + ANCHOS_COLUMNAS_FIJAS[c], 0);
+    expect(anchoTablaFija(COLUMNAS_INICIALES)).toBe(suma);
   });
-  it("reserva el ancho de las columnas opcionales cuando se activan", () => {
-    expect(anchoListadoFijo([...COLUMNAS_INICIALES, "dua", "vuce"])).toBe(1640);
+  it("las columnas opcionales amplían solo la tabla", () => {
+    expect(anchoTablaFija([...COLUMNAS_INICIALES, "dua", "vuce"])).toBe(anchoTablaFija(COLUMNAS_INICIALES) + ANCHOS_COLUMNAS_FIJAS.dua + ANCHOS_COLUMNAS_FIJAS.vuce);
   });
 });

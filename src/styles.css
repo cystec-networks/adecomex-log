@@ -621,18 +621,17 @@
   }
 }
 
-/* Stage 2: identity-scoped fixed desktop list; horizontal overflow belongs to main. */
+/* Stage 2: identity-scoped fixed desktop list designed for 1,000 px; only the table scrolls horizontally. */
 .interfaz-escritorio-previa[data-modo-interfaz="escritorio"][data-tamano-interfaz="compacta"] {
   --sidebar-width: 15rem;
 }
 .interfaz-escritorio-previa[data-modo-interfaz="escritorio"][data-tamano-interfaz="compacta"] .app-sidebar-logo > div { padding: 0.5rem; }
 .interfaz-escritorio-previa[data-modo-interfaz="escritorio"][data-tamano-interfaz="compacta"] .app-sidebar-logo > div > div { height: 2.5rem; padding: 0.25rem; }
-.expedientes-listado-preview[data-escritorio-fijo="true"] { max-width: none; margin-inline: 0; overflow-x: visible; }
+.expedientes-listado-preview[data-escritorio-fijo="true"] { max-width: none; margin-inline: 0; overflow-x: hidden; }
 .expedientes-listado-preview[data-escritorio-fijo="true"] .expedientes-listado-controles { flex-wrap: nowrap; }
 .expedientes-listado-preview[data-escritorio-fijo="true"] .expedientes-listado-pestanas { overflow: visible; }
 .expedientes-listado-preview[data-escritorio-fijo="true"] .expedientes-listado-pestanas > div { overflow: visible; height: 2rem; flex-shrink: 0; }
 .expedientes-listado-preview[data-escritorio-fijo="true"] .expedientes-listado-pestanas > a { white-space: nowrap; flex-shrink: 0; }
-.expedientes-listado-preview[data-escritorio-fijo="true"] .expedientes-celda-numero { transform: translateX(var(--desplazamiento-listado, 0px)); }
 
 .interfaz-escritorio-previa[data-modo-interfaz="escritorio"][data-tamano-interfaz="compacta"] .group[data-state="collapsed"] .app-sidebar-logo > div { padding: 0; }
 .interfaz-escritorio-previa[data-modo-interfaz="escritorio"][data-tamano-interfaz="compacta"] .group[data-state="collapsed"] .app-sidebar-logo > div > div { width: 2rem; height: 2rem; padding: 0; }

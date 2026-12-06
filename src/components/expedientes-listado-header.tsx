@@ -47,7 +47,7 @@ export function ExpedientesListadoHeader({ tipoLabel, exportacion, contador, tot
     return () => window.removeEventListener("keydown", enfocar);
   }, []);
 
-  const distribucion = escritorioFijo ? { ocultarRastreos: false, ocultarDga: false, dosLineas: false } : layout;
+  const distribucion = escritorioFijo ? { ocultarRastreos: true, ocultarDga: true, dosLineas: false } : layout;
   const compact = "px-2 gap-1 [&_svg]:m-0 text-[13px] whitespace-nowrap";
   const hiddenTool = "absolute invisible pointer-events-none";
   const contadorVisible = cargando ? "…" : filtrando ? `${contador} de ${total}` : contador;
