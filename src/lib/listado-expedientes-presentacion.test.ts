@@ -47,6 +47,13 @@ describe("Orden personalizado de columnas", () => {
     expect(preferencias.densidad).toBe("comoda");
     expect(preferencias.colorearFilas).toBe(false);
     expect(preferencias.actualizadoEn).toBe("2026-12-06T10:00:00.000Z");
+    expect(preferencias.filasPorPagina).toBe(10);
+  });
+  it("conserva filas por página y grupos plegados de la cuenta", () => {
+    const preferencias = normalizarPreferenciasListado({ filasPorPagina: 25, colapsados: { "importacion:por_procesar": true, "exportacion:por_procesar": false } });
+    expect(preferencias.filasPorPagina).toBe(25);
+    expect(preferencias.colapsados["importacion:por_procesar"]).toBe(true);
+    expect(preferencias.colapsados["exportacion:por_procesar"]).toBe(false);
   });
 });
 describe("Apariencia recordada del listado", () => {

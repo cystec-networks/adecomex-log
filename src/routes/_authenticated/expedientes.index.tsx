@@ -12,20 +12,22 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ChevronDown, ChevronRight, Repeat2, Trash2, AlarmClock, Plus, Copy, AlertTriangle, Check, X } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Repeat2, Trash2, AlarmClock, Plus, Copy, AlertTriangle, Check, X } from "lucide-react";
 import { duplicarExpediente } from "@/lib/duplicar-expediente";
 import { Toggle } from "@/components/ui/toggle";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { HerramientasDgaVuceMenu, RastreosEnvioMenu } from "@/components/accesos-rapidos-expediente";
 import { EmailButton } from "@/components/email-button";
 import { TruncatedCell } from "@/components/truncated-cell";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useListadoExpedientesPreview } from "@/components/use-listado-expedientes-preview";
 import { useInterfazEscritorioPreview } from "@/components/use-interfaz-escritorio-preview";
 import { ExpedientesListadoHeader } from "@/components/expedientes-listado-header";
 import { ExpedientesColumnas, useColumnasExpedientes } from "@/components/expedientes-columnas";
 import { EncabezadosExpedientesOrdenables, FilaEncabezadosExpedientesOrdenables, ThExpedienteOrdenable } from "@/components/expedientes-arrastre-columnas";
 import { ExpedientesTextoCompleto } from "@/components/expedientes-texto-completo";
+import { ExpedientesPaginador } from "@/components/expedientes-paginador";
+import { claveGrupoExpediente, normalizarFilasPorPagina, paginarExpedientes } from "@/lib/expedientes-paginacion";
 import { ANCHOS_COLUMNAS_FIJAS, anchoTablaFija, COLUMNAS_ANTERIORES, COLUMNAS_MOVIBLES, coincidenciasEnCompletados, hayFiltrosListado, tonoAtrasoEta, type ColumnaExpediente } from "@/lib/listado-expedientes-presentacion";
 import { indiceBusquedaExpediente, leerExpedientesCompletos, normalizarBusqueda } from "@/lib/expedientes-busqueda";
 import { toast } from "sonner";
@@ -68,6 +70,8 @@ function Expedientes() {
   const columnas = preview.activa ? preferenciasColumnas.columnas : COLUMNAS_ANTERIORES;
   const escritorioFijo = preview.activa && interfazEscritorio.activa && interfazEscritorio.modo === "escritorio";
   const paginaRef = useRef<HTMLDivElement>(null);
+  const tablaRef = useRef<HTMLDivElement>(null);
+  const scrollSesion = useRef({ top: 0, left: 0 });
   useEffect(() => {
     if (!preview.activa) return;
     const pagina = paginaRef.current;
@@ -92,19 +96,25 @@ function Expedientes() {
     queryFn: async () => (await supabase.from("solicitudes_correo").select("id", { count: "exact", head: true }).eq("estado", "pendiente")).count ?? 0,
   });
   const [soloUrgentes, setSoloUrgentes] = useState(false);
-  const [colapsados, setColapsados] = useState<Record<string, boolean>>(() => {
+  const [paginas, setPaginas] = useState<Record<string, number>>({});
+  const [colapsadosAnteriores, setColapsadosAnteriores] = useState<Record<string, boolean>>(() => {
     try {
       const raw = localStorage.getItem("expedientes-grupos-colapsados");
       return raw ? JSON.parse(raw) : {};
     } catch { return {}; }
   });
+  const colapsados = preview.activa ? preferenciasColumnas.colapsados : colapsadosAnteriores;
   const qc = useQueryClient();
 
   useEffect(() => setEstado(estadoParam ?? "todos"), [estadoParam]);
   useEffect(() => setEtaFilter(etaParam ? String(etaParam) : "all"), [etaParam]);
 
   const toggleGrupo = (key: string) => {
-    setColapsados((prev) => {
+    if (preview.activa) {
+      preferenciasColumnas.guardarColapsados({ ...preferenciasColumnas.colapsados, [key]: !preferenciasColumnas.colapsados[key] });
+      return;
+    }
+    setColapsadosAnteriores((prev) => {
       const next = { ...prev, [key]: !prev[key] };
       localStorage.setItem("expedientes-grupos-colapsados", JSON.stringify(next));
       return next;
@@ -248,6 +258,94 @@ function Expedientes() {
       return null;
     });
   };
+  const sesionCargada = useRef<string | null>(null);
+  const [sesionVersion, setSesionVersion] = useState(0);
+  const restaurarScroll = useRef(false);
+  const posicionScrollPendiente = useRef<{ top: number; left: number } | null>(null);
+  const omitirReinicioFiltros = useRef(false);
+  const claveSesion = preview.usuarioId ? `adecomex:expedientes-sesion:v1:${preview.usuarioId}` : null;
+
+  useEffect(() => {
+    if (!preview.activa || !preview.usuarioId || !claveSesion || sesionCargada.current === preview.usuarioId) return;
+    sesionCargada.current = preview.usuarioId;
+    try {
+      const raw = sessionStorage.getItem(claveSesion);
+      if (!raw) { setSesionVersion(v => v + 1); return; }
+      const sesion = JSON.parse(raw) as {
+        q?: unknown; soloUrgentes?: unknown; paginas?: unknown; sort?: { key?: unknown; dir?: unknown } | null;
+        scroll?: { top?: unknown; left?: unknown }; tipo?: unknown; estado?: unknown; etaFilter?: unknown;
+      };
+      omitirReinicioFiltros.current = true;
+      if (typeof sesion.q === "string") setQ(sesion.q);
+      if (typeof sesion.soloUrgentes === "boolean") setSoloUrgentes(sesion.soloUrgentes);
+      const claves: SortKey[] = ["numero", "cliente", "numero_dua", "bl_awb", "fecha_compromiso", "puerto_arribo", "numero_vuce", "numero_igra", "estado"];
+      if (sesion.sort === null) setSort(null);
+      else if (sesion.sort && claves.includes(sesion.sort.key as SortKey) && (sesion.sort.dir === "asc" || sesion.sort.dir === "desc")) {
+        setSort({ key: sesion.sort.key as SortKey, dir: sesion.sort.dir });
+      }
+      if (sesion.paginas && typeof sesion.paginas === "object" && !Array.isArray(sesion.paginas)) {
+        setPaginas(Object.fromEntries(Object.entries(sesion.paginas).filter((entrada): entrada is [string, number] => typeof entrada[1] === "number" && Number.isFinite(entrada[1]) && entrada[1] >= 1).map(([clave, pagina]) => [clave, Math.trunc(pagina)])));
+      }
+      posicionScrollPendiente.current = {
+        top: typeof sesion.scroll?.top === "number" ? sesion.scroll.top : 0,
+        left: typeof sesion.scroll?.left === "number" ? sesion.scroll.left : 0,
+      };
+      restaurarScroll.current = true;
+      const tipoSesion = ["todos", "importacion", "exportacion", "facturados", "completados"].includes(String(sesion.tipo)) ? sesion.tipo as TipoFilter : tipo;
+      const estadoSesion = typeof sesion.estado === "string" ? sesion.estado : estado;
+      const etaSesion = sesion.etaFilter === "7" ? "7" : "all";
+      setEstado(estadoSesion);
+      setEtaFilter(etaSesion);
+      if (tipoSesion !== tipo || estadoSesion !== estado || etaSesion !== etaFilter) {
+        void navigate({ replace: true, search: { tipo: tipoSesion, ...(estadoSesion !== "todos" ? { estado: estadoSesion } : {}), ...(etaSesion === "7" ? { eta: 7 } : {}) } });
+      }
+    } catch { /* Una sesión inválida no impide usar el listado. */ }
+    setSesionVersion(v => v + 1);
+  }, [claveSesion, navigate, preview.activa, preview.usuarioId]);
+
+  const guardarSesionActual = useCallback(() => {
+    if (!preview.activa || !claveSesion || sesionCargada.current !== preview.usuarioId) return;
+    try {
+      sessionStorage.setItem(claveSesion, JSON.stringify({ q, soloUrgentes, paginas, sort, scroll: scrollSesion.current, tipo, estado, etaFilter }));
+    } catch { /* La navegación y los datos no dependen del almacenamiento local. */ }
+  }, [claveSesion, estado, etaFilter, paginas, preview.activa, preview.usuarioId, q, soloUrgentes, sort, tipo]);
+
+  useEffect(() => {
+    guardarSesionActual();
+    window.addEventListener("pagehide", guardarSesionActual);
+    return () => {
+      window.removeEventListener("pagehide", guardarSesionActual);
+      guardarSesionActual();
+    };
+  }, [guardarSesionActual]);
+
+  useEffect(() => {
+    if (!restaurarScroll.current || !data || !tablaRef.current || preferenciasColumnas.sincronizacion === "cargando") return;
+    restaurarScroll.current = false;
+    const destino = posicionScrollPendiente.current ?? { top: 0, left: 0 };
+    posicionScrollPendiente.current = null;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!tablaRef.current) return;
+      scrollSesion.current = destino;
+      tablaRef.current.scrollTop = destino.top;
+      tablaRef.current.scrollLeft = destino.left;
+    }));
+  }, [data, preferenciasColumnas.sincronizacion, sesionVersion]);
+
+  const firmaFiltros = JSON.stringify([q, estado, etaFilter, soloUrgentes, tipo, sort?.key, sort?.dir, preferenciasColumnas.filasPorPagina]);
+  const firmaFiltrosAnterior = useRef(firmaFiltros);
+  useEffect(() => {
+    if (omitirReinicioFiltros.current) {
+      omitirReinicioFiltros.current = false;
+      firmaFiltrosAnterior.current = firmaFiltros;
+      return;
+    }
+    if (firmaFiltrosAnterior.current === firmaFiltros) return;
+    firmaFiltrosAnterior.current = firmaFiltros;
+    setPaginas({});
+    if (tablaRef.current) tablaRef.current.scrollTop = 0;
+  }, [firmaFiltros, sesionVersion]);
+
   const activeSort = sort ?? { key: "fecha_compromiso" as SortKey, dir: "asc" as const };
   const getVal = (e: any, k: SortKey) => k === "cliente" ? (e.clientes?.nombre ?? "") : (e[k] ?? "");
   const cmp = (a: any, b: any) => {
@@ -409,11 +507,41 @@ function Expedientes() {
 
   const ESTADO_GRUPO_1 = ["digitar", "manifestado", "presentar", "verificar"];
   const ESTADO_GRUPO_3 = ["despachado", "entregado"];
+  const subgruposDe = (tipo: keyof typeof grupos, filas: any[]) => [
+    { id: "por_procesar", anterior: "digitar_g1", etiqueta: "Por Procesar", filas: filas.filter(e => ESTADO_GRUPO_1.includes(e.estado)) },
+    { id: "en_transito", anterior: "en_transito", etiqueta: "En Tránsito", filas: filas.filter(e => e.estado === "en_transito") },
+    { id: "despachado_entregado", anterior: "despachado_g3", etiqueta: "Despachado / Entregado", filas: filas.filter(e => ESTADO_GRUPO_3.includes(e.estado)) },
+    { id: "facturados", anterior: "facturados", etiqueta: "Facturados", filas: filas.filter(e => e.estado === "facturar") },
+    { id: "completados", anterior: "completados", etiqueta: "Completados", filas: filas.filter(e => e.estado === "completado") },
+  ].filter(grupo => grupo.filas.length > 0).map(grupo => ({ ...grupo, clave: preview.activa ? claveGrupoExpediente(tipo, grupo.id) : grupo.anterior }));
+  const gruposNavegacion = gruposVisibles.flatMap(tipo => subgruposDe(tipo, grupos[tipo]).map(grupo => ({
+    ...grupo,
+    etiquetaChip: mostrarBarrasTipo ? `${grupoLabel[tipo]} · ${grupo.etiqueta}` : grupo.etiqueta,
+  })));
+
+  const irAGrupo = (clave: string) => {
+    requestAnimationFrame(() => {
+      const contenedor = tablaRef.current;
+      const destino = contenedor ? Array.from(contenedor.querySelectorAll<HTMLElement>("[data-grupo-expediente]")).find(elemento => elemento.dataset.grupoExpediente === clave) : null;
+      if (contenedor && destino) contenedor.scrollTop = Math.max(0, destino.offsetTop - 56);
+    });
+  };
+  const abrirDesdeChip = (clave: string) => {
+    if (colapsados[clave]) toggleGrupo(clave);
+    irAGrupo(clave);
+  };
+  const colapsarTodos = (valor: boolean) => {
+    preferenciasColumnas.guardarColapsados({ ...preferenciasColumnas.colapsados, ...Object.fromEntries(gruposNavegacion.map(grupo => [grupo.clave, valor])) });
+  };
+  const cambiarPagina = (clave: string, pagina: number) => {
+    setPaginas(anteriores => ({ ...anteriores, [clave]: pagina }));
+    irAGrupo(clave);
+  };
 
   const EstadoDivider = ({ label, groupKey, count }: { label: string; groupKey: string; count: number }) => {
     const colapsado = !!colapsados[groupKey];
     return (
-      <tr className={`exp-fila-grupo bg-muted/40 cursor-pointer hover:bg-muted/60 ${preview.activa ? "h-6" : ""}`} onClick={() => toggleGrupo(groupKey)}>
+      <tr data-grupo-expediente={groupKey} className={`exp-fila-grupo bg-muted/40 cursor-pointer hover:bg-muted/60 ${preview.activa ? "h-6" : ""}`} onClick={() => toggleGrupo(groupKey)}>
         <td colSpan={columnas.length} className={preview.activa ? "h-6 py-0 px-3" : "py-2 px-4"}>
           <div className="flex items-center gap-3">
             <ChevronRight className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${colapsado ? "" : "rotate-90"}`} />
@@ -437,6 +565,7 @@ function Expedientes() {
           params={{ id: e.id }}
           className="expediente-numero hover:underline underline-offset-2"
           title={`Abrir expediente ${e.numero}`}
+          onClick={guardarSesionActual}
         >
           {e.numero}
         </Link>
@@ -717,14 +846,36 @@ function Expedientes() {
 
       {completadosCoincidentes > 0 && <div role="status" className="flex min-w-0 flex-wrap items-center gap-2 text-[13px] text-muted-foreground"><span>Hay {completadosCoincidentes} {completadosCoincidentes === 1 ? "coincidencia" : "coincidencias"} en Completados</span><Button variant="link" size="sm" className="h-6 px-1" onClick={verCompletados}>Ver</Button></div>}
       <Card className="overflow-hidden flex-1 min-w-0 min-h-0 flex flex-col">
-        <CardContent className="p-0 flex-1 min-w-0 min-h-0">
+        <CardContent className={`p-0 flex-1 min-w-0 min-h-0 ${preview.activa ? "flex flex-col" : ""}`}>
+          {preview.activa && gruposNavegacion.length > 0 && <div className="flex h-9 shrink-0 items-center gap-2 border-b bg-card px-2">
+            <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto" aria-label="Ir a un grupo">
+              {gruposNavegacion.map(grupo => <Button key={grupo.clave} type="button" variant="ghost" size="sm" data-grupo-chip={grupo.clave} className="h-6 shrink-0 gap-1 px-2 text-[12px] font-normal" onClick={() => abrirDesdeChip(grupo.clave)}>
+                <span>{grupo.etiquetaChip}</span><span className="rounded bg-muted px-1 tabular-nums text-muted-foreground">{grupo.filas.length}</span>
+              </Button>)}
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              <Button type="button" variant="ghost" size="sm" className="h-7 gap-1 px-1.5 text-[12px]" onClick={() => colapsarTodos(false)}><ChevronsUpDown className="size-3.5" />Expandir todos</Button>
+              <Button type="button" variant="ghost" size="sm" className="h-7 gap-1 px-1.5 text-[12px]" onClick={() => colapsarTodos(true)}><ChevronsDownUp className="size-3.5" />Contraer todos</Button>
+              <Select value={String(preferenciasColumnas.filasPorPagina)} onValueChange={valor => preferenciasColumnas.guardarFilasPorPagina(normalizarFilasPorPagina(valor))}>
+                <SelectTrigger className="h-7 w-[128px] px-2 text-[12px]" aria-label="Filas por página" title="Filas por página"><SelectValue /></SelectTrigger>
+                <SelectContent align="end">
+                  <SelectItem value="10">10 por página</SelectItem>
+                  <SelectItem value="25">25 por página</SelectItem>
+                  <SelectItem value="50">50 por página</SelectItem>
+                  <SelectItem value="0">Todos</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>}
           {preview.activa && isPending && <p role="status" className="px-4 py-8 text-center text-sm text-muted-foreground">Cargando expedientes…</p>}
           {preview.activa && isError && <div role="alert" className="px-4 py-8 text-center text-sm text-destructive">No se pudieron cargar todos los expedientes.<Button variant="outline" size="sm" className="ml-2" onClick={() => { void refetch(); }}>Reintentar</Button></div>}
           {filtered.length === 0 && !(preview.activa && (isPending || isError)) && (
             <div className="px-4 py-8 text-center text-muted-foreground text-sm">{tipo === "completados" ? "Aún no hay Expedientes Completados. Se completan desde «Requisitos de cierre» en un Facturado o con «Completar en lote»." : "Sin expedientes. Crea uno con \"Nuevo Expediente\" o súbelo por OCR."}</div>
           )}
           <EncabezadosExpedientesOrdenables orden={preferenciasColumnas.orden} onMover={preferenciasColumnas.mover} activo={escritorioFijo}>
-          <div className="expedientes-tabla-wrap overflow-auto h-full">
+          <div ref={tablaRef} className={`expedientes-tabla-wrap overflow-auto ${preview.activa ? "min-h-0 flex-1" : "h-full"}`} onScroll={evento => {
+            scrollSesion.current = { top: evento.currentTarget.scrollTop, left: evento.currentTarget.scrollLeft };
+          }}>
             {gruposVisibles.map((g) => {
               const rows = grupos[g];
               if (rows.length === 0) return null;
@@ -762,33 +913,34 @@ function Expedientes() {
                       })()}
                     </thead>
 
-                    {(() => {
-                      const g1 = rows.filter((e: any) => ESTADO_GRUPO_1.includes(e.estado)).sort(cmp);
-                      const transito = rows.filter((e: any) => e.estado === "en_transito").sort(cmp);
-                      const g3 = rows.filter((e: any) => ESTADO_GRUPO_3.includes(e.estado)).sort(cmp);
-                      const facturar = rows.filter((e: any) => e.estado === "facturar").sort(cmp);
-                      const completados = rows.filter((e: any) => e.estado === "completado").sort(cmp);
-                      return (
-                      <tbody className="divide-y">
-                        {g1.length > 0 && <EstadoDivider label="Por Procesar" groupKey="digitar_g1" count={g1.length} />}
-                        {!colapsados["digitar_g1"] && g1.map((e: any) => <ExpedienteRow key={e.id} e={e} />)}
-                        {transito.length > 0 && <EstadoDivider label="En Tránsito" groupKey="en_transito" count={transito.length} />}
-                        {!colapsados["en_transito"] && transito.map((e: any) => <ExpedienteRow key={e.id} e={e} />)}
-                        {g3.length > 0 && <EstadoDivider label="Despachado / Entregado" groupKey="despachado_g3" count={g3.length} />}
-                        {!colapsados["despachado_g3"] && g3.map((e: any) => <ExpedienteRow key={e.id} e={e} />)}
-                        {facturar.length > 0 && <EstadoDivider label="Facturados" groupKey="facturados" count={facturar.length} />}
-                        {!colapsados["facturados"] && facturar.map((e: any) => <ExpedienteRow key={e.id} e={e} />)}
-                        {completados.length > 0 && <EstadoDivider label="Completados" groupKey="completados" count={completados.length} />}
-                        {!colapsados["completados"] && completados.map((e: any) => <ExpedienteRow key={e.id} e={e} />)}
-                      </tbody>
-                      );
-                    })()}
+                    <tbody className="divide-y">
+                      {subgruposDe(g, rows).map(grupo => {
+                        const ordenadas = [...grupo.filas].sort(cmp);
+                        const paginacion = paginarExpedientes(ordenadas, paginas[grupo.clave] ?? 1, preview.activa ? preferenciasColumnas.filasPorPagina : 0);
+                        const visibles = preview.activa ? paginacion.filas : ordenadas;
+                        return <Fragment key={grupo.clave}>
+                          <EstadoDivider label={grupo.etiqueta} groupKey={grupo.clave} count={grupo.filas.length} />
+                          {!colapsados[grupo.clave] && visibles.map((e: any) => <ExpedienteRow key={e.id} e={e} />)}
+                          {preview.activa && !colapsados[grupo.clave] && <ExpedientesPaginador
+                            etiqueta={grupo.etiqueta}
+                            colSpan={columnas.length}
+                            pagina={paginacion.pagina}
+                            totalPaginas={paginacion.totalPaginas}
+                            desde={paginacion.desde}
+                            hasta={paginacion.hasta}
+                            total={paginacion.total}
+                            onPagina={pagina => cambiarPagina(grupo.clave, pagina)}
+                          />}
+                        </Fragment>;
+                      })}
+                    </tbody>
                   </table>
                 </div>
               );
             })}
           </div>
           </EncabezadosExpedientesOrdenables>
+          {preview.activa && <div className="flex h-8 shrink-0 items-center justify-end border-t bg-card px-3 text-[12px] font-medium tabular-nums" aria-live="polite">Total: {filtered.length} expedientes</div>}
         </CardContent>
       </Card>
 

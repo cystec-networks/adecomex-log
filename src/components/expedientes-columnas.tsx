@@ -8,6 +8,7 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { supabase } from "@/integrations/supabase/client";
 import { elegirPreferenciaSincronizada, guardarPreferenciaCuenta, leerPreferenciaCuenta, type EstadoSincronizacionPreferencia } from "@/lib/preferencias-cuenta";
 import { COLUMNAS_MOVIBLES, COLUMNAS_OBLIGATORIAS, COLUMNAS_INICIALES, DENSIDAD_INICIAL, COLOREAR_FILAS_INICIAL, ETIQUETAS_COLUMNAS, ORDEN_COLUMNAS_INICIAL, columnasVisiblesEnOrden, moverColumnaEnOrden, normalizarPreferenciasListado, type ColumnaExpediente, type DensidadExpedientes, type PreferenciasListadoExpedientes } from "@/lib/listado-expedientes-presentacion";
+import type { FilasPorPaginaExpedientes } from "@/lib/expedientes-paginacion";
 
 const CLAVE_CUENTA = "expedientes-listado-preferencias-v2";
 const claveLocal = (usuarioId: string) => `adecomex:expedientes-listado:v2:${usuarioId}`;
@@ -19,8 +20,12 @@ function leerJson(clave: string): unknown {
 }
 
 function leerPreferenciasLocales(usuarioId: string): PreferenciasListadoExpedientes {
+  const colapsadosAnteriores = leerJson("expedientes-grupos-colapsados");
   const actual = leerJson(claveLocal(usuarioId));
-  if (actual && typeof actual === "object") return normalizarPreferenciasListado(actual);
+  if (actual && typeof actual === "object") {
+    const registro = actual as Record<string, unknown>;
+    return normalizarPreferenciasListado({ ...registro, colapsados: registro.colapsados ?? colapsadosAnteriores });
+  }
   const columnasAnteriores = leerJson(claveColumnasAnterior(usuarioId));
   const aparienciaAnterior = leerJson(claveAparienciaAnterior(usuarioId));
   const apariencia = aparienciaAnterior && typeof aparienciaAnterior === "object" ? aparienciaAnterior as Record<string, unknown> : {};
@@ -29,6 +34,7 @@ function leerPreferenciasLocales(usuarioId: string): PreferenciasListadoExpedien
     visibles: columnasAnteriores,
     densidad: apariencia.densidad,
     colorearFilas: apariencia.colorearFilas,
+    colapsados: colapsadosAnteriores,
   });
 }
 
@@ -53,6 +59,7 @@ export function useColumnasExpedientes(usuarioId: string | undefined) {
       localStorage.setItem(claveLocal(usuarioId), JSON.stringify(siguiente));
       localStorage.setItem(claveColumnasAnterior(usuarioId), JSON.stringify(siguiente.visibles));
       localStorage.setItem(claveAparienciaAnterior(usuarioId), JSON.stringify({ densidad: siguiente.densidad, colorearFilas: siguiente.colorearFilas }));
+      localStorage.setItem("expedientes-grupos-colapsados", JSON.stringify(siguiente.colapsados));
     } catch { /* La cuenta sigue siendo el respaldo principal. */ }
   }, [usuarioId]);
 
@@ -108,6 +115,8 @@ export function useColumnasExpedientes(usuarioId: string | undefined) {
   const mover = useCallback((activo: string, destino: string) => actualizar({ orden: moverColumnaEnOrden(preferenciasRef.current.orden, activo, destino) }), [actualizar]);
   const guardarDensidad = useCallback((densidad: DensidadExpedientes) => actualizar({ densidad }), [actualizar]);
   const guardarColorearFilas = useCallback((colorearFilas: boolean) => actualizar({ colorearFilas }), [actualizar]);
+  const guardarFilasPorPagina = useCallback((filasPorPagina: FilasPorPaginaExpedientes) => actualizar({ filasPorPagina }), [actualizar]);
+  const guardarColapsados = useCallback((colapsados: Record<string, boolean>) => actualizar({ colapsados }), [actualizar]);
   const restablecerColumnas = useCallback(() => actualizar({ orden: [...ORDEN_COLUMNAS_INICIAL], visibles: [...COLUMNAS_INICIALES] }), [actualizar]);
   const restablecer = useCallback(() => actualizar({ orden: [...ORDEN_COLUMNAS_INICIAL], visibles: [...COLUMNAS_INICIALES], densidad: DENSIDAD_INICIAL, colorearFilas: COLOREAR_FILAS_INICIAL }), [actualizar]);
 
@@ -120,6 +129,10 @@ export function useColumnasExpedientes(usuarioId: string | undefined) {
     guardarDensidad,
     colorearFilas: preferencias.colorearFilas,
     guardarColorearFilas,
+    filasPorPagina: preferencias.filasPorPagina,
+    guardarFilasPorPagina,
+    colapsados: preferencias.colapsados,
+    guardarColapsados,
     restablecerColumnas,
     restablecer,
     sincronizacion,

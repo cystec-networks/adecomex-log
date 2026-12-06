@@ -1,4 +1,5 @@
 import { indiceBusquedaExpediente, normalizarBusqueda, type ExpedienteBuscable } from "./expedientes-busqueda";
+import { FILAS_POR_PAGINA_INICIAL, normalizarFilasPorPagina, type FilasPorPaginaExpedientes } from "./expedientes-paginacion";
 
 export const COLUMNAS_EXPEDIENTES = ["numero", "cliente", "estado", "alerta", "eta", "dias", "mercancia", "bl", "puerto", "despacho", "dua", "vuce", "acciones"] as const;
 export type ColumnaExpediente = typeof COLUMNAS_EXPEDIENTES[number];
@@ -55,11 +56,18 @@ export function normalizarColorearFilas(valor: unknown) {
   return typeof valor === "boolean" ? valor : COLOREAR_FILAS_INICIAL;
 }
 
+export function normalizarGruposColapsados(valor: unknown): Record<string, boolean> {
+  if (!valor || typeof valor !== "object" || Array.isArray(valor)) return {};
+  return Object.fromEntries(Object.entries(valor).filter((entrada): entrada is [string, boolean] => typeof entrada[1] === "boolean"));
+}
+
 export type PreferenciasListadoExpedientes = {
   orden: ColumnaExpediente[];
   visibles: ColumnaExpediente[];
   densidad: DensidadExpedientes;
   colorearFilas: boolean;
+  filasPorPagina: FilasPorPaginaExpedientes;
+  colapsados: Record<string, boolean>;
   actualizadoEn?: string;
 };
 
@@ -70,6 +78,8 @@ export function normalizarPreferenciasListado(valor: unknown): PreferenciasLista
     visibles: normalizarColumnas(registro.visibles ?? registro.columnas),
     densidad: normalizarDensidad(registro.densidad),
     colorearFilas: normalizarColorearFilas(registro.colorearFilas),
+    filasPorPagina: normalizarFilasPorPagina(registro.filasPorPagina ?? FILAS_POR_PAGINA_INICIAL),
+    colapsados: normalizarGruposColapsados(registro.colapsados),
     ...(typeof registro.actualizadoEn === "string" ? { actualizadoEn: registro.actualizadoEn } : {}),
   };
 }

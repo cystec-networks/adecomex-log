@@ -493,6 +493,7 @@
 .expedientes-listado-preview[data-densidad="compacta"] .expedientes-tabla-preview tbody tr:not(.exp-fila-grupo) > td { height: 32px; padding-top: 2px; padding-bottom: 2px; }
 .expedientes-listado-preview[data-densidad="compacta"] .expedientes-tabla-preview .expedientes-acciones-celda :is(button, a) { height: 24px; width: 24px; }
 .expedientes-listado-preview[data-densidad="comoda"] .expedientes-tabla-preview tbody tr:not(.exp-fila-grupo) > td { height: 40px; padding-top: 4px; padding-bottom: 4px; }
+.expedientes-tabla-preview tbody tr.exp-fila-paginador > td { height: 32px; padding: 0; overflow: visible; }
 .expedientes-tabla-preview .expedientes-estado-etiqueta {
   --estado-color: var(--estado-programado);
   color: var(--estado-color); background: color-mix(in oklch, var(--estado-color) 10%, var(--card));
