@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { campoParaAviso, etiquetasDatos, etiquetasFilaEstado, fichaParaAviso, normalizarPreferenciaSolicitudOriginal, tonoAlertas } from "./panel-expediente-dos-niveles";
+import { campoParaAviso, etiquetasFilaEstado, fichaParaAviso, normalizarPreferenciaSolicitudOriginal, tonoAlertas } from "./panel-expediente-dos-niveles";
 
 describe("destinos de los avisos del panel en dos niveles", () => {
   it.each([

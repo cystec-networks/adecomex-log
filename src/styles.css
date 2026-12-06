@@ -931,3 +931,6 @@
 .panel-dos-niveles ~ div [data-campo-resolver="true"] { outline: 2px solid var(--destructive); outline-offset: 3px; border-radius: var(--radius); scroll-margin-top: 130px; }
 .expedientes-tabla-preview .expedientes-banda-tipo > th { overflow: visible; }
 .expedientes-tabla-preview .expedientes-rotulo-tipo { z-index: 41; background: var(--muted); }
+.interfaz-escritorio-previa[data-modo-interfaz="escritorio"] .panel-dos-bloque [data-slot="button"]:not(.h-auto),
+.interfaz-escritorio-previa[data-modo-interfaz="escritorio"] .panel-dos-bloque [role="combobox"] { height: 24px; min-height: 24px; }
+.panel-dos-bloque .panel-dos-inspeccion > * { min-height: 24px; height: 24px; padding-block: 0; }

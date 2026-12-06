@@ -76,7 +76,7 @@ export function campoParaAviso(texto: string): { seccion: string; etiqueta: stri
     [/fecha de presentación/i, "declaracion", "Fecha de Presentación"],
     [/Tipo de Inspección/i, "resumen", "Tipo de Inspección"],
     [/N.º Liquidación SIGA/i, "resultado-oficial-dga", "N.º Liquidación SIGA"],
-    [/Fecha de pago del PIN/i, "resultado-oficial-dga", "Fecha de pago del PIN de DGA"],
+    [/Fecha de pago del PIN/i, "resultado-oficial-dga", "Fecha de pago"],
   ];
   for (const [re, seccion, etiqueta] of reglas) if (re.test(texto)) return { seccion, etiqueta };
   return null;

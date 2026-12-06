@@ -2006,7 +2006,7 @@ function DetalleExpediente() {
               {seguimientoControl}
             </div>
             {confirmacionControl}
-            <div className="flex min-w-0 items-center gap-6 [&>*]:min-w-0">
+            <div className="panel-dos-inspeccion flex min-w-0 items-center gap-6 [&>*]:min-w-0">
               {tipoInspeccionControl}
               {permisoControl}
             </div>
