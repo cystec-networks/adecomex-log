@@ -154,7 +154,7 @@ export function GlobalSearch() {
   const showPanel = open && debounced.length >= 2;
 
   return (
-    <div ref={boxRef} className="relative flex-1 max-w-md">
+    <div ref={boxRef} className="relative min-w-0 flex-1 max-w-md">
       <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
       <Input
         ref={inputRef}

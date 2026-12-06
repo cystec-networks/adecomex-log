@@ -20,6 +20,7 @@ import { EmailButton } from "@/components/email-button";
 import { TruncatedCell } from "@/components/truncated-cell";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useListadoExpedientesPreview } from "@/components/use-listado-expedientes-preview";
+import { useInterfazEscritorioPreview } from "@/components/use-interfaz-escritorio-preview";
 import { ExpedientesListadoHeader } from "@/components/expedientes-listado-header";
 import { ExpedientesColumnas, useColumnasExpedientes } from "@/components/expedientes-columnas";
 import { ExpedientesTextoCompleto } from "@/components/expedientes-texto-completo";
@@ -60,11 +61,12 @@ export const Route = createFileRoute("/_authenticated/expedientes/")({
 
 function Expedientes() {
   const preview = useListadoExpedientesPreview();
+  const interfazEscritorio = useInterfazEscritorioPreview(false);
   const preferenciasColumnas = useColumnasExpedientes(preview.usuarioId);
   const columnas = preview.activa ? preferenciasColumnas.columnas : COLUMNAS_ANTERIORES;
   const paginaRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!preview.activa) return;
+    if (!preview.activa || interfazEscritorio.activa) return;
     const pagina = paginaRef.current;
     const main = pagina?.closest("main");
     if (!pagina || !main) return;
@@ -75,7 +77,7 @@ function Expedientes() {
     const observer = new ResizeObserver(() => { main.scrollLeft = 0; });
     observer.observe(pagina);
     return () => { observer.disconnect(); main.style.overflowX = anterior; };
-  }, [preview.activa]);
+  }, [preview.activa, interfazEscritorio.activa]);
   const { tipo = "todos", estado: estadoParam, eta: etaParam } = Route.useSearch();
   const navigate = useNavigate({ from: "/expedientes/" });
   const [q, setQ] = useState("");

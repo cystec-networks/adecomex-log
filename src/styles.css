@@ -521,6 +521,61 @@
 }
 
 
+/* Vista previa reversible: tamaño común sin cambiar la composición según el zoom. */
+:root[data-modo-interfaz="escritorio"][data-tamano-interfaz="compacta"] {
+  --control-interfaz: 1.875rem;
+  --texto-interfaz: 0.8125rem;
+  --texto-denso-interfaz: 0.75rem;
+  --fila-interfaz: 2rem;
+}
+:root[data-modo-interfaz="escritorio"][data-tamano-interfaz="normal"] {
+  --control-interfaz: 2rem;
+  --texto-interfaz: 0.8125rem;
+  --texto-denso-interfaz: 0.75rem;
+  --fila-interfaz: 2.25rem;
+}
+:root[data-modo-interfaz="escritorio"][data-tamano-interfaz="amplia"] {
+  --control-interfaz: 2.25rem;
+  --texto-interfaz: 0.875rem;
+  --texto-denso-interfaz: 0.8125rem;
+  --fila-interfaz: 2.5rem;
+}
+.interfaz-escritorio-previa[data-modo-interfaz="escritorio"] {
+  font-size: var(--texto-interfaz);
+}
+.interfaz-escritorio-previa[data-modo-interfaz="escritorio"] [data-slot="button"]:not(.h-auto),
+:root[data-modo-interfaz="escritorio"] [data-slot="dialog-content"] [data-slot="button"]:not(.h-auto) {
+  height: var(--control-interfaz);
+  font-size: var(--texto-interfaz);
+}
+.interfaz-escritorio-previa[data-modo-interfaz="escritorio"] [data-slot="button"][data-size="icon"],
+.interfaz-escritorio-previa[data-modo-interfaz="escritorio"] [data-slot="button"][data-size="icon-sm"],
+:root[data-modo-interfaz="escritorio"] [data-slot="dialog-content"] [data-slot="button"][data-size="icon"],
+:root[data-modo-interfaz="escritorio"] [data-slot="dialog-content"] [data-slot="button"][data-size="icon-sm"] {
+  width: var(--control-interfaz);
+}
+.interfaz-escritorio-previa[data-modo-interfaz="escritorio"] [data-slot="input"]:not([type="checkbox"]):not([type="radio"]),
+.interfaz-escritorio-previa[data-modo-interfaz="escritorio"] [data-slot="select-trigger"],
+:root[data-modo-interfaz="escritorio"] [data-slot="dialog-content"] [data-slot="input"]:not([type="checkbox"]):not([type="radio"]),
+:root[data-modo-interfaz="escritorio"] [data-slot="dialog-content"] [data-slot="select-trigger"] {
+  height: var(--control-interfaz);
+  font-size: var(--texto-interfaz);
+}
+.interfaz-escritorio-previa[data-modo-interfaz="escritorio"] [data-slot="textarea"],
+:root[data-modo-interfaz="escritorio"] [data-slot="dialog-content"] [data-slot="textarea"] {
+  font-size: var(--texto-interfaz);
+}
+.interfaz-escritorio-previa[data-modo-interfaz="escritorio"] table tbody tr:not(.exp-fila-grupo) > td {
+  height: var(--fila-interfaz);
+  font-size: var(--texto-denso-interfaz);
+}
+:root[data-modo-interfaz="escritorio"] [data-slot="dialog-content"] {
+  font-size: var(--texto-interfaz);
+}
+:root[data-modo-interfaz="escritorio"] :is([data-slot="dialog-content"], [role="menu"], [role="listbox"]) {
+  --radix-content-font-size: var(--texto-interfaz);
+}
+
 @media print {
   .print-ficha-generales body * {
     visibility: hidden;

@@ -34,6 +34,9 @@ import { AdecomexFlowLogo } from "@/components/adecomex-flow-logo";
 import { AsistenteVirtual } from "@/components/asistente-virtual";
 import { borrarHistorialSesion } from "@/lib/asistente-virtual";
 import { useListadoExpedientesPreview } from "@/components/use-listado-expedientes-preview";
+import { useInterfazEscritorioPreview } from "@/components/use-interfaz-escritorio-preview";
+import { TamanoInterfazControl } from "@/components/tamano-interfaz-control";
+import { ANCHO_MINIMO_ESCRITORIO } from "@/lib/interfaz-escritorio-vista-previa";
 
 type SubItem = {
   to: string;
@@ -481,7 +484,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const pathname = useRouterState({ select: (r) => r.location.pathname });
   const listadoPreview = useListadoExpedientesPreview();
+  const interfaz = useInterfazEscritorioPreview();
   const listadoCompacto = (pathname === "/expedientes" || pathname === "/expedientes/") && listadoPreview.activa;
+  const escritorioFijo = interfaz.activa && interfaz.modo === "escritorio";
+  const estiloBarra = escritorioFijo
+    ? interfaz.tamano === "compacta" ? "h-10 gap-2 px-3" : interfaz.tamano === "normal" ? "h-12 gap-2 px-3" : "h-14 gap-3 px-4"
+    : listadoCompacto ? "h-10 gap-2 px-3" : "h-14 gap-3 px-4";
 
   const signOut = async () => {
     await qc.cancelQueries();
@@ -493,20 +501,29 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-background">
+    <SidebarProvider {...(interfaz.activa ? {
+      open: interfaz.menuAbierto,
+      onOpenChange: (menuAbierto: boolean) => interfaz.actualizar({ menuAbierto }),
+      mobileBreakpoint: ANCHO_MINIMO_ESCRITORIO,
+    } : {})}>
+      <div
+        className={`min-h-screen flex w-full bg-background ${interfaz.activa ? "interfaz-escritorio-previa" : ""}`}
+        data-modo-interfaz={interfaz.modo}
+        data-tamano-interfaz={interfaz.tamano}
+      >
         <AppSidebarInner />
         <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
-          <header data-testid="barra-superior" className={`${listadoCompacto ? "h-10 gap-2 px-3" : "h-14 gap-3 px-4"} border-b bg-card/50 backdrop-blur flex items-center`}>
+          <header data-testid="barra-superior" className={`${estiloBarra} border-b bg-card/50 backdrop-blur flex shrink-0 items-center`}>
             <SidebarTrigger />
             <GlobalSearch />
-            <div className="flex-1" />
+            <div className="min-w-0 flex-1" />
             <NotificationsBell />
-            <Button variant="ghost" size="sm" onClick={signOut}>
+            <TamanoInterfazControl interfaz={interfaz} />
+            <Button variant="ghost" size="sm" onClick={signOut} className="shrink-0">
               <LogOut className="h-4 w-4 mr-1" /> Salir
             </Button>
           </header>
-          <main className="flex-1 overflow-auto">
+          <main data-testid="area-trabajo" className="min-w-0 flex-1 overflow-auto">
             {children}
           </main>
         </div>
