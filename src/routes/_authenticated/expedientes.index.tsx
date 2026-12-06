@@ -24,8 +24,9 @@ import { useListadoExpedientesPreview } from "@/components/use-listado-expedient
 import { useInterfazEscritorioPreview } from "@/components/use-interfaz-escritorio-preview";
 import { ExpedientesListadoHeader } from "@/components/expedientes-listado-header";
 import { ExpedientesColumnas, useColumnasExpedientes } from "@/components/expedientes-columnas";
+import { EncabezadosExpedientesOrdenables, ThExpedienteOrdenable } from "@/components/expedientes-arrastre-columnas";
 import { ExpedientesTextoCompleto } from "@/components/expedientes-texto-completo";
-import { ANCHOS_COLUMNAS_FIJAS, anchoTablaFija, COLUMNAS_ANTERIORES, coincidenciasEnCompletados, hayFiltrosListado, tonoAtrasoEta, type ColumnaExpediente } from "@/lib/listado-expedientes-presentacion";
+import { ANCHOS_COLUMNAS_FIJAS, anchoTablaFija, COLUMNAS_ANTERIORES, COLUMNAS_MOVIBLES, coincidenciasEnCompletados, hayFiltrosListado, tonoAtrasoEta, type ColumnaExpediente } from "@/lib/listado-expedientes-presentacion";
 import { indiceBusquedaExpediente, leerExpedientesCompletos, normalizarBusqueda } from "@/lib/expedientes-busqueda";
 import { toast } from "sonner";
 import { ESTADO_LABEL, ESTADOS_FILTRO } from "@/lib/estados-expediente";
@@ -63,7 +64,7 @@ export const Route = createFileRoute("/_authenticated/expedientes/")({
 function Expedientes() {
   const preview = useListadoExpedientesPreview();
   const interfazEscritorio = useInterfazEscritorioPreview(false);
-  const preferenciasColumnas = useColumnasExpedientes(preview.usuarioId);
+  const preferenciasColumnas = useColumnasExpedientes(preview.activa ? preview.usuarioId : undefined);
   const columnas = preview.activa ? preferenciasColumnas.columnas : COLUMNAS_ANTERIORES;
   const escritorioFijo = preview.activa && interfazEscritorio.activa && interfazEscritorio.modo === "escritorio";
   const paginaRef = useRef<HTMLDivElement>(null);
@@ -279,24 +280,32 @@ function Expedientes() {
 
   const isActive = (k: SortKey) => !!sort && sort.key === k;
   const isDefault = (k: SortKey) => !sort && k === "fecha_compromiso";
-  const Th = ({ k, children, align = "center", className = "" }: { k: SortKey; children: React.ReactNode; align?: "left" | "right" | "center"; className?: string }) => {
+  const Th = ({ k, columna, children, align = "center", className = "" }: { k: SortKey; columna: ColumnaExpediente; children: React.ReactNode; align?: "left" | "right" | "center"; className?: string }) => {
     const active = isActive(k);
     const def = isDefault(k);
     const icon = active ? (sort?.dir === "asc" ? "▲" : "▼") : def ? "▲" : "↕";
     const alignClass = align === "right" ? "text-right" : align === "center" ? "text-center" : "text-left";
-    return (
-      <th className={`px-4 py-1.5 ${alignClass} ${className}`}>
-        <button
-          type="button"
-          onClick={() => toggleSort(k)}
-          title={active ? `Ordenado ${sort?.dir === "asc" ? "ascendente" : "descendente"} · clic para ${sort?.dir === "asc" ? "descendente" : "quitar orden"}` : def ? "Orden por defecto: ETA ascendente · clic para cambiar" : "Clic para ordenar"}
-          className={`inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider transition-colors ${active ? "text-primary" : def ? "text-foreground/80" : "text-muted-foreground hover:text-foreground"}`}
-        >
-          {children}
-          <span className={`text-[10px] ${active ? "opacity-100" : def ? "opacity-70" : "opacity-40"}`}>{icon}</span>
-        </button>
-      </th>
-    );
+    const botonOrden = <button
+      type="button"
+      onClick={() => toggleSort(k)}
+      title={active ? `Ordenado ${sort?.dir === "asc" ? "ascendente" : "descendente"} · clic para ${sort?.dir === "asc" ? "descendente" : "quitar orden"}` : def ? "Orden por defecto: ETA ascendente · clic para cambiar" : "Clic para ordenar"}
+      className={`inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap transition-colors ${active ? "text-primary" : def ? "text-foreground/80" : "text-muted-foreground hover:text-foreground"}`}
+    >
+      {children}
+      <span className={`text-[10px] ${active ? "opacity-100" : def ? "opacity-70" : "opacity-40"}`}>{icon}</span>
+    </button>;
+    if (escritorioFijo && COLUMNAS_MOVIBLES.includes(columna)) {
+      return <ThExpedienteOrdenable id={columna} align={align} className={`px-2 py-1.5 ${className}`}>{botonOrden}</ThExpedienteOrdenable>;
+    }
+    return <th className={`px-4 py-1.5 ${alignClass} ${className}`}>{botonOrden}</th>;
+  };
+
+  const ThSimple = ({ columna, children, className = "" }: { columna: ColumnaExpediente; children: React.ReactNode; className?: string }) => {
+    const contenido = <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">{children}</span>;
+    if (escritorioFijo && COLUMNAS_MOVIBLES.includes(columna)) {
+      return <ThExpedienteOrdenable id={columna} className={`px-2 py-1.5 ${className}`}>{contenido}</ThExpedienteOrdenable>;
+    }
+    return <th className={`px-2 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap ${className}`}>{children}</th>;
   };
 
   const gruposVisibles = (
@@ -699,7 +708,7 @@ function Expedientes() {
               <span className="text-xs">Solo urgentes ETA</span>
             </Toggle>
             </>}
-            {preview.activa && <ExpedientesColumnas {...preferenciasColumnas} />}
+            {preview.activa && <ExpedientesColumnas {...preferenciasColumnas} ordenable={escritorioFijo} />}
             {preview.activa && filtrosActivos && <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-[13px]" onClick={quitarFiltros} title="Quitar filtros" aria-label="Quitar filtros"><X className="size-3.5" />{escritorioFijo ? null : [q.trim().length > 0, estado !== "todos", etaFilter !== "all", soloUrgentes].filter(Boolean).length > 1 ? "Quitar filtros" : "Quitar filtro"}</Button>}
             {!preview.activa && <Input placeholder="Buscar por BL/AWB, expediente, cliente, mercancía o contenedor..." value={q} onChange={(e) => setQ(e.target.value)} className="min-w-[120px] flex-1 max-w-xs h-8 text-[13px]" />}
           </div>

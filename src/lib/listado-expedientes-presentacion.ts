@@ -5,10 +5,43 @@ export type ColumnaExpediente = typeof COLUMNAS_EXPEDIENTES[number];
 export const COLUMNAS_ANTERIORES: ColumnaExpediente[] = ["numero", "cliente", "mercancia", "dua", "bl", "eta", "dias", "puerto", "vuce", "despacho", "estado", "alerta", "acciones"];
 export const COLUMNAS_OBLIGATORIAS: ColumnaExpediente[] = ["numero", "cliente", "estado", "acciones"];
 export const COLUMNAS_INICIALES: ColumnaExpediente[] = COLUMNAS_EXPEDIENTES.filter(c => c !== "dua" && c !== "vuce");
+export const ORDEN_COLUMNAS_INICIAL: ColumnaExpediente[] = [...COLUMNAS_EXPEDIENTES];
+export const COLUMNAS_MOVIBLES: ColumnaExpediente[] = COLUMNAS_EXPEDIENTES.filter(c => c !== "numero" && c !== "acciones");
 export const ETIQUETAS_COLUMNAS: Record<ColumnaExpediente, string> = { numero: "Expediente", cliente: "Cliente", estado: "Estado", alerta: "Alerta", eta: "ETA", dias: "Días", mercancia: "Mercancía", bl: "BL/AWB", puerto: "Puerto", despacho: "N.º Despacho", dua: "DUA", vuce: "Permiso VUCE", acciones: "Acciones" };
+
 export function normalizarColumnas(valor: unknown): ColumnaExpediente[] {
   if (!Array.isArray(valor)) return [...COLUMNAS_INICIALES];
   return COLUMNAS_EXPEDIENTES.filter(c => COLUMNAS_OBLIGATORIAS.includes(c) || valor.includes(c));
+}
+
+/** Orden completo y válido: Expediente siempre primera y Acciones siempre última. */
+export function normalizarOrdenColumnas(valor: unknown): ColumnaExpediente[] {
+  const resultado: ColumnaExpediente[] = [];
+  if (Array.isArray(valor)) {
+    for (const columna of valor) {
+      if (COLUMNAS_MOVIBLES.includes(columna) && !resultado.includes(columna)) resultado.push(columna);
+    }
+  }
+  for (const columna of COLUMNAS_MOVIBLES) if (!resultado.includes(columna)) resultado.push(columna);
+  return ["numero", ...resultado, "acciones"];
+}
+
+export function columnasVisiblesEnOrden(orden: unknown, visibles: unknown): ColumnaExpediente[] {
+  const activas = new Set(normalizarColumnas(visibles));
+  return normalizarOrdenColumnas(orden).filter(columna => activas.has(columna));
+}
+
+export function moverColumnaEnOrden(orden: ColumnaExpediente[], activo: string, destino: string): ColumnaExpediente[] {
+  const actual = normalizarOrdenColumnas(orden);
+  if (!COLUMNAS_MOVIBLES.includes(activo as ColumnaExpediente) || !COLUMNAS_MOVIBLES.includes(destino as ColumnaExpediente)) return actual;
+  const desde = actual.indexOf(activo as ColumnaExpediente);
+  const hasta = actual.indexOf(destino as ColumnaExpediente);
+  if (desde < 0 || hasta < 0 || desde === hasta) return actual;
+  const siguiente = [...actual];
+  const [columna] = siguiente.splice(desde, 1);
+  if (!columna) return actual;
+  siguiente.splice(hasta, 0, columna);
+  return normalizarOrdenColumnas(siguiente);
 }
 
 export const DENSIDADES_EXPEDIENTES = ["compacta", "comoda"] as const;
@@ -20,6 +53,25 @@ export function normalizarDensidad(valor: unknown): DensidadExpedientes {
 }
 export function normalizarColorearFilas(valor: unknown) {
   return typeof valor === "boolean" ? valor : COLOREAR_FILAS_INICIAL;
+}
+
+export type PreferenciasListadoExpedientes = {
+  orden: ColumnaExpediente[];
+  visibles: ColumnaExpediente[];
+  densidad: DensidadExpedientes;
+  colorearFilas: boolean;
+  actualizadoEn?: string;
+};
+
+export function normalizarPreferenciasListado(valor: unknown): PreferenciasListadoExpedientes {
+  const registro = valor && typeof valor === "object" ? valor as Record<string, unknown> : {};
+  return {
+    orden: normalizarOrdenColumnas(registro.orden),
+    visibles: normalizarColumnas(registro.visibles ?? registro.columnas),
+    densidad: normalizarDensidad(registro.densidad),
+    colorearFilas: normalizarColorearFilas(registro.colorearFilas),
+    ...(typeof registro.actualizadoEn === "string" ? { actualizadoEn: registro.actualizadoEn } : {}),
+  };
 }
 
 export type TonoAtrasoEta = "rojo" | "naranja" | "neutro";

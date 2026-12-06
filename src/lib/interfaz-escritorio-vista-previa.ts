@@ -13,6 +13,7 @@ export type PreferenciasInterfazEscritorio = {
   tamano: TamanoInterfaz;
   menuAbierto: boolean;
   menuFlotante: boolean;
+  actualizadoEn?: string;
 };
 
 export const ETIQUETAS_TAMANO: Record<TamanoInterfaz, string> = {
@@ -41,5 +42,6 @@ export function normalizarPreferenciasInterfaz(usuarioId: string | null | undefi
     tamano: normalizarTamanoInterfaz(registro.tamano),
     menuAbierto: typeof registro.menuAbierto === "boolean" ? registro.menuAbierto : false,
     menuFlotante: typeof registro.menuFlotante === "boolean" ? registro.menuFlotante : true,
+    ...(typeof registro.actualizadoEn === "string" ? { actualizadoEn: registro.actualizadoEn } : {}),
   };
 }
