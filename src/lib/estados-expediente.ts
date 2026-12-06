@@ -143,6 +143,20 @@ export function calcularEtapa({ hitos, documentos, permisos, checklist }: {
   return { cumplidos, total: hitosAplican.length + checklist.length + permisos.length };
 }
 
+/** Names of what calcularEtapa still counts as missing (same rules). */
+export function faltantesEtapa({ hitos, documentos, permisos, checklist }: {
+  hitos: { estado: string; nombre?: string | null }[];
+  documentos: { tipo: string; estado: string }[];
+  permisos: { estado: string; numero?: string | null }[];
+  checklist: readonly string[];
+}): string[] {
+  return [
+    ...hitos.filter((h) => h.estado !== "no_aplica" && h.estado !== "completado").map((h) => `Hito: ${h.nombre || "sin nombre"}`),
+    ...checklist.filter((t) => !docRecibido(documentos, t)).map((t) => `Documento: ${t}`),
+    ...permisos.filter((p) => p.estado !== "aprobado").map((p) => `Permiso${p.numero ? ` ${p.numero}` : ""} sin aprobar`),
+  ];
+}
+
 /** Fechas DGA requeridas para despachar (forzable solo por Administrador con justificación). */
 export function fechasDespachoFaltantes(exp: any): string[] {
   const vacio = (v: any) => !v || String(v).trim() === "";

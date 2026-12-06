@@ -53,7 +53,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ArrowLeft, CheckCircle2, Circle, Clock, Upload, Plus, FileText, AlertTriangle, DollarSign, Pencil, Trash2, Copy, ExternalLink, Search, Scale, ShieldCheck, LayoutGrid, FileCheck, Download, Check, FileOutput, ChevronDown, ChevronRight, RefreshCw, Globe, Ship, Container, MoreVertical, Printer, Repeat2, Mail, Undo2 } from "lucide-react";
 import { Dispatch, Fragment, SetStateAction, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CLAVE_PANEL_DOS_NIVELES, CLAVE_CUENTA_SOLICITUD_ORIGINAL, claveLocalSolicitudOriginal, fichaParaAviso, normalizarPreferenciaSolicitudOriginal, type PreferenciaSolicitudOriginal } from "@/lib/panel-expediente-dos-niveles";
+import { CLAVE_PANEL_DOS_NIVELES, CLAVE_CUENTA_SOLICITUD_ORIGINAL, claveLocalSolicitudOriginal, etiquetasFilaEstado, fichaParaAviso, normalizarPreferenciaSolicitudOriginal, tonoAlertas, type PreferenciaSolicitudOriginal } from "@/lib/panel-expediente-dos-niveles";
 import { elegirPreferenciaSincronizada, guardarPreferenciaCuenta, leerPreferenciaCuenta } from "@/lib/preferencias-cuenta";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
@@ -121,7 +121,7 @@ import { EscanearFacturaButton } from "@/components/escanear-factura-button";
 import { TIPOS_BIENES_SERVICIOS, TIPOS_RETENCION_ISR } from "@/lib/fiscal-606";
 import { REEMBOLSO_INICIAL_NUEVO, reembolsoPorConcepto, tieneDatosFiscales, type ConceptoGastoCatalogo } from "@/lib/gasto-formulario";
 import { PortadaExpedienteButton } from "@/components/portada-expediente-button";
-import { ESTADO_LABEL, ESTADO_ORDEN, estadoIndex, validarAvanceEstado, fechasDespachoFaltantes, checksForzables, calcularEtapa, pendientesSiguienteEstado } from "@/lib/estados-expediente";
+import { ESTADO_LABEL, ESTADO_ORDEN, estadoIndex, validarAvanceEstado, fechasDespachoFaltantes, checksForzables, calcularEtapa, pendientesSiguienteEstado, faltantesEtapa } from "@/lib/estados-expediente";
 import { usePlazosRegimen, plazoEfectivo } from "@/lib/plazo-presentacion";
 import { unitFob, loadBrokerConfig } from "@/lib/siga-xml";
 import { useMyRoles, useCurrentUser } from "@/lib/auth-hooks";
@@ -797,6 +797,20 @@ function DetalleExpediente() {
     hijos.forEach(h => { h.style.flexShrink = ""; h.style.maxWidth = ""; });
     if (necesario > el.clientWidth + 1) setNivelDatos(n => n + 1);
   }, [nivelDatos, anchoDatos]);
+  const [nivelEstado, setNivelEstado] = useState(0);
+  const [anchoEstado, setAnchoEstado] = useState(0);
+  const filaEstadoRef = useRef<HTMLDivElement | null>(null);
+  const observarFilaEstado = useCallback((el: HTMLDivElement | null) => {
+    filaEstadoRef.current = el;
+    if (!el) return;
+    const ro = new ResizeObserver(() => { setAnchoEstado(el.clientWidth); setNivelEstado(0); });
+    ro.observe(el);
+  }, []);
+  useLayoutEffect(() => {
+    const el = filaEstadoRef.current;
+    if (!el || nivelEstado >= 3) return;
+    if (el.scrollWidth > el.clientWidth + 1) setNivelEstado(n => n + 1);
+  }, [nivelEstado, anchoEstado]);
   const [tabsOcultas, setTabsOcultas] = useState<string[]>([]);
   const anchosTabs = useRef<Record<string, number>>({});
   const tabsListRef = useRef<HTMLDivElement | null>(null);
@@ -1119,7 +1133,7 @@ function DetalleExpediente() {
     enabled: !isNuevo,
     queryFn: async () => {
       const { data } = await supabase.from("expediente_hitos")
-        .select("estado, catalogo_hitos!inner(activo)")
+        .select("estado, catalogo_hitos!inner(activo, nombre)")
         .eq("expediente_id", id)
         .eq("catalogo_hitos.activo", true);
       return data ?? [];
@@ -1236,6 +1250,7 @@ function DetalleExpediente() {
   });
 
   const etapa = calcularEtapa({ hitos: hitosHeader ?? [], documentos: documentosHeader ?? [], permisos: permisosHeader ?? [], checklist: CHECKLIST_DOCUMENTOS_BASE });
+  const faltantesRequisitos = faltantesEtapa({ hitos: (hitosHeader ?? []).map((h: any) => ({ estado: h.estado, nombre: h.catalogo_hitos?.nombre })), documentos: documentosHeader ?? [], permisos: permisosHeader ?? [], checklist: CHECKLIST_DOCUMENTOS_BASE });
   const datosAlertas = useDatosAlertasExpediente(id, exp?.cliente_id ?? null, exp?.factura_ecf_id ?? null, !isNuevo && !!exp);
   const permisosNumeros = (permisosHeader ?? []).map((p: any) => p.numero).filter(Boolean).join(", ");
 
@@ -1592,10 +1607,11 @@ function DetalleExpediente() {
           )}
           {isNuevo && marco.activa && <div ref={setNuevoAccionesHost} className="expediente-nuevo-submit flex shrink-0 items-center gap-2 print:hidden" />}
           {!isNuevo && (
-            <div className={panelDos ? "expediente-header-state flex min-w-0 items-center gap-1.5" : "expediente-header-state grid min-w-0 grid-cols-[auto_minmax(0,1fr)_2rem] items-center gap-1.5"}>
-              <Label className="mb-0 whitespace-nowrap text-xs text-muted-foreground md:text-sm">Estado:</Label>
+            <div ref={panelDos ? observarFilaEstado : undefined} data-nivel-estado={panelDos ? nivelEstado : undefined} className={panelDos ? "expediente-header-state panel-dos-fila-estado flex min-w-0 items-center gap-2 overflow-hidden" : "expediente-header-state grid min-w-0 grid-cols-[auto_minmax(0,1fr)_2rem] items-center gap-1.5"}>
+              {!panelDos && <Label className="mb-0 whitespace-nowrap text-xs text-muted-foreground md:text-sm">Estado:</Label>}
               {barraPrevia ? <DropdownMenu modal={false}>
-                <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm" aria-label="Estado del expediente" className="h-8 min-w-0 justify-between text-xs"><span className="truncate">{ESTADO_LABEL[expData.estado]}</span><ChevronDown className="ml-1 h-3.5 w-3.5 shrink-0" /></Button></DropdownMenuTrigger>
+                {panelDos ? <Tooltip><TooltipTrigger asChild><DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm" aria-label={`Estado del expediente: ${ESTADO_LABEL[expData.estado]}. Pulsa para cambiarlo`} data-estado={expData.estado} className="panel-dos-estado h-7 min-w-0 shrink-0 gap-1 px-2 text-xs">{etiquetasFilaEstado(nivelEstado, 0, 0, 0).estadoConRotulo && <span className="text-[11px] font-normal text-muted-foreground">Estado:</span>}<span className="truncate font-bold">{ESTADO_LABEL[expData.estado]}</span><ChevronDown className="h-3.5 w-3.5 shrink-0" /></Button></DropdownMenuTrigger></TooltipTrigger><TooltipContent>Estado del expediente. Pulsa para cambiarlo</TooltipContent></Tooltip>
+                : <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm" aria-label="Estado del expediente" className="h-8 min-w-0 justify-between text-xs"><span className="truncate">{ESTADO_LABEL[expData.estado]}</span><ChevronDown className="ml-1 h-3.5 w-3.5 shrink-0" /></Button></DropdownMenuTrigger>}
                 <DropdownMenuContent align="start" className="max-h-[70vh] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto">
                   {(!modoEdicion || !canEditExpediente) && <DropdownMenuLabel className="whitespace-normal text-xs font-normal text-muted-foreground">{canEditExpediente ? "Pulsa Editar para cambiar el estado" : "No tienes permiso para cambiar el estado"}</DropdownMenuLabel>}
                   {ESTADO_ORDEN.map(e => {
@@ -1629,9 +1645,14 @@ function DetalleExpediente() {
                 />
               </div>
               {barraPrevia && <div ref={setAccionEtapaHost} className={cn("expediente-listo-host min-w-0", !listoCierre && "hidden")} />}
-              {panelDos && <span className="panel-dos-indicador shrink-0 whitespace-nowrap rounded border px-1.5 text-xs font-medium tabular-nums leading-6" title="Requisitos cumplidos: hitos del Checklist de Despacho + documentos del Checklist de Recepción recibidos + permisos aprobados (sin contar «No aplica»)">{etapa.cumplidos}/{etapa.total}</span>}
+              {panelDos && <span aria-hidden className="h-4 w-px shrink-0 bg-border" />}
+              {panelDos && <Tooltip><TooltipTrigger asChild><button type="button" className="panel-dos-indicador inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded border px-1.5 text-xs tabular-nums hover:bg-muted" onClick={() => activarFicha("checklist")} aria-label={`${etapa.cumplidos} de ${etapa.total} requisitos cumplidos. Ir al Checklist`}>
+                <span className="font-semibold">{etiquetasFilaEstado(nivelEstado, etapa.cumplidos, etapa.total, 0).requisitos}</span>
+                <span aria-hidden className="h-1 w-8 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-success" style={{ width: `${etapa.total ? Math.round(100 * etapa.cumplidos / etapa.total) : 0}%` }} /></span>
+              </button></TooltipTrigger><TooltipContent className="max-w-xs text-xs"><p className="font-semibold">{etapa.cumplidos} de {etapa.total} requisitos cumplidos</p>{faltantesRequisitos.length > 0 && <><p className="mt-1">Faltan:</p><ul className="list-disc pl-4">{faltantesRequisitos.slice(0, 10).map(t => <li key={t}>{t}</li>)}</ul>{faltantesRequisitos.length > 10 && <p>y {faltantesRequisitos.length - 10} más</p>}</>}</TooltipContent></Tooltip>}
+              {panelDos && (pendientesAvance.length + alertasHeader.length) > 0 && <span aria-hidden className="h-4 w-px shrink-0 bg-border" />}
               {panelDos && (pendientesAvance.length + alertasHeader.length) > 0 && <Popover open={avisosAbiertos} onOpenChange={setAvisosAbiertos}>
-                <PopoverTrigger asChild><Button type="button" size="sm" variant="outline" className="h-7 shrink-0 gap-1 border-destructive/50 px-2 text-xs font-semibold text-destructive hover:text-destructive" aria-label={`Ver ${pendientesAvance.length + alertasHeader.length} pendientes y avisos`}><AlertTriangle className="h-3.5 w-3.5" />{pendientesAvance.length + alertasHeader.length}</Button></PopoverTrigger>
+                <Tooltip><TooltipTrigger asChild><PopoverTrigger asChild><Button type="button" size="sm" variant="outline" data-tono={tonoAlertas(pendientesAvance.length, alertasHeader.length)} className="panel-dos-alertas h-7 shrink-0 gap-1 px-2 text-xs font-semibold" aria-label={`${pendientesAvance.length} pendientes para avanzar y ${alertasHeader.length} avisos. Ver detalle`}><AlertTriangle className="h-3.5 w-3.5" />{etiquetasFilaEstado(nivelEstado, 0, 0, pendientesAvance.length + alertasHeader.length).alertas}</Button></PopoverTrigger></TooltipTrigger><TooltipContent>{pendientesAvance.length} pendientes para avanzar y {alertasHeader.length} avisos</TooltipContent></Tooltip>
                 <PopoverContent align="start" className="w-[26rem] max-w-[calc(100vw-2rem)] p-0">
                   <div className="max-h-[60vh] space-y-3 overflow-y-auto p-3 text-[13px] text-destructive">
                     {([["Pendientes para avanzar", pendientesAvance], ["Avisos", alertasHeader]] as const).map(([titulo, lista]) => lista.length > 0 && <section key={titulo} aria-label={titulo}>

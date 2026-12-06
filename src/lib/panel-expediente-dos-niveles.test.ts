@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fichaParaAviso, normalizarPreferenciaSolicitudOriginal } from "./panel-expediente-dos-niveles";
+import { etiquetasFilaEstado, fichaParaAviso, normalizarPreferenciaSolicitudOriginal, tonoAlertas } from "./panel-expediente-dos-niveles";
 
 describe("destinos de los avisos del panel en dos niveles", () => {
   it.each([
@@ -33,6 +33,7 @@ describe("destinos de los avisos del panel en dos niveles", () => {
     ["Plazo de presentación vencido desde 01/12/2026 (2 días hábiles transcurridos)", "checklist"],
     ["Presentación fuera de plazo (2 días hábiles de retraso)", "checklist"],
     ["Etapa estancada: Recibido · llegada hace 8 días", "checklist"],
+    ["Estado sin avance: Recibido · llegada en 2 días", "checklist"],
   ])("%s → %s", (texto, ficha) => {
     expect(fichaParaAviso(texto)).toBe(ficha);
   });
@@ -51,4 +52,19 @@ describe("preferencia de Datos de la Solicitud Original", () => {
     expect(normalizarPreferenciaSolicitudOriginal(true)).toEqual({ abierto: true });
     expect(normalizarPreferenciaSolicitudOriginal({ abierto: "sí" })).toEqual({ abierto: false });
   });
+});
+
+it("fila de estado abrevia en orden fijo", () => {
+  expect(etiquetasFilaEstado(0, 0, 16, 3)).toEqual({ estadoConRotulo: true, requisitos: "Requisitos 0/16", alertas: "3 alertas" });
+  expect(etiquetasFilaEstado(1, 0, 16, 3).requisitos).toBe("Req. 0/16");
+  expect(etiquetasFilaEstado(1, 0, 16, 3).alertas).toBe("3 alertas");
+  expect(etiquetasFilaEstado(2, 0, 16, 3).alertas).toBe("3");
+  expect(etiquetasFilaEstado(2, 0, 16, 3).estadoConRotulo).toBe(true);
+  expect(etiquetasFilaEstado(3, 0, 16, 3).estadoConRotulo).toBe(false);
+  expect(etiquetasFilaEstado(0, 0, 16, 1).alertas).toBe("1 alerta");
+});
+it("alertas rojas con pendientes, ámbar solo con avisos", () => {
+  expect(tonoAlertas(1, 2)).toBe("rojo");
+  expect(tonoAlertas(0, 2)).toBe("ambar");
+  expect(tonoAlertas(0, 0)).toBeNull();
 });

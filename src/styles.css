@@ -911,3 +911,16 @@
 .interfaz-escritorio-previa[data-marco-comun="true"][data-modo-interfaz="escritorio"] .marco-informacion > [data-marco-informacion] { margin-top: 0.5rem; }
 .interfaz-escritorio-previa[data-marco-comun="true"][data-modo-interfaz="escritorio"] .marco-contenido > :has(.marco-encabezado) > [role="tablist"] { height: var(--marco-franja); min-height: var(--marco-franja); flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; }
 .interfaz-escritorio-previa[data-marco-comun="true"][data-modo-interfaz="escritorio"] .marco-contenido > :has(.marco-encabezado) > [role="tablist"] > * { flex-shrink: 0; }
+
+/* Panel en dos niveles: fila 1 del Detalle (insignia de Estado con los tonos del listado, alertas rojo/ámbar). */
+.panel-dos-estado { --estado-color: var(--estado-programado); color: var(--estado-color); background: color-mix(in oklch, var(--estado-color) 10%, var(--card)); border-color: color-mix(in oklch, var(--estado-color) 25%, var(--border)); }
+.panel-dos-estado:hover { color: var(--estado-color); background: color-mix(in oklch, var(--estado-color) 16%, var(--card)); }
+.panel-dos-estado[data-estado="en_transito"] { --estado-color: var(--info); }
+.panel-dos-estado[data-estado="manifestado"], .panel-dos-estado[data-estado="facturar"] { --estado-color: var(--estado-facturado); }
+.panel-dos-estado[data-estado="presentar"] { --estado-color: var(--estado-en-transito); }
+.panel-dos-estado[data-estado="verificar"] { --estado-color: var(--warning-text); }
+.panel-dos-estado[data-estado="despachado"], .panel-dos-estado[data-estado="entregado"], .panel-dos-estado[data-estado="completado"] { --estado-color: var(--estado-entregado); }
+.panel-dos-alertas[data-tono="rojo"] { color: var(--destructive); border-color: color-mix(in oklch, var(--destructive) 50%, var(--border)); }
+.panel-dos-alertas[data-tono="ambar"] { color: var(--warning-text); border-color: color-mix(in oklch, var(--warning) 60%, var(--border)); }
+.panel-dos-alertas[data-tono="rojo"]:hover { color: var(--destructive); }
+.panel-dos-alertas[data-tono="ambar"]:hover { color: var(--warning-text); }

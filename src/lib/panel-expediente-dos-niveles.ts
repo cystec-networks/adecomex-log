@@ -19,7 +19,7 @@ const REGLAS: ReadonlyArray<readonly [RegExp, string]> = [
   // Los requisitos de campos se corrigen en Generales, aunque mencionen BL, DUA o despacho.
   [/\(Información General\)|\(Datos de importación\)|\(Descripción de mercancía\)|\(sección Declaración\)|Documentos oficiales ante DGA y VUCE|falta capturar la fecha de presentación|falta capturar el Número de despacho|falta seleccionar el Régimen Aduanero/i, "info"],
   [/Checklist de Recepción|Discrepancia de Recepción/i, "recepcion"],
-  [/Seguimiento Operativo|Etapa estancada|Plazo de presentación|Presentación fuera de plazo|plazo de presentación/i, "checklist"],
+  [/Seguimiento Operativo|Etapa estancada|Estado sin avance|Plazo de presentación|Presentación fuera de plazo|plazo de presentación/i, "checklist"],
   [/Resultado oficial DGA|N\.º Liquidación SIGA|PIN de pago DGA/i, "liqfinal"],
   [/Permisos pendientes|permiso\(s\) sin aprobar|Permiso VUCE por vencer/i, "permisos"],
   [/Falta adjuntar|Documentos pendientes|^(?:Factura comercial|Bill of Lading|Liquidación DGA|DUA|Certificado|Permiso VUCE|Packing List)\s*:/i, "docs"],
@@ -36,4 +36,19 @@ const REGLAS: ReadonlyArray<readonly [RegExp, string]> = [
 export function fichaParaAviso(texto: string): string {
   for (const [re, ficha] of REGLAS) if (re.test(texto)) return ficha;
   return "info";
+}
+
+/** Compact labels of the panel's first row; level grows only when the row does not fit (fixed order). */
+export function etiquetasFilaEstado(nivel: number, cumplidos: number, total: number, alertas: number) {
+  return {
+    estadoConRotulo: nivel < 3,
+    requisitos: `${nivel >= 1 ? "Req." : "Requisitos"} ${cumplidos}/${total}`,
+    alertas: nivel >= 2 ? String(alertas) : `${alertas} ${alertas === 1 ? "alerta" : "alertas"}`,
+  };
+}
+
+/** Red when anything blocks advancing; amber when there are only warnings. */
+export function tonoAlertas(pendientes: number, avisos: number): "rojo" | "ambar" | null {
+  if (pendientes > 0) return "rojo";
+  return avisos > 0 ? "ambar" : null;
 }

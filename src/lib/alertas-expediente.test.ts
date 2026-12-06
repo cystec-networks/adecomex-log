@@ -45,9 +45,9 @@ describe("Alertas independientes del expediente", () => {
     expect(alertasAdicionalesExpediente({ expediente, incidencias, tieneRecepcion: true })[0]).toContain("crítica: 1");
   });
   test("flujo atrasado, llegada real prioritaria y estados avanzados", () => {
-    expect(alertasAdicionalesExpediente({ expediente: { ...expediente, estado: "digitar", fecha_llegada_real: null, fecha_compromiso: fecha(3) } })[0]).toContain("Etapa estancada");
-    expect(alertasAdicionalesExpediente({ expediente: { ...expediente, estado: "en_transito", fecha_compromiso: fecha(10) } })[0]).toContain("Etapa estancada");
-    expect(alertasAdicionalesExpediente({ expediente: { ...expediente, estado: "manifestado" } })[0]).toContain("Etapa estancada");
+    expect(alertasAdicionalesExpediente({ expediente: { ...expediente, estado: "digitar", fecha_llegada_real: null, fecha_compromiso: fecha(3) } })[0]).toContain("Estado sin avance");
+    expect(alertasAdicionalesExpediente({ expediente: { ...expediente, estado: "en_transito", fecha_compromiso: fecha(10) } })[0]).toContain("Estado sin avance");
+    expect(alertasAdicionalesExpediente({ expediente: { ...expediente, estado: "manifestado" } })[0]).toContain("Estado sin avance");
     expect(alertasAdicionalesExpediente({ expediente: { ...expediente, estado: "presentar" } })).toEqual([]);
     expect(alertasAdicionalesExpediente({ expediente: { estado: "digitar", fecha_llegada_real: null, fecha_compromiso: null } })).toEqual([]);
   });

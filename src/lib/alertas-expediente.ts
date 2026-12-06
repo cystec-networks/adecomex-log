@@ -51,6 +51,6 @@ export function alertasAdicionalesExpediente({ expediente, permisos = [], factur
     (diasLlegada < 0 && etapa < estadoIndex("manifestado")) ||
     (diasLlegada <= -REMINDER_CONFIG.expedienteInactivoDias && etapa < estadoIndex("presentar"))
   );
-  if (atrasada) alertas.push(formato === "corta" ? "Etapa estancada" : `Etapa estancada: ${ESTADO_LABEL[expediente.estado]} · ${diasLlegada < 0 ? `llegada hace ${Math.abs(diasLlegada)} días` : `llegada en ${diasLlegada} días`}`);
+  if (atrasada) alertas.push(formato === "corta" ? "Etapa estancada" : `Estado sin avance: ${ESTADO_LABEL[expediente.estado]} · ${diasLlegada < 0 ? `llegada hace ${Math.abs(diasLlegada)} días` : `llegada en ${diasLlegada} días`}`);
   return alertas;
 }
