@@ -5,9 +5,9 @@ export const claveLocalSolicitudOriginal = (usuarioId: string) => `adecomex:expe
 
 export type PreferenciaSolicitudOriginal = { abierto: boolean; actualizadoEn?: string };
 
-export function normalizarPreferenciaSolicitudOriginal(valor: unknown): PreferenciaSolicitudOriginal {
+export function normalizarPreferenciaSolicitudOriginal(valor: unknown, abiertoInicial = false): PreferenciaSolicitudOriginal {
   if (typeof valor === "boolean") return { abierto: valor };
-  if (!valor || typeof valor !== "object") return { abierto: false };
+  if (!valor || typeof valor !== "object") return { abierto: abiertoInicial };
   const candidato = valor as { abierto?: unknown; actualizadoEn?: unknown };
   return {
     abierto: candidato.abierto === true,

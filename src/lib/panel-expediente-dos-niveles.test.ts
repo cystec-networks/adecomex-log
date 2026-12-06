@@ -40,6 +40,13 @@ describe("destinos de los avisos del panel en dos niveles", () => {
 });
 
 describe("preferencia de Datos de la Solicitud Original", () => {
+  it("Información general inicia abierta sin preferencia propia", () => {
+    expect(normalizarPreferenciaSolicitudOriginal(null, true)).toEqual({ abierto: true });
+  });
+  it("cada tarjeta conserva su elección aunque difiera de su valor inicial", () => {
+    expect(normalizarPreferenciaSolicitudOriginal({ abierto: false }, true)).toEqual({ abierto: false });
+    expect(normalizarPreferenciaSolicitudOriginal({ abierto: true }, false)).toEqual({ abierto: true });
+  });
   it("inicia plegada cuando no hay preferencia", () => {
     expect(normalizarPreferenciaSolicitudOriginal(null)).toEqual({ abierto: false });
   });

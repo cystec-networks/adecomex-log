@@ -700,10 +700,38 @@ function AccionesOcasionalesGuardado({ expedienteId }: { expedienteId: string })
   </>;
 }
 
+function DescripcionDetalle({ texto, panelDos, expandida, onAlternar }: { texto: string; panelDos: boolean; expandida: boolean; onAlternar: () => void }) {
+  const textoRef = useRef<HTMLSpanElement>(null);
+  const contenedorRef = useRef<HTMLDivElement>(null);
+  const [cortada, setCortada] = useState(false);
+  useLayoutEffect(() => {
+    const contenedor = contenedorRef.current;
+    const span = textoRef.current;
+    if (!contenedor || !span || !panelDos || expandida) return;
+    const medir = () => {
+      const rango = document.createRange();
+      rango.selectNodeContents(span);
+      setCortada(texto.includes("\n") || rango.getBoundingClientRect().width > contenedor.getBoundingClientRect().width);
+    };
+    medir();
+    const observer = new ResizeObserver(medir);
+    observer.observe(contenedor);
+    void document.fonts.ready.then(medir);
+    return () => observer.disconnect();
+  }, [texto, panelDos, expandida]);
+  return <div className={cn("grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-1.5", panelDos && !expandida ? "h-6 items-center" : "mt-1 items-start")}>
+    <Label className="mb-0 whitespace-nowrap text-xs leading-5 text-muted-foreground md:text-sm">Descripción:</Label>
+    <div ref={contenedorRef} className={cn("flex min-w-0 gap-2", panelDos && !expandida ? "items-center" : "items-start")}>
+      <span ref={textoRef} className={cn(panelDos ? (expandida ? "whitespace-pre-wrap" : "truncate") : "line-clamp-3", "min-w-0 break-words text-xs font-medium leading-5 md:text-sm")} title={texto || "—"}>{texto || "—"}</span>
+      {panelDos && (cortada || expandida) && <Button type="button" variant="link" className="h-auto shrink-0 p-0 text-xs font-medium text-primary underline underline-offset-2" onClick={onAlternar} aria-expanded={expandida}>{expandida ? "ver menos" : "ver más"}</Button>}
+    </div>
+  </div>;
+}
+
 function useSolicitudOriginalPreference(activa: boolean, usuarioId: string | undefined, general = false) {
   const claveCuenta = general ? "expediente-informacion-general-v1" : CLAVE_CUENTA_SOLICITUD_ORIGINAL;
   const claveLocal = (uid: string) => general ? `adecomex:expediente-informacion-general:${uid}` : claveLocalSolicitudOriginal(uid);
-  const normalizar = (valor: unknown) => valor == null ? { abierto: general } : normalizarPreferenciaSolicitudOriginal(valor);
+  const normalizar = (valor: unknown) => normalizarPreferenciaSolicitudOriginal(valor, general);
   const [preferencia, setPreferencia] = useState<PreferenciaSolicitudOriginal>({ abierto: general });
   const revision = useRef(0);
 
@@ -717,11 +745,7 @@ function useSolicitudOriginalPreference(activa: boolean, usuarioId: string | und
     let local: PreferenciaSolicitudOriginal = { abierto: general };
     try {
       const guardada = localStorage.getItem(claveLocal(usuarioId));
-      if (guardada) local = normalizarPreferenciaSolicitudOriginal(JSON.parse(guardada));
-      else {
-        const anterior = localStorage.getItem(general ? "exp-section-informacion-general" : "exp-section-datos-solicitud-original");
-        if (anterior !== null) local = { abierto: anterior === "1" };
-      }
+      if (guardada) local = normalizar(JSON.parse(guardada));
     } catch { /* La preferencia plegada es el respaldo seguro. */ }
     setPreferencia(local);
     void leerPreferenciaCuenta(supabase, usuarioId, claveCuenta).then(remota => {
@@ -1405,7 +1429,22 @@ function DetalleExpediente() {
       }, 80);
     }, 80);
   };
-  const fichasConAvisos = new Set([...pendientesAvance, ...alertasHeader, ...faltantesRequisitos].map(fichaParaAviso));
+  const avisosPorFicha = new Map<string, { pendientes: string[]; avisos: string[] }>();
+  for (const [textos, tipo] of [[Array.from(new Set([...pendientesAvance, ...faltantesRequisitos])), "pendientes"], [Array.from(new Set(alertasHeader)), "avisos"]] as const) {
+    for (const texto of textos) {
+      const ficha = fichaParaAviso(texto);
+      const grupo = avisosPorFicha.get(ficha) ?? { pendientes: [], avisos: [] };
+      grupo[tipo].push(texto);
+      avisosPorFicha.set(ficha, grupo);
+    }
+  }
+  const tooltipFicha = (ficha: string) => {
+    const grupo = avisosPorFicha.get(ficha);
+    if (!grupo) return "";
+    const cantidades = [grupo.pendientes.length ? `${grupo.pendientes.length} ${grupo.pendientes.length === 1 ? "pendiente" : "pendientes"}` : "", grupo.avisos.length ? `${grupo.avisos.length} ${grupo.avisos.length === 1 ? "aviso" : "avisos"}` : ""].filter(Boolean).join(" · ");
+    return `${TAB_LABELS[ficha]}: ${cantidades}\n${[...grupo.pendientes, ...grupo.avisos].join("\n")}`;
+  };
+  const fichasConAvisos = new Set(avisosPorFicha.keys());
   const datosEtiquetas = etiquetasDatos(nivelDatos);
   const clienteControl = (<>
           {clienteHeader ? (
@@ -1502,23 +1541,12 @@ function DetalleExpediente() {
   const permisoControl = <CampoHeader etiqueta="N.º de permiso" valor={permisosNumeros} largo />;
   const inspeccionControl = <>{tipoInspeccionControl}{permisoControl}</>;
   const descripcionMercancia = String(expData.descripcion_mercancia ?? "");
-  const descripcionLarga = descripcionMercancia.length > 90 || descripcionMercancia.includes("\n");
-  const descripcionControl = !isNuevo && (
-    <div className={cn("grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-1.5", panelDos && !descripcionExpandida ? "h-6 items-center" : "mt-1 items-start")}>
-      <Label className="mb-0 whitespace-nowrap text-xs leading-5 text-muted-foreground md:text-sm">Descripción:</Label>
-      <div className={cn("flex min-w-0 gap-2", panelDos && !descripcionExpandida ? "items-center" : "items-start")}>
-        <span className={cn(panelDos ? (descripcionExpandida ? "whitespace-pre-wrap" : "truncate") : "line-clamp-3", "min-w-0 break-words text-xs font-medium leading-5 md:text-sm")} title={descripcionMercancia || "—"}>
-          {descripcionMercancia || "—"}
-        </span>
-        {panelDos && descripcionLarga && <button type="button" className="shrink-0 text-xs font-medium text-primary underline underline-offset-2" onClick={() => setDescripcionExpandida(v => !v)} aria-expanded={descripcionExpandida}>{descripcionExpandida ? "ver menos" : "ver más"}</button>}
-      </div>
-    </div>
-  );
+  const descripcionControl = !isNuevo && <DescripcionDetalle texto={descripcionMercancia} panelDos={panelDos} expandida={descripcionExpandida} onAlternar={() => setDescripcionExpandida(v => !v)} />;
   const avisosCombinadosControl = !isNuevo && <div className={panelDos ? undefined : "mt-1"}><AvisoDocumentosCombinados documentos={combinados} /></div>;
   const pendientesControl = !isNuevo && pendientesAvance.length > 0 && (
     <div className={cn("expediente-header-alertas flex min-w-0 flex-wrap gap-x-3 gap-y-0 text-destructive", !panelDos && "mt-1")} role="status" aria-label="Pendientes para avanzar">
       <span className="font-semibold">Pendientes para avanzar:</span>
-      {pendientesAvance.map((p) => <span key={p} className="break-words" title={p}>{p}{panelDos && <Button type="button" variant="link" className="ml-1 h-auto p-0 text-xs text-destructive" onClick={() => resolverAviso(p)}>Ir a {campoParaAviso(p)?.etiqueta ?? TAB_LABELS[fichaParaAviso(p)]}</Button>}</span>)}
+      {pendientesAvance.map((p) => <span key={p} className="break-words" title={p}>{panelDos && campoParaAviso(p) ? p.replace(/\s*\([^)]*\)\s*$/, "") : p}{panelDos && <Button type="button" variant="link" className="ml-1 h-auto p-0 text-xs text-primary underline underline-offset-2" onClick={() => resolverAviso(p)}>{campoParaAviso(p) ? "Ir al campo" : `Ir a ${TAB_LABELS[fichaParaAviso(p)]}`}</Button>}</span>)}
     </div>
   );
   const alertasControl = !isNuevo && alertasHeader.length > 0 && (
@@ -1987,8 +2015,8 @@ function DetalleExpediente() {
           })}
         </TabsList>
         {panelDos && tabsOcultas.length > 0 && <DropdownMenu modal={false}>
-          <DropdownMenuTrigger asChild><Button type="button" size="sm" variant={tabsOcultas.includes(tabActiva) ? "secondary" : "ghost"} className="mt-0.5 h-8 shrink-0 text-[13px]">{tabsOcultas.includes(tabActiva) ? TAB_LABELS[tabActiva] : "Más pestañas"}{tabsOcultas.some(k => fichasConAvisos.has(k)) && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-destructive" role="img" aria-label="Pestañas ocultas con pendientes o avisos" />}<ChevronDown className="ml-1 h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
-          <DropdownMenuContent align="end">{tabsOcultas.map(k => <DropdownMenuItem key={k} onSelect={() => activarFicha(k)}>{tabActiva === k && <Check className="h-4 w-4" />}{TAB_LABELS[k]}{fichasConAvisos.has(k) && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-destructive" role="img" aria-label="Con pendientes o avisos" />}</DropdownMenuItem>)}</DropdownMenuContent>
+          <Tooltip><TooltipTrigger asChild><DropdownMenuTrigger asChild><Button type="button" size="sm" variant={tabsOcultas.includes(tabActiva) ? "secondary" : "ghost"} className="mt-0.5 h-8 shrink-0 text-[13px]">{tabsOcultas.includes(tabActiva) ? TAB_LABELS[tabActiva] : "Más pestañas"}{tabsOcultas.some(k => fichasConAvisos.has(k)) && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-destructive" role="img" aria-label={tabsOcultas.filter(k => fichasConAvisos.has(k)).map(tooltipFicha).join("\n\n")} />}<ChevronDown className="ml-1 h-3.5 w-3.5" /></Button></DropdownMenuTrigger></TooltipTrigger><TooltipContent className="max-w-sm whitespace-pre-line">{tabsOcultas.filter(k => fichasConAvisos.has(k)).map(tooltipFicha).join("\n\n") || "Más pestañas del expediente"}</TooltipContent></Tooltip>
+          <DropdownMenuContent align="end">{tabsOcultas.map(k => <Tooltip key={k}><TooltipTrigger asChild><DropdownMenuItem onSelect={() => activarFicha(k)}>{tabActiva === k && <Check className="h-4 w-4" />}{TAB_LABELS[k]}{fichasConAvisos.has(k) && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-destructive" role="img" aria-label={tooltipFicha(k)} />}</DropdownMenuItem></TooltipTrigger><TooltipContent side="left" className="max-w-sm whitespace-pre-line">{tooltipFicha(k) || TAB_LABELS[k]}</TooltipContent></Tooltip>)}</DropdownMenuContent>
         </DropdownMenu>}
         </div>
         {isNuevo && (
