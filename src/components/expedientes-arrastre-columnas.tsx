@@ -8,9 +8,10 @@ import { COLUMNAS_MOVIBLES, ETIQUETAS_COLUMNAS, type ColumnaExpediente } from "@
 type DestinoArrastre = { id: ColumnaExpediente; lado: "izquierda" | "derecha" } | null;
 const DestinoArrastreContext = createContext<DestinoArrastre>(null);
 
-export function EncabezadosExpedientesOrdenables({ orden, onMover, children }: {
+export function EncabezadosExpedientesOrdenables({ orden, onMover, activo: habilitado = true, children }: {
   orden: ColumnaExpediente[];
   onMover: (activo: string, destino: string) => void;
+  activo?: boolean;
   children: ReactNode;
 }) {
   const [activo, setActivo] = useState<ColumnaExpediente | null>(null);
@@ -32,6 +33,7 @@ export function EncabezadosExpedientesOrdenables({ orden, onMover, children }: {
     if (over && active.id !== over.id) onMover(String(active.id), String(over.id));
     limpiar();
   };
+  if (!habilitado) return children;
   return <DndContext
     sensors={sensors}
     collisionDetection={closestCenter}
@@ -41,13 +43,16 @@ export function EncabezadosExpedientesOrdenables({ orden, onMover, children }: {
     onDragCancel={limpiar}
     accessibility={{ screenReaderInstructions: { draggable: "Pulsa espacio para tomar la columna, usa las flechas izquierda y derecha para moverla y espacio para soltarla. Escape cancela." } }}
   >
-    <DestinoArrastreContext.Provider value={destino}>
-      <SortableContext items={movibles} strategy={horizontalListSortingStrategy}>{children}</SortableContext>
-    </DestinoArrastreContext.Provider>
+    <DestinoArrastreContext.Provider value={destino}>{children}</DestinoArrastreContext.Provider>
     <DragOverlay dropAnimation={null}>
       {activo ? <div className="rounded-md border bg-popover px-3 py-2 text-[12px] font-semibold text-popover-foreground shadow-lg">{ETIQUETAS_COLUMNAS[activo]}</div> : null}
     </DragOverlay>
   </DndContext>;
+}
+
+export function FilaEncabezadosExpedientesOrdenables({ orden, children }: { orden: ColumnaExpediente[]; children: ReactNode }) {
+  const movibles = orden.filter(columna => COLUMNAS_MOVIBLES.includes(columna));
+  return <SortableContext items={movibles} strategy={horizontalListSortingStrategy}>{children}</SortableContext>;
 }
 
 export function ThExpedienteOrdenable({ id, align = "center", className = "", children }: {

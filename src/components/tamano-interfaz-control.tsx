@@ -35,6 +35,7 @@ export function TamanoInterfazControl({ interfaz }: { interfaz: ReturnType<typeo
         Paneles flotantes del menú
       </DropdownMenuCheckboxItem>
       <div className="px-2 py-1.5 text-[11px] leading-4 text-muted-foreground">Desactiva los paneles para volver al menú anterior. El menú lateral recuerda si lo dejas abierto o cerrado.</div>
+      <div className="px-2 pb-1 text-[11px] leading-4 text-muted-foreground">{interfaz.sincronizacion === "cargando" ? "Sincronizando con tu cuenta…" : interfaz.sincronizacion === "cuenta" ? "Tamaño guardado en tu cuenta y en este equipo." : "Respaldo local; se sincronizará al recuperar conexión."}</div>
     </DropdownMenuContent>
   </DropdownMenu>;
 }

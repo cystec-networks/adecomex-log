@@ -24,7 +24,7 @@ import { useListadoExpedientesPreview } from "@/components/use-listado-expedient
 import { useInterfazEscritorioPreview } from "@/components/use-interfaz-escritorio-preview";
 import { ExpedientesListadoHeader } from "@/components/expedientes-listado-header";
 import { ExpedientesColumnas, useColumnasExpedientes } from "@/components/expedientes-columnas";
-import { EncabezadosExpedientesOrdenables, ThExpedienteOrdenable } from "@/components/expedientes-arrastre-columnas";
+import { EncabezadosExpedientesOrdenables, FilaEncabezadosExpedientesOrdenables, ThExpedienteOrdenable } from "@/components/expedientes-arrastre-columnas";
 import { ExpedientesTextoCompleto } from "@/components/expedientes-texto-completo";
 import { ANCHOS_COLUMNAS_FIJAS, anchoTablaFija, COLUMNAS_ANTERIORES, COLUMNAS_MOVIBLES, coincidenciasEnCompletados, hayFiltrosListado, tonoAtrasoEta, type ColumnaExpediente } from "@/lib/listado-expedientes-presentacion";
 import { indiceBusquedaExpediente, leerExpedientesCompletos, normalizarBusqueda } from "@/lib/expedientes-busqueda";
@@ -297,7 +297,7 @@ function Expedientes() {
     if (escritorioFijo && COLUMNAS_MOVIBLES.includes(columna)) {
       return <ThExpedienteOrdenable id={columna} align={align} className={`px-2 py-1.5 ${className}`}>{botonOrden}</ThExpedienteOrdenable>;
     }
-    return <th className={`px-4 py-1.5 ${alignClass} ${className}`}>{botonOrden}</th>;
+    return <th data-columna-id={columna} className={`px-4 py-1.5 ${alignClass} ${className}`}>{botonOrden}</th>;
   };
 
   const ThSimple = ({ columna, children, className = "" }: { columna: ColumnaExpediente; children: React.ReactNode; className?: string }) => {
@@ -723,6 +723,7 @@ function Expedientes() {
           {filtered.length === 0 && !(preview.activa && (isPending || isError)) && (
             <div className="px-4 py-8 text-center text-muted-foreground text-sm">{tipo === "completados" ? "Aún no hay Expedientes Completados. Se completan desde «Requisitos de cierre» en un Facturado o con «Completar en lote»." : "Sin expedientes. Crea uno con \"Nuevo Expediente\" o súbelo por OCR."}</div>
           )}
+          <EncabezadosExpedientesOrdenables orden={preferenciasColumnas.orden} onMover={preferenciasColumnas.mover} activo={escritorioFijo}>
           <div className="expedientes-tabla-wrap overflow-auto h-full">
             {gruposVisibles.map((g) => {
               const rows = grupos[g];
@@ -736,24 +737,29 @@ function Expedientes() {
                   <table data-grupo-principal={preview.activa && mostrarBarrasTipo ? "true" : "false"} style={escritorioFijo ? { minWidth: `${anchoTablaFija(columnas) / 16}rem` } : undefined} className={`expedientes-tabla w-full text-[13px] border-separate border-spacing-0 ${preview.activa ? "expedientes-tabla-preview" : ""}`}>
                     {preview.activa && <colgroup>{columnas.map(c => <col key={c} className={`expedientes-col-${c}`} style={escritorioFijo ? { width: `${ANCHOS_COLUMNAS_FIJAS[c] / 16}rem` } : undefined} />)}</colgroup>}
                     <thead className={`sticky-table-header bg-muted/30 border-b ${preview.activa ? "" : "[&_th]:top-[33px]"}`}>
-                      <tr>{columnas.map(c => {
-                        const encabezados: Record<ColumnaExpediente, React.ReactNode> = {
-                          numero: (<Th k="numero" className="expedientes-celda-numero px-2 whitespace-nowrap">Expediente</Th>),
-                          cliente: (<Th k="cliente" className="px-2 whitespace-nowrap">Cliente</Th>),
-                          mercancia: (<th className="px-2 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">Mercancía</th>),
-                          dua: (<Th k="numero_dua" className="px-2 whitespace-nowrap">DUA</Th>),
-                          bl: (<Th k="bl_awb" className="px-2 whitespace-nowrap">BL / AWB</Th>),
-                          eta: (<Th k="fecha_compromiso" className="px-2 whitespace-nowrap">ETA</Th>),
-                          dias: (<th className="px-2 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap w-12 min-w-12">Días</th>),
-                          puerto: (<Th k="puerto_arribo" className="px-2 whitespace-nowrap exp-puerto-col">Puerto</Th>),
-                          vuce: (<Th k="numero_vuce" className="px-2 whitespace-nowrap">Permiso VUCE</Th>),
-                          despacho: (<Th k="numero_igra" className="px-2 whitespace-nowrap">N.º Despacho</Th>),
-                          estado: (<Th k="estado" className="px-2 whitespace-nowrap">Estado</Th>),
-                          alerta: (<th className="w-14 min-w-14 max-w-14 px-2 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">Alerta</th>),
-                          acciones: (<th className="px-1 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"></th>)
-                        };
-                        return <Fragment key={c}>{encabezados[c]}</Fragment>;
-                      })}</tr>
+                      {(() => {
+                        const fila = <tr>{columnas.map(c => {
+                          const encabezados: Record<ColumnaExpediente, React.ReactNode> = {
+                            numero: (<Th k="numero" columna="numero" className="expedientes-celda-numero px-2 whitespace-nowrap">Expediente</Th>),
+                            cliente: (<Th k="cliente" columna="cliente" className="px-2 whitespace-nowrap">Cliente</Th>),
+                            mercancia: (<ThSimple columna="mercancia">Mercancía</ThSimple>),
+                            dua: (<Th k="numero_dua" columna="dua" className="px-2 whitespace-nowrap">DUA</Th>),
+                            bl: (<Th k="bl_awb" columna="bl" className="px-2 whitespace-nowrap">BL / AWB</Th>),
+                            eta: (<Th k="fecha_compromiso" columna="eta" className="px-2 whitespace-nowrap">ETA</Th>),
+                            dias: (<ThSimple columna="dias" className="w-12 min-w-12">Días</ThSimple>),
+                            puerto: (<Th k="puerto_arribo" columna="puerto" className="px-2 whitespace-nowrap exp-puerto-col">Puerto</Th>),
+                            vuce: (<Th k="numero_vuce" columna="vuce" className="px-2 whitespace-nowrap">Permiso VUCE</Th>),
+                            despacho: (<Th k="numero_igra" columna="despacho" className="px-2 whitespace-nowrap">N.º Despacho</Th>),
+                            estado: (<Th k="estado" columna="estado" className="px-2 whitespace-nowrap">Estado</Th>),
+                            alerta: (<ThSimple columna="alerta" className="w-14 min-w-14 max-w-14">Alerta</ThSimple>),
+                            acciones: (<th data-columna-id="acciones" aria-label="Acciones" className="px-1 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"></th>)
+                          };
+                          return <Fragment key={c}>{encabezados[c]}</Fragment>;
+                        })}</tr>;
+                        return escritorioFijo
+                          ? <FilaEncabezadosExpedientesOrdenables orden={preferenciasColumnas.orden}>{fila}</FilaEncabezadosExpedientesOrdenables>
+                          : fila;
+                      })()}
                     </thead>
 
                     {(() => {
@@ -782,6 +788,7 @@ function Expedientes() {
               );
             })}
           </div>
+          </EncabezadosExpedientesOrdenables>
         </CardContent>
       </Card>
 

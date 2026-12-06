@@ -62,9 +62,9 @@ export function useColumnasExpedientes(usuarioId: string | undefined) {
     colaGuardado.current = colaGuardado.current.then(async () => {
       try {
         await guardarPreferenciaCuenta(supabase, usuarioId, CLAVE_CUENTA, siguiente);
-        if (montado.current && preferenciasRef.current === siguiente) setSincronizacion("cuenta");
+        if (montado.current && preferenciasRef.current.actualizadoEn === siguiente.actualizadoEn) setSincronizacion("cuenta");
       } catch {
-        if (montado.current && preferenciasRef.current === siguiente) setSincronizacion("local");
+        if (montado.current && preferenciasRef.current.actualizadoEn === siguiente.actualizadoEn) setSincronizacion("local");
       }
     });
   }, [usuarioId]);

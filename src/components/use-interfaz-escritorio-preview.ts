@@ -36,23 +36,24 @@ export function useInterfazEscritorioPreview(aplicarEnDocumento = true) {
     colaGuardado.current = colaGuardado.current.then(async () => {
       try {
         await guardarPreferenciaCuenta(supabase, usuarioId, CLAVE_CUENTA, siguiente);
-        if (montado.current && preferenciasRef.current === siguiente) setSincronizacion("cuenta");
+        if (montado.current && preferenciasRef.current.actualizadoEn === siguiente.actualizadoEn) setSincronizacion("cuenta");
       } catch {
-        if (montado.current && preferenciasRef.current === siguiente) setSincronizacion("local");
+        if (montado.current && preferenciasRef.current.actualizadoEn === siguiente.actualizadoEn) setSincronizacion("local");
       }
     });
   }, [disponible, usuarioId]);
 
   useEffect(() => {
     revision.current += 1;
-    const revisionInicial = revision.current;
     let activo = true;
     const leer = () => {
+      revision.current += 1;
       let guardado: unknown = null;
       try { guardado = clave ? JSON.parse(localStorage.getItem(clave) ?? "null") : null; } catch { /* Defaults below. */ }
       instalar(normalizarPreferenciasInterfaz(usuarioId, guardado));
     };
     leer();
+    const revisionInicial = revision.current;
     window.addEventListener(EVENTO_INTERFAZ_ESCRITORIO, leer);
     window.addEventListener("storage", leer);
     if (!usuarioId || !disponible) setSincronizacion("local");
@@ -66,10 +67,11 @@ export function useInterfazEscritorioPreview(aplicarEnDocumento = true) {
         if (eleccion.subir && !siguiente.actualizadoEn) siguiente = { ...siguiente, actualizadoEn: new Date().toISOString() };
         instalar(siguiente);
         guardarLocal(siguiente);
-        window.dispatchEvent(new Event(EVENTO_INTERFAZ_ESCRITORIO));
+        // Cada instancia aplica la misma respuesta; solo los cambios del usuario emiten el evento.
         // Solo la instancia del marco principal migra automáticamente el respaldo local.
         if (eleccion.subir && aplicarEnDocumento) programarGuardado(siguiente);
-        else if (!eleccion.subir) setSincronizacion("cuenta");
+        else if (eleccion.subir) setSincronizacion("local");
+        else setSincronizacion("cuenta");
       }).catch(() => {
         if (activo && revision.current === revisionInicial) setSincronizacion("local");
       });

@@ -9,7 +9,7 @@ const normalizar = (valor: unknown): PreferenciaPrueba => {
 
 describe("Sincronización de preferencias", () => {
   it("migra la configuración local cuando la cuenta todavía no tiene una", () => {
-    const local = { valor: "local" };
+    const local: PreferenciaPrueba = { valor: "local" };
     expect(elegirPreferenciaSincronizada(local, null, normalizar)).toEqual({ valor: local, subir: true });
   });
   it("conserva y vuelve a subir una copia local más reciente guardada sin conexión", () => {

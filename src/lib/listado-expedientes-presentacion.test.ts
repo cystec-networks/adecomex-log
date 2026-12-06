@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANCHOS_COLUMNAS_FIJAS, anchoTablaFija, COLOREAR_FILAS_INICIAL, COLUMNAS_INICIALES, DENSIDAD_INICIAL, normalizarColorearFilas, normalizarColumnas, normalizarDensidad, coincidenciasEnCompletados, hayFiltrosListado, tonoAtrasoEta } from "./listado-expedientes-presentacion";
+import { ANCHOS_COLUMNAS_FIJAS, anchoTablaFija, COLOREAR_FILAS_INICIAL, COLUMNAS_INICIALES, DENSIDAD_INICIAL, normalizarColorearFilas, normalizarColumnas, normalizarDensidad, coincidenciasEnCompletados, hayFiltrosListado, tonoAtrasoEta, normalizarOrdenColumnas, moverColumnaEnOrden, columnasVisiblesEnOrden, normalizarPreferenciasListado, ORDEN_COLUMNAS_INICIAL } from "./listado-expedientes-presentacion";
 import { indiceBusquedaExpediente } from "./expedientes-busqueda";
 
 describe("Columnas del listado", () => {
@@ -16,6 +16,37 @@ describe("Columnas del listado", () => {
   });
   it("restablece las columnas iniciales ante una preferencia inválida", () => {
     expect(normalizarColumnas(null)).toEqual(COLUMNAS_INICIALES);
+  });
+});
+describe("Orden personalizado de columnas", () => {
+  it("mantiene Expediente primera y Acciones última aunque la preferencia sea inválida", () => {
+    const orden = normalizarOrdenColumnas(["acciones", "estado", "numero", "cliente", "acciones"]);
+    expect(orden[0]).toBe("numero");
+    expect(orden.at(-1)).toBe("acciones");
+    expect(orden.indexOf("estado")).toBeLessThan(orden.indexOf("cliente"));
+    expect(orden.filter(c => c === "acciones")).toHaveLength(1);
+  });
+  it("permite mover Cliente y Estado sin alterar las columnas fijas", () => {
+    const orden = moverColumnaEnOrden(ORDEN_COLUMNAS_INICIAL, "estado", "eta");
+    expect(orden[0]).toBe("numero");
+    expect(orden.at(-1)).toBe("acciones");
+    expect(orden.indexOf("estado")).toBe(ORDEN_COLUMNAS_INICIAL.indexOf("eta"));
+  });
+  it("rechaza mover Expediente o Acciones", () => {
+    expect(moverColumnaEnOrden(ORDEN_COLUMNAS_INICIAL, "numero", "eta")).toEqual(ORDEN_COLUMNAS_INICIAL);
+    expect(moverColumnaEnOrden(ORDEN_COLUMNAS_INICIAL, "acciones", "eta")).toEqual(ORDEN_COLUMNAS_INICIAL);
+  });
+  it("aplica el orden personalizado también a las columnas ocultas al activarlas", () => {
+    const orden = normalizarOrdenColumnas(["numero", "dua", "cliente", "estado", "acciones"]);
+    expect(columnasVisiblesEnOrden(orden, ["numero", "cliente", "estado", "dua", "acciones"])).toEqual(["numero", "dua", "cliente", "estado", "acciones"]);
+  });
+  it("conserva visibilidad, densidad y apariencia al normalizar la preferencia de cuenta", () => {
+    const preferencias = normalizarPreferenciasListado({ orden: ["estado", "cliente"], visibles: ["numero", "cliente", "estado", "dua", "acciones"], densidad: "comoda", colorearFilas: false, actualizadoEn: "2026-12-06T10:00:00.000Z" });
+    expect(preferencias.visibles).toContain("dua");
+    expect(preferencias.visibles).not.toContain("vuce");
+    expect(preferencias.densidad).toBe("comoda");
+    expect(preferencias.colorearFilas).toBe(false);
+    expect(preferencias.actualizadoEn).toBe("2026-12-06T10:00:00.000Z");
   });
 });
 describe("Apariencia recordada del listado", () => {
