@@ -1,66 +1,30 @@
-import { DocumentoGeneradoVistaPrevia } from "@/components/documento-vista-previa";
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
-import { FileText } from "lucide-react";
-import { toast } from "sonner";
+import { forwardRef, useImperativeHandle } from "react";
+import { FileText, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PdfGeneradoDialog, usePdfGeneradoPreview } from "@/components/pdf-generado-preview-button";
 import { buildBlHijoPdf, type BlHijoInput } from "@/lib/pdf-bl-hijo";
+import { documentoPdfGenerado } from "@/lib/pdf-generado";
 
-/** Botón + vista previa del House Bill of Lading (BL Hijo) emitido por ADECOMEX. */
+/** Botón + vista previa PDF.js del House Bill of Lading emitido por ADECOMEX. */
 export type BlHijoPdfButtonHandle = { generar: () => void };
 
 export const BlHijoPdfButton = forwardRef<BlHijoPdfButtonHandle, { datos: () => Promise<BlHijoInput>; showTrigger?: boolean }>(function BlHijoPdfButton({ datos, showTrigger = true }, ref) {
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [generando, setGenerando] = useState(false);
-  const docRef = useRef<any>(null);
-  const fileNameRef = useRef("BL Hijo.pdf");
-
-  const cerrar = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setPreviewUrl(null);
-  };
-
-  const generar = async () => {
-    setGenerando(true);
-    try {
-      const input = await datos();
-      const doc = await buildBlHijoPdf(input);
-      docRef.current = doc;
-      fileNameRef.current = `HOUSE BL ${input.numero || "SIN NUMERO"}.pdf`;
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-      setPreviewUrl(doc.output("bloburl").toString());
-    } catch (e: any) {
-      toast.error(e?.message ?? "No se pudo generar el BL Hijo");
-    } finally {
-      setGenerando(false);
-    }
-  };
-
+  const estado = usePdfGeneradoPreview();
+  const generar = () => void estado.generar(async () => {
+    const input = await datos();
+    const doc = await buildBlHijoPdf(input);
+    const nombre = `HOUSE BL ${input.numero || "SIN NUMERO"}.pdf`;
+    return documentoPdfGenerado(doc, nombre, `House Bill of Lading · ${input.numero || "Sin número"}`);
+  });
   useImperativeHandle(ref, () => ({ generar }));
 
-  return (
-    <>
-      {showTrigger && <Button variant="outline" size="sm" disabled={generando} onClick={generar}>
-        <FileText className="h-4 w-4 mr-1" />
-        {generando ? "Generando…" : "Generar BL Hijo (PDF)"}
-      </Button>}
-
-      <Dialog open={!!previewUrl} onOpenChange={(o) => { if (!o) cerrar(); }}>
-        <DialogContent className="max-w-5xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0">
-          <DialogHeader className="px-5 py-3 border-b">
-            <DialogTitle className="text-base">Vista previa — House Bill of Lading · {fileNameRef.current}</DialogTitle>
-          </DialogHeader>
-          <div className="flex min-h-0 flex-1 flex-col bg-muted/30">
-            {previewUrl && <DocumentoGeneradoVistaPrevia url={previewUrl} nombre={fileNameRef.current} />}
-          </div>
-          <DialogFooter className="px-5 py-3 border-t gap-2 sm:justify-between">
-
-            <Button size="sm" onClick={cerrar}>Cerrar</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
-  );
+  return <>
+    {showTrigger && <Button variant="outline" size="sm" disabled={estado.generando} onClick={generar}>
+      {estado.generando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileText className="mr-1 h-4 w-4" />}
+      {estado.generando ? "Generando…" : "Generar BL Hijo (PDF)"}
+    </Button>}
+    <PdfGeneradoDialog estado={estado} titulo="House Bill of Lading" onReintentar={generar} />
+  </>;
 });
 
 export default BlHijoPdfButton;

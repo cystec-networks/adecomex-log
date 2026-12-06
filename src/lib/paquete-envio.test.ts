@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { archivosConCorreo, estadoEnvioPaquete, planGuardadoPaquete } from "./paquete-envio";
+import { ACCION_CORREO_CLIENTE, ACCION_CORREO_DGA, accionCorreoPaquete, archivosConCorreo, estadoEnvioPaquete, planGuardadoPaquete } from "./paquete-envio";
 
 const correos = archivosConCorreo([{ cambios: { archivo: "2_Paquete_Rectificacion_Tecnica_B.pdf" } }]);
 

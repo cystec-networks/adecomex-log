@@ -1,6 +1,8 @@
 /** Estado de envío y plan de guardado de paquetes regenerables (Rectificación Técnica, Factura cliente). */
 export const TIPOS_PAQUETE = ["Paquete Rectificación Técnica", "Paquete de Envío Factura Cliente"] as const;
 export const ACCION_CORREO_DGA = "correo_dga_preparado";
+export const ACCION_CORREO_CLIENTE = "correo_cliente_preparado";
+export const accionCorreoPaquete = (tipo: string) => tipo === TIPOS_PAQUETE[1] ? ACCION_CORREO_CLIENTE : ACCION_CORREO_DGA;
 
 export type FilaPaquete = { id: string; storage_path: string | null; enviado_en?: string | null };
 export type EstadoEnvio = { estado: "enviado"; fecha: string } | { estado: "posible" } | { estado: "nuevo" };

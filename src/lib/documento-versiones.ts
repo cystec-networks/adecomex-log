@@ -101,6 +101,17 @@ export function describirAuditoria(a: FilaAuditoria): string {
   if (a.accion === "hito_automatico_retirado") return `Fecha automática retirada del hito «${hito}» (su origen ya no existe)`;
   if (a.accion === "enviado_gestor") return `Expediente enviado al gestor${typeof c.gestor === "string" && c.gestor ? ` ${c.gestor}` : ""}`;
   if (a.accion === "correo_dga_preparado") return "Correo a DGA preparado";
+  if (a.accion === "correo_cliente_preparado") return "Correo de Factura cliente preparado";
+  if (a.accion === "paquete_regenerado") return `Paquete regenerado: ${typeof c.tipo === "string" ? c.tipo : "documento"} · sin versión nueva`;
+  if (a.accion === "paquete_anterior_papelera") return "Paquete anterior enviado a la Papelera de archivos por 30 días";
+  if (a.accion === "paquete_marcado_enviado") return `Paquete marcado como enviado${typeof c.tipo === "string" ? `: ${c.tipo}` : ""}`;
+  if (a.accion === "paquete_marca_enviado_quitada") return `Marca de enviado retirada${typeof c.tipo === "string" ? `: ${c.tipo}` : ""}`;
+  if (a.accion === "archivos_sin_uso_restaurados") {
+    const rutas = Array.isArray(c.rutas) ? c.rutas.filter((r): r is string => typeof r === "string") : [];
+    const nombres = rutas.map((r) => r.split("/").pop()).filter(Boolean).join(", ");
+    return `Archivo${Number(c.cantidad ?? rutas.length) === 1 ? "" : "s"} restaurado${Number(c.cantidad ?? rutas.length) === 1 ? "" : "s"} desde la Papelera${nombres ? `: ${nombres}` : ""}`;
+  }
+  if (a.accion === "prueba_guardado_paquetes" && typeof c.prueba === "string") return c.prueba;
   if (a.accion === "seguimiento_siga_aplicado" || a.accion === "seguimiento_siga_rechazado") {
     const via = c.origen === "correo" ? " · correo automático" : "";
     if (a.accion === "seguimiento_siga_rechazado") {

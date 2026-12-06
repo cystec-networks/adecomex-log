@@ -1,62 +1,30 @@
-import { DocumentoGeneradoVistaPrevia } from "@/components/documento-vista-previa";
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
-import { FileText } from "lucide-react";
-import { toast } from "sonner";
+import { forwardRef, useImperativeHandle } from "react";
+import { FileText, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PdfGeneradoDialog, usePdfGeneradoPreview } from "@/components/pdf-generado-preview-button";
 import { buildConstanciaLogisticaPdf, type ConstanciaInput } from "@/lib/pdf-constancia-logistica";
+import { documentoPdfGenerado } from "@/lib/pdf-generado";
 
-/** Botón + vista previa de la "Constancia de Inicio de Gestión Logística". */
+/** Botón + vista previa PDF.js de la Constancia de Inicio de Gestión Logística. */
 export type ConstanciaLogisticaButtonHandle = { generar: () => void };
 
 export const ConstanciaLogisticaButton = forwardRef<ConstanciaLogisticaButtonHandle, { datos: () => ConstanciaInput; showTrigger?: boolean }>(function ConstanciaLogisticaButton({ datos, showTrigger = true }, ref) {
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const docRef = useRef<any>(null);
-  const fileNameRef = useRef("Constancia.pdf");
-
-  const cerrar = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setPreviewUrl(null);
-  };
-
-  const generar = async () => {
-    try {
-      const input = datos();
-      const doc = await buildConstanciaLogisticaPdf(input);
-      docRef.current = doc;
-      fileNameRef.current = `CONSTANCIA DE GESTION LOGISTICA ${input.numero}.pdf`;
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-      setPreviewUrl(doc.output("bloburl").toString());
-    } catch (e: any) {
-      toast.error(e?.message ?? "No se pudo generar la constancia");
-    }
-  };
-
+  const estado = usePdfGeneradoPreview();
+  const generar = () => void estado.generar(async () => {
+    const input = datos();
+    const doc = await buildConstanciaLogisticaPdf(input);
+    const nombre = `CONSTANCIA DE GESTION LOGISTICA ${input.numero}.pdf`;
+    return documentoPdfGenerado(doc, nombre, `Constancia de Inicio de Gestión Logística · ${input.numero}`);
+  });
   useImperativeHandle(ref, () => ({ generar }));
 
-  return (
-    <>
-      {showTrigger && <Button variant="outline" size="sm" onClick={generar}>
-        <FileText className="h-4 w-4 mr-1" />
-        Generar Constancia (PDF)
-      </Button>}
-
-      <Dialog open={!!previewUrl} onOpenChange={(o) => { if (!o) cerrar(); }}>
-        <DialogContent className="max-w-5xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0">
-          <DialogHeader className="px-5 py-3 border-b">
-            <DialogTitle className="text-base">Vista previa — Constancia de Inicio de Gestión Logística · {fileNameRef.current}</DialogTitle>
-          </DialogHeader>
-          <div className="flex min-h-0 flex-1 flex-col bg-muted/30">
-            {previewUrl && <DocumentoGeneradoVistaPrevia url={previewUrl} nombre={fileNameRef.current} />}
-          </div>
-          <DialogFooter className="px-5 py-3 border-t gap-2 sm:justify-between">
-
-            <Button size="sm" onClick={cerrar}>Cerrar</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
-  );
+  return <>
+    {showTrigger && <Button variant="outline" size="sm" disabled={estado.generando} onClick={generar}>
+      {estado.generando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileText className="mr-1 h-4 w-4" />}
+      {estado.generando ? "Generando…" : "Generar Constancia (PDF)"}
+    </Button>}
+    <PdfGeneradoDialog estado={estado} titulo="Constancia de Inicio de Gestión Logística" onReintentar={generar} />
+  </>;
 });
 
 export default ConstanciaLogisticaButton;

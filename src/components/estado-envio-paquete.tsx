@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyRoles } from "@/lib/auth-hooks";
-import { ACCION_CORREO_DGA, TIPOS_PAQUETE, archivosConCorreo, estadoEnvioPaquete, etiquetaEnviado } from "@/lib/paquete-envio";
+import { accionCorreoPaquete, TIPOS_PAQUETE, archivosConCorreo, estadoEnvioPaquete, etiquetaEnviado } from "@/lib/paquete-envio";
 
 export const esTipoPaquete = (tipo?: string | null) => !!tipo && (TIPOS_PAQUETE as readonly string[]).includes(tipo);
 
@@ -16,11 +16,12 @@ export function EstadoEnvioPaquete({ doc, expedienteId }: { doc: { id: string; t
   const { data: roles = [] } = useMyRoles();
   const puedeMarcar = roles.includes("admin") || roles.includes("operaciones");
   const [ocupado, setOcupado] = useState(false);
+  const accionCorreo = accionCorreoPaquete(doc.tipo);
   const { data: correos = new Set<string>() } = useQuery({
-    queryKey: ["auditoria", ACCION_CORREO_DGA, "archivos", expedienteId],
-    enabled: doc.tipo === TIPOS_PAQUETE[0],
+    queryKey: ["auditoria", accionCorreo, "archivos", expedienteId],
+    enabled: esTipoPaquete(doc.tipo),
     queryFn: async () => {
-      const { data, error } = await supabase.from("auditoria").select("cambios").eq("entidad_id", expedienteId).eq("accion", ACCION_CORREO_DGA);
+      const { data, error } = await supabase.from("auditoria").select("cambios").eq("entidad_id", expedienteId).eq("accion", accionCorreo);
       if (error) throw error;
       return archivosConCorreo(data ?? []);
     },
@@ -41,7 +42,7 @@ export function EstadoEnvioPaquete({ doc, expedienteId }: { doc: { id: string; t
   const texto = e.estado === "enviado" ? `${etiquetaEnviado(doc.tipo)} · ${fmt(e.fecha)}` : e.estado === "posible" ? "Posiblemente enviado" : "Nuevo (sin enviar)";
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-      <span className={`rounded px-1.5 py-0.5 font-medium ${clase}`} title={e.estado === "posible" ? "Se preparó el correo a la DGA con este archivo; confirma con «Marcar como enviado»." : undefined}>{texto}</span>
+      <span className={`rounded px-1.5 py-0.5 font-medium ${clase}`} title={e.estado === "posible" ? `Se preparó el correo ${doc.tipo === TIPOS_PAQUETE[0] ? "a la DGA" : "al cliente"} con este archivo; confirma con «Marcar como enviado».` : undefined}>{texto}</span>
       {puedeMarcar && (e.estado === "enviado"
         ? <Button type="button" variant="link" size="sm" className="h-auto p-0 text-[11px]" disabled={ocupado} onClick={() => void marcar(false)}>Quitar marca</Button>
         : <Button type="button" variant="link" size="sm" className="h-auto p-0 text-[11px]" disabled={ocupado} onClick={() => void marcar(true)}>Marcar como enviado</Button>)}

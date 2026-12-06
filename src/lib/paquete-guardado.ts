@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import { ACCION_CORREO_DGA, TIPOS_PAQUETE, archivosConCorreo, avisoPaqueteAnterior, planGuardadoPaquete } from "@/lib/paquete-envio";
+import { accionCorreoPaquete, TIPOS_PAQUETE, archivosConCorreo, avisoPaqueteAnterior, planGuardadoPaquete } from "@/lib/paquete-envio";
 
 type TipoPaquete = (typeof TIPOS_PAQUETE)[number];
 const fmtFecha = (iso: string) => new Date(iso).toLocaleDateString("es-DO", { timeZone: "America/Santo_Domingo", day: "2-digit", month: "2-digit", year: "numeric" });
@@ -8,9 +8,7 @@ async function leerEstado(expedienteId: string, tipo: TipoPaquete) {
   const [filasRes, audRes] = await Promise.all([
     supabase.from("documentos").select("id, storage_path, enviado_en").eq("expediente_id", expedienteId).eq("tipo", tipo)
       .order("created_at", { ascending: false }).order("id"),
-    tipo === TIPOS_PAQUETE[0]
-      ? supabase.from("auditoria").select("cambios").eq("entidad_id", expedienteId).eq("accion", ACCION_CORREO_DGA)
-      : Promise.resolve({ data: [] as { cambios: unknown }[], error: null }),
+    supabase.from("auditoria").select("cambios").eq("entidad_id", expedienteId).eq("accion", accionCorreoPaquete(tipo)),
   ]);
   if (filasRes.error) throw filasRes.error;
   if (audRes.error) throw audRes.error;

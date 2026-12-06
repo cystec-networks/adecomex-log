@@ -1,14 +1,20 @@
-// Motor del visor PDF (solo navegador). Se carga bajo demanda: pdf.js pide al
-// almacenamiento solo las partes del archivo que necesita la página visible, y
-// dibuja únicamente las páginas cercanas a la vista para no trabar documentos
-// pesados. La búsqueda recorre el texto de las páginas a medida que avanza.
+// Motor del visor PDF (solo navegador). Los documentos guardados de hasta 25 MB
+// se descargan completos con progreso; los mayores pueden usar rangos validados.
 import { useEffect, useImperativeHandle, useRef, useState, forwardRef } from "react";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import "./pdf-visor.css";
 
 import { BYTES_INICIALES_PDF, TAMANO_PARTE_PDF, UMBRAL_CARGA_POR_PARTES } from "@/lib/normativa-visor";
-import { mensajeErrorPdf, pedirArchivoVistaPrevia } from "@/lib/documento-vista-previa";
+import {
+  leerCuerpoCompleto,
+  mensajeErrorPdf,
+  pedirArchivoVistaPrevia,
+  respuestaRangoValida,
+  type EstrategiaPdf,
+  type EventosPedidoArchivo,
+  type FaseVisorPdf,
+} from "@/lib/documento-vista-previa";
 import { imprimirDocumentoPdf } from "./visor-pdf-impresion";
 import { importarModuloConReintento } from "@/lib/modulos-dinamicos";
 
@@ -17,10 +23,8 @@ let modViewer: Promise<ViewerMod> | null = null;
 function cargarViewer(): Promise<ViewerMod> {
   if (!modViewer) {
     pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-    // Los componentes del visor leen la librería desde globalThis.
     (globalThis as unknown as { pdfjsLib: typeof pdfjs }).pdfjsLib = pdfjs;
     modViewer = importarModuloConReintento(() => import("pdfjs-dist/legacy/web/pdf_viewer.mjs")).catch((error) => {
-      // Una precarga fallida no deja una promesa rota para el primer clic.
       modViewer = null;
       throw error;
     });
@@ -43,31 +47,41 @@ export type MotorPdfApi = {
 };
 
 export type MotorPdfProps = {
-  /** Devuelve una URL firmada vigente (se llama de nuevo si la anterior caduca). */
   obtenerUrl: (renovar: boolean) => Promise<string>;
-  /** Bytes ya generados en memoria: evita Blob, iframe y cualquier lectura de red. */
   obtenerBytes?: () => Promise<Uint8Array>;
-  /** Tamaño conocido del archivo; si falta se consulta al almacenamiento. */
   bytes?: number | null;
-  /** El archivo ya está completo en memoria (URL local): se abre sin pedir partes. */
   sinRangos?: boolean;
+  forzarRangos?: boolean;
+  umbralCargaPorPartes?: number;
   paginaInicial?: number | null;
   onPaginas: (total: number) => void;
   onPagina: (n: number) => void;
   onBusqueda: (estado: EstadoBusqueda, actual: number, total: number) => void;
   onError: (mensaje: string) => void;
   onListo: () => void;
+  onFase?: (fase: FaseVisorPdf) => void;
+  onEstrategia?: (estrategia: EstrategiaPdf) => void;
+  onProgresoDescarga?: (descargados: number, total: number) => void;
 };
 
-/** Pide al almacenamiento solo los bytes que pdf.js necesita (Range). */
-async function pedirRango(obtenerUrl: MotorPdfProps["obtenerUrl"], desde: number, hasta: number, signal: AbortSignal) {
-  return pedirArchivoVistaPrevia(obtenerUrl, { headers: { Range: `bytes=${desde}-${hasta - 1}` }, signal });
+async function pedirRango(
+  obtenerUrl: MotorPdfProps["obtenerUrl"],
+  desde: number,
+  hasta: number,
+  signal: AbortSignal,
+  eventos?: EventosPedidoArchivo,
+) {
+  return pedirArchivoVistaPrevia(obtenerUrl, { headers: { Range: `bytes=${desde}-${hasta - 1}` }, signal }, fetch, eventos);
 }
 
-async function tamanoArchivo(obtenerUrl: MotorPdfProps["obtenerUrl"]): Promise<number | null> {
-  const r = await pedirArchivoVistaPrevia(obtenerUrl, { method: "HEAD" });
+async function tamanoArchivo(obtenerUrl: MotorPdfProps["obtenerUrl"], eventos: EventosPedidoArchivo): Promise<number | null> {
+  const r = await pedirArchivoVistaPrevia(obtenerUrl, { method: "HEAD" }, fetch, eventos);
   const n = Number(r.headers.get("content-length"));
   return r.ok && n > 0 ? n : null;
+}
+
+function textoMb(bytes: number): string {
+  return (bytes / (1024 * 1024)).toLocaleString("es-DO", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
 export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf(props, ref) {
@@ -80,6 +94,7 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
   const cb = useRef(props);
   cb.current = props;
   const [cargando, setCargando] = useState(true);
+  const [mensajeCarga, setMensajeCarga] = useState("Preparando documento…");
 
   useImperativeHandle(ref, () => ({
     irAPagina: (n) => {
@@ -129,6 +144,29 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
     let cancelado = false;
     const abortar = new AbortController();
     let tarea: ReturnType<typeof pdfjs.getDocument> | null = null;
+    let faseActual: FaseVisorPdf | "preparacion" = "preparacion";
+    let inicioFase = performance.now();
+    const inicioApertura = inicioFase;
+
+    const marcarFase = (fase: FaseVisorPdf) => {
+      const ahora = performance.now();
+      console.debug("[visor] fase", {
+        faseAnterior: faseActual,
+        fase,
+        msFaseAnterior: Math.round(ahora - inicioFase),
+        msDesdeApertura: Math.round(ahora - inicioApertura),
+      });
+      faseActual = fase;
+      inicioFase = ahora;
+      setMensajeCarga(fase === "enlace" ? "Obteniendo enlace firmado…" : fase === "descarga" ? "Descargando documento…" : fase === "lectura" ? "Leyendo PDF…" : "Pintando primera página…");
+      cb.current.onFase?.(fase);
+    };
+    const eventos: EventosPedidoArchivo = { alCambiarFase: marcarFase };
+    const progreso = (descargados: number, total: number) => {
+      if (cancelado) return;
+      setMensajeCarga(total > 0 ? `Descargando ${textoMb(descargados)} de ${textoMb(total)} MB` : `Descargando ${textoMb(descargados)} MB…`);
+      cb.current.onProgresoDescarga?.(descargados, total);
+    };
 
     (async () => {
       try {
@@ -156,9 +194,14 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
         });
         let primeraPaginaLista = false;
         bus.on("pagerendered", (e: { error?: unknown }) => {
-          if (e.error) { cb.current.onError("No se pudo mostrar esta página del PDF."); return; }
+          if (e.error) {
+            cb.current.onError(mensajeErrorPdf(e.error, "pintado"));
+            setCargando(false);
+            return;
+          }
           if (primeraPaginaLista) return;
           primeraPaginaLista = true;
+          console.debug("[visor] pintado", { msDesdeApertura: Math.round(performance.now() - inicioApertura), msLecturaYPintado: Math.round(performance.now() - inicioFase) });
           setCargando(false);
           cb.current.onListo();
         });
@@ -167,29 +210,28 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
           const total = e.matchesCount?.total ?? 0;
           const actual = e.matchesCount?.current ?? 0;
           if (!consulta.current) return;
-          const estado: EstadoBusqueda =
-            e.state === v.FindState.PENDING
-              ? "buscando"
-              : e.state === v.FindState.NOT_FOUND
-                ? "sin-resultados"
-                : e.state === v.FindState.WRAPPED
-                  ? "vuelta"
-                  : total > 0
-                    ? "encontrada"
-                    : e.state === undefined
-                      ? "buscando"
-                      : "sin-resultados";
+          const estado: EstadoBusqueda = e.state === v.FindState.PENDING
+            ? "buscando"
+            : e.state === v.FindState.NOT_FOUND
+              ? "sin-resultados"
+              : e.state === v.FindState.WRAPPED
+                ? "vuelta"
+                : total > 0
+                  ? "encontrada"
+                  : e.state === undefined
+                    ? "buscando"
+                    : "sin-resultados";
           cb.current.onBusqueda(estado, actual, total);
         };
         bus.on("updatefindcontrolstate", informar);
         bus.on("updatefindmatchescount", informar);
 
-        // Archivos pequeños: una sola descarga. Pesados: por partes.
         const obtener = cb.current.obtenerUrl;
         let bytes = cb.current.bytes ?? null;
-        if (!cb.current.sinRangos && (!bytes || bytes <= 0)) bytes = await tamanoArchivo(obtener).catch(() => null);
-        // Recursos de pdf.js servidos por la propia app: imágenes JPEG 2000/JBIG2
-        // (sellos y escudos de documentos oficiales) y fuentes estándar no incrustadas.
+        const umbral = cb.current.umbralCargaPorPartes ?? UMBRAL_CARGA_POR_PARTES;
+        if (!cb.current.obtenerBytes && !cb.current.sinRangos && (!bytes || bytes <= 0)) {
+          bytes = await tamanoArchivo(obtener, eventos).catch(() => null);
+        }
         const base = `${window.location.origin}/pdfjs`;
         const comun = {
           isEvalSupported: false,
@@ -201,40 +243,60 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
           cMapPacked: true,
           iccUrl: `${base}/iccs/`,
         };
+
         if (cb.current.obtenerBytes) {
+          cb.current.onEstrategia?.("completo");
+          marcarFase("lectura");
           const data = await cb.current.obtenerBytes();
           if (cancelado) return;
           tarea = pdfjs.getDocument({ ...comun, data });
-        } else if (cb.current.sinRangos || !bytes || bytes <= UMBRAL_CARGA_POR_PARTES) {
-          const respuesta = await pedirArchivoVistaPrevia(obtener, { signal: abortar.signal });
-          const data = new Uint8Array(await respuesta.arrayBuffer());
-          if (cancelado) return;
-          tarea = pdfjs.getDocument({ ...comun, data });
         } else {
-          const primera = await pedirRango(obtener, 0, Math.min(bytes, BYTES_INICIALES_PDF), abortar.signal);
-          const datos = new Uint8Array(await primera.arrayBuffer());
-          if (primera.status === 200) {
-            // El almacenamiento devolvió el archivo completo (sin rangos).
-            tarea = pdfjs.getDocument({ ...comun, data: datos });
+          const usarRangos = !cb.current.sinRangos && Boolean(cb.current.forzarRangos || (bytes && bytes > umbral));
+          cb.current.onEstrategia?.(usarRangos ? "partes" : "completo");
+          if (!usarRangos) {
+            const respuesta = await pedirArchivoVistaPrevia(obtener, { signal: abortar.signal }, fetch, eventos);
+            const data = await leerCuerpoCompleto(respuesta, progreso);
+            if (cancelado) return;
+            marcarFase("lectura");
+            tarea = pdfjs.getDocument({ ...comun, data });
           } else {
             const total = bytes;
-            class TransporteRangos extends pdfjs.PDFDataRangeTransport {
-              requestDataRange(desde: number, hasta: number) {
-                pedirRango(obtener, desde, Math.min(hasta, total), abortar.signal)
-                  .then(async (r) => {
-                    const b = new Uint8Array(await r.arrayBuffer());
-                    if (!cancelado) this.onDataRange(desde, r.status === 200 ? b.slice(desde, Math.min(hasta, total)) : b);
-                  })
-                  .catch((e) => {
-                    if (!cancelado && (e as Error).name !== "AbortError")
-                      cb.current.onError("Se perdió la conexión al leer el documento. Ciérralo y vuelve a abrirlo.");
-                  });
+            if (!total || total <= 0) throw new Error("Descarga: no se pudo determinar el tamaño necesario para leer por partes.");
+            const hasta = Math.min(total, BYTES_INICIALES_PDF);
+            const primera = await pedirRango(obtener, 0, hasta, abortar.signal, eventos);
+            const datos = await leerCuerpoCompleto(primera, progreso);
+            if (cancelado) return;
+            if (primera.status === 200) {
+              cb.current.onEstrategia?.("completo");
+              marcarFase("lectura");
+              tarea = pdfjs.getDocument({ ...comun, data: datos });
+            } else {
+              if (!respuestaRangoValida(primera, 0, hasta)) {
+                throw new Error("Descarga: el almacenamiento no confirmó correctamente la lectura parcial (se esperaba HTTP 206 y Content-Range). Reintenta con el archivo completo.");
               }
-              abort() {
-                abortar.abort();
+              marcarFase("lectura");
+              class TransporteRangos extends pdfjs.PDFDataRangeTransport {
+                requestDataRange(desde: number, hastaSolicitado: number) {
+                  const limite = Math.min(hastaSolicitado, total);
+                  pedirRango(obtener, desde, limite, abortar.signal)
+                    .then(async (r) => {
+                      if (!respuestaRangoValida(r, desde, limite)) {
+                        throw new Error("Descarga: una lectura parcial no devolvió el intervalo solicitado. Reintenta con el archivo completo.");
+                      }
+                      return leerCuerpoCompleto(r);
+                    })
+                    .then((b) => { if (!cancelado) this.onDataRange(desde, b); })
+                    .catch((e) => {
+                      if (!cancelado && (e as Error).name !== "AbortError") {
+                        cb.current.onError(mensajeErrorPdf(e, "descarga"));
+                        setCargando(false);
+                      }
+                    });
+                }
+                abort() { abortar.abort(); }
               }
+              tarea = pdfjs.getDocument({ ...comun, range: new TransporteRangos(total, datos) });
             }
-            tarea = pdfjs.getDocument({ ...comun, range: new TransporteRangos(total, datos) });
           }
         }
         const pdf = await tarea.promise;
@@ -244,13 +306,14 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
         }
         pdfRef.current = pdf;
         cb.current.onPaginas(pdf.numPages);
+        marcarFase("pintado");
         viewer.setDocument(pdf);
         linkService.setDocument(pdf, null);
       } catch (e) {
         if (cancelado) return;
         const msg = e instanceof Error ? e.message : String(e);
-        console.error("[visor normativa] no se pudo abrir el PDF", msg);
-        cb.current.onError(mensajeErrorPdf(msg));
+        console.error("[visor] no se pudo abrir el PDF", { fase: faseActual, msg });
+        cb.current.onError(mensajeErrorPdf(e, faseActual === "preparacion" ? "lectura" : faseActual));
         setCargando(false);
       }
     })();
@@ -272,8 +335,8 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
         <div ref={interior} className="pdfViewer" />
       </div>
       {cargando && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[13px] text-muted-foreground">
-          Mostrando…
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-4 text-center text-[13px] text-muted-foreground" role="status" aria-live="polite">
+          {mensajeCarga}
         </div>
       )}
     </div>

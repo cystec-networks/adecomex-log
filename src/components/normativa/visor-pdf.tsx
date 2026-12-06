@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { EstadoBusqueda, MotorPdfApi } from "./visor-pdf-motor";
 import { importarModuloConReintento } from "@/lib/modulos-dinamicos";
+import type { EstrategiaPdf, FaseVisorPdf } from "@/lib/documento-vista-previa";
 
 const MotorPdf = lazy(() => importarModuloConReintento(() => import("./visor-pdf-motor")));
 const MotorPdfSimple = lazy(() => importarModuloConReintento(() => import("./visor-pdf-simple")));
@@ -46,6 +47,11 @@ export type VisorPdfProps = {
   bytes?: number | null;
   /** Archivo completo en memoria (URL local): se abre sin pedir partes. */
   sinRangos?: boolean;
+  forzarRangos?: boolean;
+  umbralCargaPorPartes?: number;
+  onFase?: (fase: FaseVisorPdf) => void;
+  onEstrategia?: (estrategia: EstrategiaPdf) => void;
+  onProgresoDescarga?: (descargados: number, total: number) => void;
   paginasIniciales?: number | null;
   pagina?: number | null;
   /** Se está preparando el archivo (antes de que el motor pueda abrirlo). */
@@ -70,6 +76,11 @@ export function VisorPdf({
   modoSimple = false,
   bytes,
   sinRangos,
+  forzarRangos,
+  umbralCargaPorPartes,
+  onFase,
+  onEstrategia,
+  onProgresoDescarga,
   paginasIniciales,
   pagina,
   cargando,
@@ -313,6 +324,11 @@ export function VisorPdf({
               {...(obtenerBytes ? { obtenerBytes } : {})}
               bytes={bytes}
               sinRangos={sinRangos}
+              forzarRangos={forzarRangos}
+              umbralCargaPorPartes={umbralCargaPorPartes}
+              onFase={onFase}
+              onEstrategia={onEstrategia}
+              onProgresoDescarga={onProgresoDescarga}
               paginaInicial={pagina}
               onPaginas={setTotal}
               onPagina={setActual}

@@ -42,6 +42,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ActualizadoBadge, HistorialDocumentoButton, useNombresUsuarios } from "@/components/documento-historial";
 import { describirAuditoria, fmtFechaHora, fueReemplazado } from "@/lib/documento-versiones";
+import { combinarAuditoriasExpediente, etiquetaPruebaAuditoria } from "@/lib/auditoria-expediente";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
@@ -5361,16 +5362,19 @@ function GastosBlock({ expedienteId, gastos }: { expedienteId: string; gastos: a
 
 
 function TabAuditoria({ expedienteId }: { expedienteId: string }) {
-  const { data } = useQuery({
+  const { data = [], error, isLoading } = useQuery({
     queryKey: ["auditoria", expedienteId],
-    queryFn: async () => (await supabase
-      .from("auditoria")
-      .select("*")
-      .eq("entidad_id", expedienteId)
-      .order("created_at", { ascending: false })
-      .limit(100)).data ?? [],
+    queryFn: async () => {
+      const [directas, almacenamiento] = await Promise.all([
+        supabase.from("auditoria").select("*").eq("entidad_id", expedienteId).order("created_at", { ascending: false }).limit(100),
+        supabase.from("auditoria").select("*").eq("entidad", "almacenamiento").filter("cambios->>rutas", "ilike", `%${expedienteId}/%`).order("created_at", { ascending: false }).limit(100),
+      ]);
+      if (directas.error) throw directas.error;
+      if (almacenamiento.error) throw almacenamiento.error;
+      return combinarAuditoriasExpediente(directas.data ?? [], almacenamiento.data ?? []);
+    },
   });
-  const nombresAud = useNombresUsuarios((data ?? []).map((a: any) => a.usuario_id));
+  const nombresAud = useNombresUsuarios(data.map((a: any) => a.usuario_id));
   return (
     <Card>
       <CardHeader><CardTitle className="text-base">Bitácora</CardTitle></CardHeader>
@@ -5380,15 +5384,23 @@ function TabAuditoria({ expedienteId }: { expedienteId: string }) {
             <tr><th className="text-left px-4 py-2">Fecha</th><th className="text-left">Usuario</th><th className="text-left">Entidad</th><th className="text-left">Acción</th></tr>
           </thead>
           <tbody>
-            {(data ?? []).map((a: any) => (
-              <tr key={a.id} className="border-b last:border-0">
-                <td className="px-4 py-2 text-xs whitespace-nowrap">{fmtFechaHora(a.created_at)}</td>
-                <td className="text-xs">{a.usuario_id ? nombresAud[a.usuario_id] ?? "Usuario" : <span className="text-muted-foreground">—</span>}</td>
-                <td className="text-xs text-muted-foreground">{a.entidad}</td>
-                <td className={`text-xs ${describirAuditoria(a) === a.accion ? "font-mono" : ""}`} title={a.cambios?.archivo_anterior ? `Anterior: ${a.cambios.archivo_anterior}\nNuevo: ${a.cambios.archivo_nuevo ?? ""}` : undefined}>{describirAuditoria(a)}</td>
-              </tr>
-            ))}
-            {(!data || data.length === 0) && <tr><td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">Sin registros aún.</td></tr>}
+            {data.map((a: any) => {
+              const descripcion = describirAuditoria(a);
+              const etiquetaPrueba = etiquetaPruebaAuditoria(a, data);
+              return (
+                <tr key={a.id} className="border-b last:border-0">
+                  <td className="px-4 py-2 text-xs whitespace-nowrap">{fmtFechaHora(a.created_at)}</td>
+                  <td className="text-xs">{a.usuario_id ? nombresAud[a.usuario_id] ?? "Usuario" : <span className="text-muted-foreground">—</span>}</td>
+                  <td className="text-xs text-muted-foreground">{a.entidad}</td>
+                  <td className={`text-xs ${descripcion === a.accion ? "font-mono" : ""}`} title={a.cambios?.archivo_anterior ? `Anterior: ${a.cambios.archivo_anterior}\nNuevo: ${a.cambios.archivo_nuevo ?? ""}` : undefined}>
+                    {descripcion}{etiquetaPrueba && descripcion !== etiquetaPrueba ? <span className="block text-[11px] text-muted-foreground">{etiquetaPrueba}</span> : null}
+                  </td>
+                </tr>
+              );
+            })}
+            {isLoading && <tr><td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">Cargando Bitácora…</td></tr>}
+            {error && <tr><td colSpan={4} className="px-4 py-8 text-center text-destructive">No se pudo cargar la Bitácora: {error instanceof Error ? error.message : "error desconocido"}</td></tr>}
+            {!isLoading && !error && data.length === 0 && <tr><td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">Sin registros aún.</td></tr>}
           </tbody>
         </table>
       </CardContent>
