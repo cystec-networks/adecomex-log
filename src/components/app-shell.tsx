@@ -36,7 +36,7 @@ import { borrarHistorialSesion } from "@/lib/asistente-virtual";
 import { useListadoExpedientesPreview } from "@/components/use-listado-expedientes-preview";
 import { useInterfazEscritorioPreview } from "@/components/use-interfaz-escritorio-preview";
 import { TamanoInterfazControl } from "@/components/tamano-interfaz-control";
-import { ANCHO_MINIMO_ESCRITORIO } from "@/lib/interfaz-escritorio-vista-previa";
+import { ANCHO_MENU_FIJO, ANCHO_MINIMO_ESCRITORIO } from "@/lib/interfaz-escritorio-vista-previa";
 
 type SubItem = {
   to: string;
@@ -487,6 +487,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const interfaz = useInterfazEscritorioPreview();
   const listadoCompacto = (pathname === "/expedientes" || pathname === "/expedientes/") && listadoPreview.activa;
   const escritorioFijo = interfaz.activa && interfaz.modo === "escritorio";
+  // Below ANCHO_MENU_FIJO the sidebar stays as icons; opening it overlays content instead of pushing it.
+  const [estrecho, setEstrecho] = useState(false);
+  const [abiertoSobre, setAbiertoSobre] = useState(false);
+  useEffect(() => {
+    const consulta = window.matchMedia(`(max-width: ${ANCHO_MENU_FIJO - 0.02}px)`);
+    const actualizar = () => { setEstrecho(consulta.matches); setAbiertoSobre(false); };
+    actualizar();
+    consulta.addEventListener("change", actualizar);
+    return () => consulta.removeEventListener("change", actualizar);
+  }, []);
+  useEffect(() => { setAbiertoSobre(false); }, [pathname]);
+  const menuSobre = escritorioFijo && estrecho;
   const estiloBarra = escritorioFijo
     ? interfaz.tamano === "compacta" ? "h-10 gap-2 px-3" : interfaz.tamano === "normal" ? "h-12 gap-2 px-3" : "h-14 gap-3 px-4"
     : listadoCompacto ? "h-10 gap-2 px-3" : "h-14 gap-3 px-4";
@@ -502,14 +514,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <SidebarProvider {...(interfaz.activa ? {
-      open: interfaz.menuAbierto,
-      onOpenChange: (menuAbierto: boolean) => interfaz.actualizar({ menuAbierto }),
+      open: menuSobre ? abiertoSobre : interfaz.menuAbierto,
+      onOpenChange: (menuAbierto: boolean) => { if (menuSobre) setAbiertoSobre(menuAbierto); else interfaz.actualizar({ menuAbierto }); },
       mobileBreakpoint: ANCHO_MINIMO_ESCRITORIO,
     } : {})}>
       <div
         className={`min-h-screen flex w-full bg-background ${interfaz.activa ? "interfaz-escritorio-previa" : ""}`}
         data-modo-interfaz={interfaz.modo}
         data-tamano-interfaz={interfaz.tamano}
+        data-menu-sobre={menuSobre && abiertoSobre ? "true" : undefined}
       >
         <AppSidebarInner />
         <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">

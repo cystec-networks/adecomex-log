@@ -224,7 +224,7 @@ function Expedientes() {
   });
 
   const filtrosActivos = hayFiltrosListado(q, estado, etaFilter, soloUrgentes);
-  const filtrosPanel = [estado !== "todos", etaFilter !== "all", soloUrgentes].filter(Boolean).length;
+  const filtrosPanel = [estado !== "todos", etaFilter !== "all"].filter(Boolean).length;
   const totalPestana = (data ?? []).filter(e => tipo === "completados" ? e.estado === "completado" : e.estado !== "completado" && (tipo === "todos" || detectTipo(e) === tipo)).length;
   const completadosCoincidentes = preview.activa && tipo !== "completados" ? coincidenciasEnCompletados(data ?? [], q).length : 0;
   const quitarFiltros = () => {
@@ -657,7 +657,9 @@ function Expedientes() {
                 <SelectItem value="7">Por llegar (≤7 días)</SelectItem>
               </SelectContent>
             </Select>
-            <Toggle
+              </PopoverContent>
+            </Popover> : null}
+            {escritorioFijo && <Toggle
               pressed={soloUrgentes}
               onPressedChange={setSoloUrgentes}
               size="sm"
@@ -666,9 +668,8 @@ function Expedientes() {
             >
               {preview.activa && soloUrgentes ? <Check className="h-3.5 w-3.5" /> : <AlarmClock className="h-3.5 w-3.5" />}
               <span className="text-xs">Solo urgentes ETA</span>
-            </Toggle>
-              </PopoverContent>
-            </Popover> : <>
+            </Toggle>}
+            {escritorioFijo ? null : <>
             <Select value={estado} onValueChange={setEstado}>
               <SelectTrigger title={estado === "todos" ? "Todos los estados" : "Estado seleccionado"} className={`${escritorioFijo ? "w-full" : preview.activa ? "w-[118px]" : "w-[136px]"} px-2 h-8 text-xs ${preview.activa && estado !== "todos" ? "border-primary bg-primary text-primary-foreground" : ""}`}>{preview.activa ? <span className="truncate">{estado === "todos" ? "Estado: todos" : `Estado: ${estado.includes(",") ? "Dashboard" : ESTADO_LABEL[estado] ?? estado}`}</span> : <SelectValue />}</SelectTrigger>
               <SelectContent>

@@ -638,3 +638,7 @@
 
 /* Inline alert/actions never inherit the 30px form-button height. */
 .interfaz-escritorio-previa[data-modo-interfaz="escritorio"] .expedientes-listado-preview[data-densidad="compacta"] tbody [data-slot="button"] { height: 1.5rem; }
+
+/* Narrow desktop (<1200 px): opened sidebar overlays content; the gap keeps the icon width. */
+.interfaz-escritorio-previa[data-menu-sobre="true"] .group.peer > div:first-child { width: var(--sidebar-width-icon); }
+.interfaz-escritorio-previa[data-menu-sobre="true"] .group.peer > div:nth-child(2) { z-index: 40; box-shadow: 0 10px 30px rgb(0 0 0 / 0.25); }

@@ -1,6 +1,8 @@
 import { USUARIO_VISTA_PREVIA_BARRA } from "./barra-expediente-vista-previa";
 
 export const ANCHO_MINIMO_ESCRITORIO = 1000;
+/** Below this window width the sidebar shows icons only and opens over the content. */
+export const ANCHO_MENU_FIJO = 1200;
 export const EVENTO_INTERFAZ_ESCRITORIO = "adecomex:interfaz-escritorio-preferencia";
 export const TAMANOS_INTERFAZ = ["compacta", "normal", "amplia"] as const;
 export type TamanoInterfaz = typeof TAMANOS_INTERFAZ[number];
