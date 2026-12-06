@@ -53,7 +53,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ArrowLeft, CheckCircle2, Circle, Clock, Upload, Plus, FileText, AlertTriangle, DollarSign, Pencil, Trash2, Copy, ExternalLink, Search, Scale, ShieldCheck, LayoutGrid, FileCheck, Download, Check, FileOutput, ChevronDown, ChevronRight, RefreshCw, Globe, Ship, Container, MoreVertical, Printer, Repeat2, Mail, Undo2 } from "lucide-react";
 import { Dispatch, Fragment, SetStateAction, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CLAVE_PANEL_DOS_NIVELES, fichaParaAviso } from "@/lib/panel-expediente-dos-niveles";
+import { CLAVE_PANEL_DOS_NIVELES, CLAVE_CUENTA_SOLICITUD_ORIGINAL, claveLocalSolicitudOriginal, fichaParaAviso, normalizarPreferenciaSolicitudOriginal, type PreferenciaSolicitudOriginal } from "@/lib/panel-expediente-dos-niveles";
+import { elegirPreferenciaSincronizada, guardarPreferenciaCuenta, leerPreferenciaCuenta } from "@/lib/preferencias-cuenta";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { fmtLocalDate, parseLocalDate, daysFromToday, hoyRD, hoyRDISO } from "@/lib/dates";
@@ -699,6 +700,49 @@ function AccionesOcasionalesGuardado({ expedienteId }: { expedienteId: string })
   </>;
 }
 
+function useSolicitudOriginalPreference(activa: boolean, usuarioId: string | undefined) {
+  const [preferencia, setPreferencia] = useState<PreferenciaSolicitudOriginal>({ abierto: false });
+  const revision = useRef(0);
+
+  useEffect(() => {
+    revision.current += 1;
+    const propia = revision.current;
+    if (!activa || !usuarioId) {
+      setPreferencia({ abierto: false });
+      return;
+    }
+    let local: PreferenciaSolicitudOriginal = { abierto: false };
+    try {
+      const guardada = localStorage.getItem(claveLocalSolicitudOriginal(usuarioId));
+      if (guardada) local = normalizarPreferenciaSolicitudOriginal(JSON.parse(guardada));
+      else {
+        const anterior = localStorage.getItem("exp-section-datos-solicitud-original");
+        if (anterior !== null) local = { abierto: anterior === "1" };
+      }
+    } catch { /* La preferencia plegada es el respaldo seguro. */ }
+    setPreferencia(local);
+    void leerPreferenciaCuenta(supabase, usuarioId, CLAVE_CUENTA_SOLICITUD_ORIGINAL).then(remota => {
+      if (revision.current !== propia) return;
+      const eleccion = elegirPreferenciaSincronizada(local, remota, normalizarPreferenciaSolicitudOriginal);
+      setPreferencia(eleccion.valor);
+      try { localStorage.setItem(claveLocalSolicitudOriginal(usuarioId), JSON.stringify(eleccion.valor)); } catch { /* Cuenta principal. */ }
+    }).catch(() => { /* La copia local sigue disponible sin conexión. */ });
+  }, [activa, usuarioId]);
+
+  const alternar = useCallback(() => {
+    if (!activa || !usuarioId) return;
+    revision.current += 1;
+    const siguiente: PreferenciaSolicitudOriginal = { abierto: !preferencia.abierto, actualizadoEn: new Date().toISOString() };
+    setPreferencia(siguiente);
+    try { localStorage.setItem(claveLocalSolicitudOriginal(usuarioId), JSON.stringify(siguiente)); } catch { /* Cuenta principal. */ }
+    void guardarPreferenciaCuenta(supabase, usuarioId, CLAVE_CUENTA_SOLICITUD_ORIGINAL, siguiente).catch(() => {
+      toast.info("La apertura se recordará en este navegador; no se pudo sincronizar con tu cuenta");
+    });
+  }, [activa, preferencia.abierto, usuarioId]);
+
+  return { abierto: preferencia.abierto, alternar };
+}
+
 function DetalleExpediente() {
   const marco = useMarcoComun();
   const { id } = Route.useParams();
@@ -727,6 +771,9 @@ function DetalleExpediente() {
     try { setPreferenciaPanel(localStorage.getItem(CLAVE_PANEL_DOS_NIVELES)); } catch { setPreferenciaPanel(null); }
   }, [usuarioBarra?.id]);
   const panelDos = barraPrevia && !isNuevo && preferenciaPanel !== "anterior";
+  const solicitudOriginal = useSolicitudOriginalPreference(panelDos, usuarioBarra?.id);
+  const [descripcionExpandida, setDescripcionExpandida] = useState(false);
+  useEffect(() => setDescripcionExpandida(false), [id]);
   const cambiarPanel = () => {
     const siguiente = panelDos ? "anterior" : "activo";
     setPreferenciaPanel(siguiente);
@@ -1395,13 +1442,13 @@ function DetalleExpediente() {
           </div>
   );
   const requisitosControl = (
-          <div className="flex h-8 min-w-0 items-center gap-1.5">
+          <div className={cn("flex min-w-0 items-center gap-1.5", panelDos ? "h-6" : "h-8")}>
             <Label className="mb-0 whitespace-nowrap text-xs text-muted-foreground md:text-sm">Requisitos cumplidos:</Label>
             <span className="text-xs font-medium md:text-sm" title="Hitos del Checklist de Despacho + documentos del Checklist de Recepción recibidos + permisos aprobados (sin contar «No aplica»)">{etapa.cumplidos} de {etapa.total}</span>
           </div>
   );
-  const inspeccionControl = (<>
-          <div className="flex min-h-8 min-w-0 items-center gap-1.5">
+  const tipoInspeccionControl = (
+          <div className={cn("flex min-w-0 items-center gap-1.5", panelDos ? "min-h-6" : "min-h-8")}>
             <Label className="mb-0 whitespace-nowrap text-xs text-muted-foreground md:text-sm">Tipo de Inspección:</Label>
             {/* El selector de la ficha Generales se monta en este host; el texto de respaldo solo se ve mientras ese selector no esté montado, para no mostrar el valor dos veces. */}
             <div className="min-w-0 [&:has([role=combobox])>[data-inspeccion-respaldo]]:hidden">
@@ -1409,73 +1456,76 @@ function DetalleExpediente() {
               <span data-inspeccion-respaldo className="text-xs font-medium text-foreground md:text-sm">{expData.canal_riesgo || "—"}</span>
             </div>
           </div>
-          <CampoHeader etiqueta="N.º de permiso" valor={permisosNumeros} largo />
-  </>);
-  const bloqueAvisos = (<>
-        {!isNuevo && (
-          <div className="mt-1 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-1.5">
-            <Label className="mb-0 whitespace-nowrap text-xs leading-5 text-muted-foreground md:text-sm">Descripción:</Label>
-            <span className={cn(panelDos ? "whitespace-pre-wrap" : "line-clamp-3", "min-w-0 break-words text-xs font-medium leading-5 md:text-sm")} title={expData.descripcion_mercancia ?? "—"}>
-              {expData.descripcion_mercancia || "—"}
-            </span>
-          </div>
-        )}
-        {!isNuevo && <div className="mt-1"><AvisoDocumentosCombinados documentos={combinados} /></div>}
-        {!isNuevo && pendientesAvance.length > 0 && (
-          <div className="expediente-header-alertas mt-1 flex min-w-0 flex-wrap gap-x-3 gap-y-0 text-destructive" role="status" aria-label="Pendientes para avanzar">
-            <span className="font-semibold">Pendientes para avanzar:</span>
-            {pendientesAvance.map((p) => <span key={p} className="break-words">{p}</span>)}
-          </div>
-        )}
-        {!isNuevo && alertasHeader.length > 0 && (
-          <div className="expediente-header-alertas mt-1 flex min-w-0 flex-wrap gap-x-3 gap-y-0 text-destructive" role="status" aria-label="Avisos del expediente">
-            <span className="font-semibold">Avisos:</span>
-            {alertasHeader.map((alerta) => <span key={alerta} className="break-words">{alerta}</span>)}
-          </div>
-        )}
-        {!isNuevo && <AvisosSeguimientoSiga exp={expData} onAvanzarManifestado={() => updateEstado.mutate("manifestado")} />}
-        {!isNuevo && (
-          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs md:text-sm" role="status" aria-label="Estado de la confirmación al cliente">
-            <span className="text-muted-foreground">Confirmación al cliente:</span>
-            {!confirmacionCorreo ? (
-              <span className="font-medium text-muted-foreground">No enviada</span>
-            ) : confirmacionCorreo.estado === "enviada" ? (
-              <span className="font-medium text-emerald-600 dark:text-emerald-400">
-                Enviada{confirmacionCorreo.enviado_en ? ` el ${fmtLocalDate(confirmacionCorreo.enviado_en)}` : ""}
-              </span>
-            ) : confirmacionCorreo.estado === "borrador" ? (
-              <span className="font-medium text-primary">Borrador listo para revisar</span>
-            ) : confirmacionCorreo.estado === "descartada" ? (
-              <span className="font-medium text-muted-foreground">No enviada (descartada)</span>
-            ) : (
-              <span className="font-medium text-amber-600 dark:text-amber-400">Pendiente de envío</span>
-            )}
-            <Button size="sm" variant="outline" className="h-6 px-2 text-xs" disabled={enviarConfirmacion.isPending} onClick={() => enviarConfirmacion.mutate()}>
-              <Mail className="h-3.5 w-3.5 mr-1" />{enviarConfirmacion.isPending ? "Preparando…" : confirmacionCorreo ? "Reenviar confirmación" : "Enviar confirmación por correo al cliente"}
-            </Button>
-          </div>
-        )}
-        {!isNuevo && borradorConf && (
-          <section className="mt-2 min-w-0 space-y-2 border-t pt-2 text-[13px]" aria-label="Revisar confirmación al cliente">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-xs text-muted-foreground">Revisa y edita la confirmación. No se enviará hasta presionar «Enviar ahora»; se responderá dentro del hilo original del cliente.</p>
-              <div className="flex gap-2">
-                <Button size="sm" disabled={aprobarConfirmacion.isPending || descartarConfirmacion.isPending} onClick={() => aprobarConfirmacion.mutate()}>{aprobarConfirmacion.isPending ? "Enviando…" : "Enviar ahora"}</Button>
-                <Button size="sm" variant="outline" disabled={aprobarConfirmacion.isPending || descartarConfirmacion.isPending} onClick={() => { if (confirm("¿Descartar esta confirmación sin enviar nada?")) descartarConfirmacion.mutate(); }}>Descartar</Button>
-              </div>
-            </div>
-            <div className="grid gap-2 md:grid-cols-2">
-              <label className="min-w-0 space-y-1"><span className="text-xs text-muted-foreground">Para</span><Textarea rows={2} className="min-h-16 resize-none [field-sizing:content] break-words" value={borradorConf.para} onChange={(e) => setBorradorConf({ ...borradorConf, para: e.target.value })} /></label>
-              <label className="min-w-0 space-y-1"><span className="text-xs text-muted-foreground">CC</span><Textarea rows={2} className="min-h-16 resize-none [field-sizing:content] break-words" value={borradorConf.cc} onChange={(e) => setBorradorConf({ ...borradorConf, cc: e.target.value })} /></label>
-            </div>
-            <label className="block space-y-1"><span className="text-xs text-muted-foreground">Asunto</span><Input value={borradorConf.asunto} onChange={(e) => setBorradorConf({ ...borradorConf, asunto: e.target.value })} /></label>
-            <div className="grid min-w-0 gap-3 md:grid-cols-2">
-              <label className="block min-w-0 space-y-1"><span className="text-xs text-muted-foreground">Cuerpo</span><Textarea rows={16} className="h-[26rem] resize-none" value={borradorConf.cuerpo} onChange={(e) => setBorradorConf({ ...borradorConf, cuerpo: e.target.value })} /></label>
-              <div className="min-w-0 space-y-1"><span className="text-xs text-muted-foreground">Vista previa como la recibirá el cliente</span><div className="h-[26rem] overflow-auto break-words rounded-md border bg-card p-3" dangerouslySetInnerHTML={{ __html: cuerpoHtmlConfirmacion(borradorConf.cuerpo) }} /></div>
-            </div>
-          </section>
-        )}
-  </>);
+  );
+  const permisoControl = <CampoHeader etiqueta="N.º de permiso" valor={permisosNumeros} largo />;
+  const inspeccionControl = <>{tipoInspeccionControl}{permisoControl}</>;
+  const descripcionMercancia = String(expData.descripcion_mercancia ?? "");
+  const descripcionLarga = descripcionMercancia.length > 90 || descripcionMercancia.includes("\n");
+  const descripcionControl = !isNuevo && (
+    <div className={cn("grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-1.5", panelDos && !descripcionExpandida ? "h-6 items-center" : "mt-1 items-start")}>
+      <Label className="mb-0 whitespace-nowrap text-xs leading-5 text-muted-foreground md:text-sm">Descripción:</Label>
+      <div className={cn("flex min-w-0 gap-2", panelDos && !descripcionExpandida ? "items-center" : "items-start")}>
+        <span className={cn(panelDos ? (descripcionExpandida ? "whitespace-pre-wrap" : "truncate") : "line-clamp-3", "min-w-0 break-words text-xs font-medium leading-5 md:text-sm")} title={descripcionMercancia || "—"}>
+          {descripcionMercancia || "—"}
+        </span>
+        {panelDos && descripcionLarga && <button type="button" className="shrink-0 text-xs font-medium text-primary underline underline-offset-2" onClick={() => setDescripcionExpandida(v => !v)} aria-expanded={descripcionExpandida}>{descripcionExpandida ? "ver menos" : "ver más"}</button>}
+      </div>
+    </div>
+  );
+  const avisosCombinadosControl = !isNuevo && <div className={panelDos ? undefined : "mt-1"}><AvisoDocumentosCombinados documentos={combinados} /></div>;
+  const pendientesControl = !isNuevo && pendientesAvance.length > 0 && (
+    <div className={cn("expediente-header-alertas flex min-w-0 flex-wrap gap-x-3 gap-y-0 text-destructive", !panelDos && "mt-1")} role="status" aria-label="Pendientes para avanzar">
+      <span className="font-semibold">Pendientes para avanzar:</span>
+      {pendientesAvance.map((p) => <span key={p} className="break-words" title={p}>{p}</span>)}
+    </div>
+  );
+  const alertasControl = !isNuevo && alertasHeader.length > 0 && (
+    <div className={cn("expediente-header-alertas flex min-w-0 flex-wrap gap-x-3 gap-y-0 text-destructive", !panelDos && "mt-1")} role="status" aria-label="Avisos del expediente">
+      <span className="font-semibold">Avisos:</span>
+      {alertasHeader.map((alerta) => <span key={alerta} className="break-words" title={alerta}>{alerta}</span>)}
+    </div>
+  );
+  const seguimientoControl = !isNuevo && <AvisosSeguimientoSiga exp={expData} onAvanzarManifestado={() => updateEstado.mutate("manifestado")} />;
+  const confirmacionControl = !isNuevo && (
+    <div className={cn("flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs md:text-sm", panelDos ? "min-h-6" : "mt-1")} role="status" aria-label="Estado de la confirmación al cliente">
+      <span className="text-muted-foreground">Confirmación al cliente:</span>
+      {!confirmacionCorreo ? (
+        <span className="font-medium text-muted-foreground">No enviada</span>
+      ) : confirmacionCorreo.estado === "enviada" ? (
+        <span className="font-medium text-emerald-600 dark:text-emerald-400">Enviada{confirmacionCorreo.enviado_en ? ` el ${fmtLocalDate(confirmacionCorreo.enviado_en)}` : ""}</span>
+      ) : confirmacionCorreo.estado === "borrador" ? (
+        <span className="font-medium text-primary">Borrador listo para revisar</span>
+      ) : confirmacionCorreo.estado === "descartada" ? (
+        <span className="font-medium text-muted-foreground">No enviada (descartada)</span>
+      ) : (
+        <span className="font-medium text-amber-600 dark:text-amber-400">Pendiente de envío</span>
+      )}
+      <Button size="sm" variant="outline" className={cn("px-2 text-xs", panelDos ? "h-5" : "h-6")} disabled={enviarConfirmacion.isPending} onClick={() => enviarConfirmacion.mutate()}>
+        <Mail className="h-3.5 w-3.5 mr-1" />{enviarConfirmacion.isPending ? "Preparando…" : confirmacionCorreo ? "Reenviar confirmación" : "Enviar confirmación por correo al cliente"}
+      </Button>
+    </div>
+  );
+  const borradorConfirmacionControl = !isNuevo && borradorConf && (
+    <section className="mt-2 min-w-0 space-y-2 border-t pt-2 text-[13px]" aria-label="Revisar confirmación al cliente">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-xs text-muted-foreground">Revisa y edita la confirmación. No se enviará hasta presionar «Enviar ahora»; se responderá dentro del hilo original del cliente.</p>
+        <div className="flex gap-2">
+          <Button size="sm" disabled={aprobarConfirmacion.isPending || descartarConfirmacion.isPending} onClick={() => aprobarConfirmacion.mutate()}>{aprobarConfirmacion.isPending ? "Enviando…" : "Enviar ahora"}</Button>
+          <Button size="sm" variant="outline" disabled={aprobarConfirmacion.isPending || descartarConfirmacion.isPending} onClick={() => { if (confirm("¿Descartar esta confirmación sin enviar nada?")) descartarConfirmacion.mutate(); }}>Descartar</Button>
+        </div>
+      </div>
+      <div className="grid gap-2 md:grid-cols-2">
+        <label className="min-w-0 space-y-1"><span className="text-xs text-muted-foreground">Para</span><Textarea rows={2} className="min-h-16 resize-none [field-sizing:content] break-words" value={borradorConf.para} onChange={(e) => setBorradorConf({ ...borradorConf, para: e.target.value })} /></label>
+        <label className="min-w-0 space-y-1"><span className="text-xs text-muted-foreground">CC</span><Textarea rows={2} className="min-h-16 resize-none [field-sizing:content] break-words" value={borradorConf.cc} onChange={(e) => setBorradorConf({ ...borradorConf, cc: e.target.value })} /></label>
+      </div>
+      <label className="block space-y-1"><span className="text-xs text-muted-foreground">Asunto</span><Input value={borradorConf.asunto} onChange={(e) => setBorradorConf({ ...borradorConf, asunto: e.target.value })} /></label>
+      <div className="grid min-w-0 gap-3 md:grid-cols-2">
+        <label className="block min-w-0 space-y-1"><span className="text-xs text-muted-foreground">Cuerpo</span><Textarea rows={16} className="h-[26rem] resize-none" value={borradorConf.cuerpo} onChange={(e) => setBorradorConf({ ...borradorConf, cuerpo: e.target.value })} /></label>
+        <div className="min-w-0 space-y-1"><span className="text-xs text-muted-foreground">Vista previa como la recibirá el cliente</span><div className="h-[26rem] overflow-auto break-words rounded-md border bg-card p-3" dangerouslySetInnerHTML={{ __html: cuerpoHtmlConfirmacion(borradorConf.cuerpo) }} /></div>
+      </div>
+    </section>
+  );
+  const bloqueAvisos = <>{descripcionControl}{avisosCombinadosControl}{pendientesControl}{alertasControl}{seguimientoControl}{confirmacionControl}{borradorConfirmacionControl}</>;
   return (
     <div className={cn("marco-expediente-pagina max-w-[1600px] mx-auto space-y-6", (isNuevo || modoEdicion) && (nuevo || isNuevo ? "bg-emerald-50/40" : "bg-amber-50/40"))}>
       <ImpuestosSuspCtx.Provider value={suspEstado}>
@@ -1900,9 +1950,19 @@ function DetalleExpediente() {
       <div className="px-6">
         {!isNuevo && <div className="pt-2"><RequisitosCierrePanel exp={expData} onIrFicha={activarFicha} accionHost={barraPrevia ? accionEtapaHost : null} accionesEnBarra={barraPrevia} onListoChange={setListoCierre} solicitudReabrir={solicitudReabrir} solicitudCompletar={solicitudCompletar} /></div>}
         <TabsContent value="info" forceMount={fichasVisitadas.includes("info") ? true : undefined} className="data-[state=inactive]:hidden">
-          {panelDos && <section className="panel-dos-bloque mb-3 space-y-1 border-b pb-2 text-[13px] print:hidden" aria-label="Resumen del expediente">
-            {bloqueAvisos}
-            <div className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-1">{requisitosControl}{inspeccionControl}</div>
+          {panelDos && <section className="panel-dos-bloque mb-2 space-y-0.5 border-b pb-1.5 text-[13px] print:hidden" aria-label="Resumen del expediente">
+            {descripcionControl}
+            <div className="grid min-w-0 grid-cols-2 items-start gap-x-6 gap-y-0.5 [&>*]:min-w-0">
+              {pendientesControl}
+              {alertasControl}
+              {seguimientoControl}
+              {confirmacionControl}
+              {requisitosControl}
+              {tipoInspeccionControl}
+              {permisoControl}
+            </div>
+            {avisosCombinadosControl}
+            {borradorConfirmacionControl}
           </section>}
           <div id="ficha-generales-print">
             <div className="hidden print:block mb-4">
@@ -1925,6 +1985,9 @@ function DetalleExpediente() {
             solicitudEndoso={solicitudEndoso}
             nuevoAccionesHost={nuevoAccionesHost}
             inspeccionHost={inspeccionHost}
+            compacto={panelDos}
+            solicitudOriginalAbierta={solicitudOriginal.abierto}
+            onAlternarSolicitudOriginal={solicitudOriginal.alternar}
           />
           </div>
         </TabsContent>
@@ -2091,10 +2154,14 @@ function Field({ label, labelExtra, value, onChange, type = "text", className = 
 }
 
 
-function Section({ title, subtitle, children, id, className }: { title: React.ReactNode; subtitle?: string; children: React.ReactNode; id: string; className?: string }) {
-  const [abierto, setAbierto] = useState(() => {
-    try { return localStorage.getItem(`exp-section-${id}`) === "1"; } catch { return false; }
+function Section({ title, subtitle, children, id, className, abiertoExterno, onAlternarExterno, inicialAbierto = false, compacto = false }: { title: React.ReactNode; subtitle?: string; children: React.ReactNode; id: string; className?: string; abiertoExterno?: boolean; onAlternarExterno?: () => void; inicialAbierto?: boolean; compacto?: boolean }) {
+  const [abiertoInterno, setAbiertoInterno] = useState(() => {
+    try {
+      const guardado = localStorage.getItem(`exp-section-${id}`);
+      return guardado === null ? inicialAbierto : guardado === "1";
+    } catch { return inicialAbierto; }
   });
+  const abierto = abiertoExterno ?? abiertoInterno;
   const [forzarAbierto, setForzarAbierto] = useState(false);
   useEffect(() => {
     const h = (e: Event) => setForzarAbierto((e as CustomEvent<boolean>).detail);
@@ -2102,22 +2169,26 @@ function Section({ title, subtitle, children, id, className }: { title: React.Re
     return () => window.removeEventListener("ficha-print-mode", h);
   }, []);
   const toggle = () => {
+    if (onAlternarExterno) {
+      onAlternarExterno();
+      return;
+    }
     const next = !abierto;
-    setAbierto(next);
+    setAbiertoInterno(next);
     try { localStorage.setItem(`exp-section-${id}`, next ? "1" : "0"); } catch { /* ignore */ }
   };
   return (
-    <Card className={className}>
-      <CardHeader className="pb-3 border-b cursor-pointer select-none" onClick={toggle}>
+    <Card className={className} data-section-id={id}>
+      <CardHeader className={cn("border-b cursor-pointer select-none", compacto ? "px-3 py-2" : "pb-3")} onClick={toggle} aria-expanded={abierto}>
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="text-sm font-semibold uppercase tracking-wide text-primary">{title}</CardTitle>
-            {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
+            {subtitle && (!compacto || abierto) && <p className="text-xs text-muted-foreground">{subtitle}</p>}
           </div>
           <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform", abierto && "rotate-180")} />
         </div>
       </CardHeader>
-      {(abierto || forzarAbierto) && <CardContent className="pt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">{children}</CardContent>}
+      {(abierto || forzarAbierto) && <CardContent className={cn("grid md:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0", compacto ? "gap-3 p-3" : "gap-4 pt-5")}>{children}</CardContent>}
     </Card>
   );
 }
@@ -2239,7 +2310,7 @@ function normalizarCamposExportacion(payload: any) {
   });
 }
 
-function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo = false, ocrAplicado = null, onProductosCargados, tipoParam = "", solicitudEndoso = 0, nuevoAccionesHost = null, inspeccionHost = null }: { id: string; exp: any; modoEdicion: boolean; setModoEdicion: (v: boolean) => void; canEdit: boolean; nuevo?: boolean; isNuevo?: boolean; ocrAplicado?: OcrAplicado | null; onProductosCargados?: (n: number) => void; tipoParam?: string; solicitudEndoso?: number; nuevoAccionesHost?: HTMLDivElement | null; inspeccionHost?: HTMLDivElement | null }) {
+function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo = false, ocrAplicado = null, onProductosCargados, tipoParam = "", solicitudEndoso = 0, nuevoAccionesHost = null, inspeccionHost = null, compacto = false, solicitudOriginalAbierta = false, onAlternarSolicitudOriginal }: { id: string; exp: any; modoEdicion: boolean; setModoEdicion: (v: boolean) => void; canEdit: boolean; nuevo?: boolean; isNuevo?: boolean; ocrAplicado?: OcrAplicado | null; onProductosCargados?: (n: number) => void; tipoParam?: string; solicitudEndoso?: number; nuevoAccionesHost?: HTMLDivElement | null; inspeccionHost?: HTMLDivElement | null; compacto?: boolean; solicitudOriginalAbierta?: boolean; onAlternarSolicitudOriginal?: () => void }) {
   const qc = useQueryClient();
   const nav = useNavigate();
   const { correo: correoBusqueda } = Route.useSearch();
@@ -3181,7 +3252,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
   );
 
   return (
-    <div className="space-y-5">
+    <div className={compacto ? "space-y-3" : "space-y-5"}>
       <BotonesAccion />
       {inspeccionHost && createPortal(
         <TipoInspeccionSelector header value={form.canal_riesgo} onChange={(v) => set("canal_riesgo", v)} disabled={!editable} />,
@@ -3189,7 +3260,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
       )}
 
       {hasSolicitud && (
-        <Section id="datos-solicitud-original" className="bg-muted/30 border-dashed" title={
+        <Section id="datos-solicitud-original" className="bg-muted/30 border-dashed" compacto={compacto} abiertoExterno={compacto ? solicitudOriginalAbierta : undefined} onAlternarExterno={compacto ? onAlternarSolicitudOriginal : undefined} title={
           <span className="flex items-center justify-between gap-3">
             <span>Datos de la Solicitud Original</span>
             {exp.solicitudes?.numero && exp.solicitud_id && (
@@ -3209,7 +3280,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
         </Section>
       )}
 
-      <Section id="informacion-general" title="1. Información general" subtitle="Identificación y logística base del expediente">
+      <Section id="informacion-general" title="1. Información general" subtitle="Identificación y logística base del expediente" compacto={compacto} inicialAbierto={compacto}>
         {isNuevo ? (
           <>
             <div className={cn("grid gap-1.5", camposFaltantes.has("req-cliente_id") && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-cliente_id">
