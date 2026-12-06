@@ -52,7 +52,8 @@ import {
   DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ArrowLeft, CheckCircle2, Circle, Clock, Upload, Plus, FileText, AlertTriangle, DollarSign, Pencil, Trash2, Copy, ExternalLink, Search, Scale, ShieldCheck, LayoutGrid, FileCheck, Download, Check, FileOutput, ChevronDown, ChevronRight, RefreshCw, Globe, Ship, Container, MoreVertical, Printer, Repeat2, Mail, Undo2 } from "lucide-react";
-import { Dispatch, Fragment, SetStateAction, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Dispatch, Fragment, SetStateAction, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { CLAVE_PANEL_DOS_NIVELES, fichaParaAviso } from "@/lib/panel-expediente-dos-niveles";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { fmtLocalDate, parseLocalDate, daysFromToday, hoyRD, hoyRDISO } from "@/lib/dates";
@@ -721,12 +722,63 @@ function DetalleExpediente() {
     setPreferenciaBarra(siguiente);
     try { localStorage.setItem(CLAVE_VISTA_PREVIA_BARRA, siguiente); } catch { /* Session-only preview if storage is unavailable. */ }
   };
+  const [preferenciaPanel, setPreferenciaPanel] = useState<string | null>(null);
+  useEffect(() => {
+    try { setPreferenciaPanel(localStorage.getItem(CLAVE_PANEL_DOS_NIVELES)); } catch { setPreferenciaPanel(null); }
+  }, [usuarioBarra?.id]);
+  const panelDos = barraPrevia && !isNuevo && preferenciaPanel !== "anterior";
+  const cambiarPanel = () => {
+    const siguiente = panelDos ? "anterior" : "activo";
+    setPreferenciaPanel(siguiente);
+    try { localStorage.setItem(CLAVE_PANEL_DOS_NIVELES, siguiente); } catch { /* Session-only preview. */ }
+  };
+  const [nivelDatos, setNivelDatos] = useState(0);
+  const [anchoDatos, setAnchoDatos] = useState(0);
+  const lineaDatosRef = useRef<HTMLDivElement | null>(null);
+  const observarLineaDatos = useCallback((el: HTMLDivElement | null) => {
+    lineaDatosRef.current = el;
+    if (!el) return;
+    const ro = new ResizeObserver(() => { setAnchoDatos(el.clientWidth); setNivelDatos(0); });
+    ro.observe(el);
+  }, []);
+  useLayoutEffect(() => {
+    const el = lineaDatosRef.current;
+    if (!el || nivelDatos >= 3) return;
+    const hijos = Array.from(el.children) as HTMLElement[];
+    hijos.forEach(h => { h.style.flexShrink = "0"; h.style.maxWidth = "none"; });
+    const necesario = el.scrollWidth;
+    hijos.forEach(h => { h.style.flexShrink = ""; h.style.maxWidth = ""; });
+    if (necesario > el.clientWidth + 1) setNivelDatos(n => n + 1);
+  }, [nivelDatos, anchoDatos]);
+  const [tabsOcultas, setTabsOcultas] = useState<string[]>([]);
+  const anchosTabs = useRef<Record<string, number>>({});
+  const tabsListRef = useRef<HTMLDivElement | null>(null);
+  const [anchoTabs, setAnchoTabs] = useState(0);
+  const observarTabs = useCallback((el: HTMLDivElement | null) => {
+    tabsListRef.current = el;
+    if (!el) return;
+    new ResizeObserver(() => setAnchoTabs(el.clientWidth)).observe(el);
+  }, []);
+  const [avisosAbiertos, setAvisosAbiertos] = useState(false);
   const navExp = useNavigate();
   const qc = useQueryClient();
   const [tabOrder, setTabOrder] = useState<string[]>(DEFAULT_TAB_ORDER);
   const [tabActiva, setTabActiva] = useState("info");
   const [fichasVisitadas, setFichasVisitadas] = useState<string[]>(["info"]);
   const activarFicha = (value: string) => { setTabActiva(value); setFichasVisitadas((prev) => prev.includes(value) ? prev : [...prev, value]); };
+  useLayoutEffect(() => {
+    const el = tabsListRef.current;
+    if (!panelDos || !el) { setTabsOcultas(prev => prev.length ? [] : prev); return; }
+    el.querySelectorAll<HTMLElement>("[data-tab-key]").forEach(t => { if (t.offsetWidth) anchosTabs.current[t.dataset["tabKey"] ?? ""] = t.offsetWidth + 4; });
+    const disponible = el.clientWidth;
+    const visibles = tabOrder.filter(k => TAB_LABELS[k]);
+    const total = visibles.reduce((a, k) => a + (anchosTabs.current[k] ?? 90), 0);
+    if (total <= disponible) { setTabsOcultas(prev => prev.length ? [] : prev); return; }
+    const limite = disponible - 130;
+    let usado = 0; const ocultas: string[] = [];
+    for (const k of visibles) { usado += anchosTabs.current[k] ?? 90; if (usado > limite) ocultas.push(k); }
+    setTabsOcultas(prev => prev.join() === ocultas.join() ? prev : ocultas);
+  }, [panelDos, anchoTabs, tabOrder]);
   const [cargaDesdePaquete, setCargaDesdePaquete] = useState<{ tipo: string; seq: number } | null>(null);
   useEffect(() => {
     const recibir = (event: Event) => {
@@ -1266,6 +1318,164 @@ function DetalleExpediente() {
     <PaqueteFacturaCliente expedienteId={id} menu acciones="generar" />
   </div>;
 
+  const clienteControl = (<>
+          {clienteHeader ? (
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button type="button" variant="link" className="h-auto min-h-8 min-w-0 max-w-full justify-start p-0 text-left text-sm font-semibold text-foreground underline decoration-dotted underline-offset-2" title={panelDos ? `${clienteHeader.nombre}${expData.descripcion_mercancia ? `\n\nDescripción: ${expData.descripcion_mercancia}` : ""}` : clienteHeader.nombre}>
+                  <span className={panelDos ? "truncate" : undefined}>{clienteHeader.nombre}</span>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[min(22rem,calc(100vw-2rem))] p-0 border-none bg-transparent shadow-none z-50" side="bottom" align="start" sideOffset={8}>
+                <div className="rounded-md border bg-background shadow-lg px-3 py-2 text-xs space-y-0.5">
+                  <div><span className="text-muted-foreground">RNC:</span> {clienteHeader.rnc ?? "—"}</div>
+                  <div><span className="text-muted-foreground">Contacto:</span> {clienteHeader.contacto ?? "—"}</div>
+                  <div><span className="text-muted-foreground">Email:</span> {(clienteHeader as any).email ?? "—"}</div>
+                  <div><span className="text-muted-foreground">Teléfono:</span> {clienteHeader.telefono ?? "—"}</div>
+                  <div><span className="text-muted-foreground">Dirección:</span> {(clienteHeader as any).direccion ?? "—"}</div>
+                  <div className="mt-2 flex items-center gap-1 border-t pt-2">
+                    <WhatsAppButton
+                      phone={clienteHeader.telefono}
+                      clientName={clienteHeader.nombre}
+                      recordType="Expediente"
+                      recordNumber={expData.numero}
+                      variant="icon"
+                    />
+                    <EmailButton
+                      email={(clienteHeader as any).email}
+                      clientName={clienteHeader.nombre}
+                      recordType="Expediente"
+                      recordNumber={expData.numero}
+                      variant="icon"
+                    />
+                    <SearchEmailButton
+                      recordType="Expediente"
+                      recordNumber={expData.numero}
+                      variant="icon"
+                    />
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
+          ) : (
+            <span className="flex h-8 items-center truncate text-sm text-muted-foreground">Sin cliente</span>
+          )}
+  </>);
+  const llegadaControl = (
+          <div className="expediente-header-arrival">
+          {expData.fecha_llegada_real ? (
+            <div className="grid h-8 shrink-0 grid-cols-[auto_auto] items-center gap-1.5 text-xs md:text-sm" title={`Fecha de Llegada Real: ${fmtLocalDate(expData.fecha_llegada_real)}`}>
+              {(!panelDos || nivelDatos < 1) && <span className="text-muted-foreground">Llegada:</span>}
+              <span className="min-w-0 whitespace-nowrap font-medium">
+                {fmtLocalDate(expData.fecha_llegada_real)}
+              </span>
+            </div>
+          ) : (
+          <div className="grid h-8 shrink-0 grid-cols-[auto_auto] items-center gap-1.5 text-xs md:text-sm" title={`Fecha Estimada de Llegada (ETA): ${expData.fecha_compromiso ? fmtLocalDate(expData.fecha_compromiso) : "—"}`}>
+              {(!panelDos || nivelDatos < 1) && <span className="text-muted-foreground">ETA:</span>}
+              <span className="min-w-0 truncate font-medium">{expData.fecha_compromiso ? fmtLocalDate(expData.fecha_compromiso) : "—"}
+              {(() => {
+                if (["despachado", "entregado", "facturar", "completado"].includes(expData.estado) || !expData.fecha_compromiso) return null;
+                const eta = parseLocalDate(expData.fecha_compromiso);
+                if (!eta) return null;
+                const today = hoyRD();
+                eta.setHours(0, 0, 0, 0);
+                const diff = Math.round((eta.getTime() - today.getTime()) / 86400000);
+                const toneClass = diff > 5 ? "text-emerald-600 dark:text-emerald-400" : diff >= 0 ? "text-amber-600 dark:text-amber-400" : "text-destructive";
+                const full = diff > 0 ? `${diff} días por llegar` : diff === 0 ? "Llega hoy" : `${Math.abs(diff)} días de atraso`;
+                return (
+                  <span title={full} aria-label={full} className={`font-medium tabular-nums ${toneClass}`}>
+                    {` (${diff} ${Math.abs(diff) === 1 ? "día" : "días"})`}
+                  </span>
+                );
+              })()}
+              </span>
+          </div>
+          )}
+          </div>
+  );
+  const requisitosControl = (
+          <div className="flex h-8 min-w-0 items-center gap-1.5">
+            <Label className="mb-0 whitespace-nowrap text-xs text-muted-foreground md:text-sm">Requisitos cumplidos:</Label>
+            <span className="text-xs font-medium md:text-sm" title="Hitos del Checklist de Despacho + documentos del Checklist de Recepción recibidos + permisos aprobados (sin contar «No aplica»)">{etapa.cumplidos} de {etapa.total}</span>
+          </div>
+  );
+  const inspeccionControl = (<>
+          <div className="flex min-h-8 min-w-0 items-center gap-1.5">
+            <Label className="mb-0 whitespace-nowrap text-xs text-muted-foreground md:text-sm">Tipo de Inspección:</Label>
+            {/* El selector de la ficha Generales se monta en este host; el texto de respaldo solo se ve mientras ese selector no esté montado, para no mostrar el valor dos veces. */}
+            <div className="min-w-0 [&:has([role=combobox])>[data-inspeccion-respaldo]]:hidden">
+              <div ref={setInspeccionHost} className="contents" />
+              <span data-inspeccion-respaldo className="text-xs font-medium text-foreground md:text-sm">{expData.canal_riesgo || "—"}</span>
+            </div>
+          </div>
+          <CampoHeader etiqueta="N.º de permiso" valor={permisosNumeros} largo />
+  </>);
+  const bloqueAvisos = (<>
+        {!isNuevo && (
+          <div className="mt-1 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-1.5">
+            <Label className="mb-0 whitespace-nowrap text-xs leading-5 text-muted-foreground md:text-sm">Descripción:</Label>
+            <span className={cn(panelDos ? "whitespace-pre-wrap" : "line-clamp-3", "min-w-0 break-words text-xs font-medium leading-5 md:text-sm")} title={expData.descripcion_mercancia ?? "—"}>
+              {expData.descripcion_mercancia || "—"}
+            </span>
+          </div>
+        )}
+        {!isNuevo && <div className="mt-1"><AvisoDocumentosCombinados documentos={combinados} /></div>}
+        {!isNuevo && pendientesAvance.length > 0 && (
+          <div className="expediente-header-alertas mt-1 flex min-w-0 flex-wrap gap-x-3 gap-y-0 text-destructive" role="status" aria-label="Pendientes para avanzar">
+            <span className="font-semibold">Pendientes para avanzar:</span>
+            {pendientesAvance.map((p) => <span key={p} className="break-words">{p}</span>)}
+          </div>
+        )}
+        {!isNuevo && alertasHeader.length > 0 && (
+          <div className="expediente-header-alertas mt-1 flex min-w-0 flex-wrap gap-x-3 gap-y-0 text-destructive" role="status" aria-label="Avisos del expediente">
+            <span className="font-semibold">Avisos:</span>
+            {alertasHeader.map((alerta) => <span key={alerta} className="break-words">{alerta}</span>)}
+          </div>
+        )}
+        {!isNuevo && <AvisosSeguimientoSiga exp={expData} onAvanzarManifestado={() => updateEstado.mutate("manifestado")} />}
+        {!isNuevo && (
+          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs md:text-sm" role="status" aria-label="Estado de la confirmación al cliente">
+            <span className="text-muted-foreground">Confirmación al cliente:</span>
+            {!confirmacionCorreo ? (
+              <span className="font-medium text-muted-foreground">No enviada</span>
+            ) : confirmacionCorreo.estado === "enviada" ? (
+              <span className="font-medium text-emerald-600 dark:text-emerald-400">
+                Enviada{confirmacionCorreo.enviado_en ? ` el ${fmtLocalDate(confirmacionCorreo.enviado_en)}` : ""}
+              </span>
+            ) : confirmacionCorreo.estado === "borrador" ? (
+              <span className="font-medium text-primary">Borrador listo para revisar</span>
+            ) : confirmacionCorreo.estado === "descartada" ? (
+              <span className="font-medium text-muted-foreground">No enviada (descartada)</span>
+            ) : (
+              <span className="font-medium text-amber-600 dark:text-amber-400">Pendiente de envío</span>
+            )}
+            <Button size="sm" variant="outline" className="h-6 px-2 text-xs" disabled={enviarConfirmacion.isPending} onClick={() => enviarConfirmacion.mutate()}>
+              <Mail className="h-3.5 w-3.5 mr-1" />{enviarConfirmacion.isPending ? "Preparando…" : confirmacionCorreo ? "Reenviar confirmación" : "Enviar confirmación por correo al cliente"}
+            </Button>
+          </div>
+        )}
+        {!isNuevo && borradorConf && (
+          <section className="mt-2 min-w-0 space-y-2 border-t pt-2 text-[13px]" aria-label="Revisar confirmación al cliente">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs text-muted-foreground">Revisa y edita la confirmación. No se enviará hasta presionar «Enviar ahora»; se responderá dentro del hilo original del cliente.</p>
+              <div className="flex gap-2">
+                <Button size="sm" disabled={aprobarConfirmacion.isPending || descartarConfirmacion.isPending} onClick={() => aprobarConfirmacion.mutate()}>{aprobarConfirmacion.isPending ? "Enviando…" : "Enviar ahora"}</Button>
+                <Button size="sm" variant="outline" disabled={aprobarConfirmacion.isPending || descartarConfirmacion.isPending} onClick={() => { if (confirm("¿Descartar esta confirmación sin enviar nada?")) descartarConfirmacion.mutate(); }}>Descartar</Button>
+              </div>
+            </div>
+            <div className="grid gap-2 md:grid-cols-2">
+              <label className="min-w-0 space-y-1"><span className="text-xs text-muted-foreground">Para</span><Textarea rows={2} className="min-h-16 resize-none [field-sizing:content] break-words" value={borradorConf.para} onChange={(e) => setBorradorConf({ ...borradorConf, para: e.target.value })} /></label>
+              <label className="min-w-0 space-y-1"><span className="text-xs text-muted-foreground">CC</span><Textarea rows={2} className="min-h-16 resize-none [field-sizing:content] break-words" value={borradorConf.cc} onChange={(e) => setBorradorConf({ ...borradorConf, cc: e.target.value })} /></label>
+            </div>
+            <label className="block space-y-1"><span className="text-xs text-muted-foreground">Asunto</span><Input value={borradorConf.asunto} onChange={(e) => setBorradorConf({ ...borradorConf, asunto: e.target.value })} /></label>
+            <div className="grid min-w-0 gap-3 md:grid-cols-2">
+              <label className="block min-w-0 space-y-1"><span className="text-xs text-muted-foreground">Cuerpo</span><Textarea rows={16} className="h-[26rem] resize-none" value={borradorConf.cuerpo} onChange={(e) => setBorradorConf({ ...borradorConf, cuerpo: e.target.value })} /></label>
+              <div className="min-w-0 space-y-1"><span className="text-xs text-muted-foreground">Vista previa como la recibirá el cliente</span><div className="h-[26rem] overflow-auto break-words rounded-md border bg-card p-3" dangerouslySetInnerHTML={{ __html: cuerpoHtmlConfirmacion(borradorConf.cuerpo) }} /></div>
+            </div>
+          </section>
+        )}
+  </>);
   return (
     <div className={cn("marco-expediente-pagina max-w-[1600px] mx-auto space-y-6", (isNuevo || modoEdicion) && (nuevo || isNuevo ? "bg-emerald-50/40" : "bg-amber-50/40"))}>
       <ImpuestosSuspCtx.Provider value={suspEstado}>
@@ -1306,11 +1516,11 @@ function DetalleExpediente() {
           new ResizeObserver(upd).observe(el);
           new MutationObserver(upd).observe(el, { childList: true, subtree: true, characterData: true });
         }}
-        className={cn("expediente-header-container sticky top-0 z-20 border-b bg-background px-3 pb-2 pt-2 md:px-6", isNuevo ? "expediente-nuevo-header" : "expediente-detalle-header", barraPrevia && "expediente-barra-previa")}
+        className={cn("expediente-header-container sticky top-0 z-20 border-b bg-background px-3 md:px-6", panelDos ? "panel-dos-niveles pb-1 pt-1" : "pb-2 pt-2", isNuevo ? "expediente-nuevo-header" : "expediente-detalle-header", barraPrevia && "expediente-barra-previa")}
         data-compactacion={compactacion}
         data-dos-filas={dosFilas}
       >
-        <div className="space-y-1.5 md:space-y-2">
+        <div className={panelDos ? "space-y-0.5" : "space-y-1.5 md:space-y-2"}>
         {!marco.activa && puedeVerBarraPrevia(usuarioBarra?.id) && !barraPrevia && <div className="flex justify-end print:hidden">
           <Button type="button" variant="link" size="sm" className="h-auto whitespace-normal px-0 py-1 text-xs" onClick={cambiarBarra}>
             {barraPrevia ? "Volver a la barra anterior" : "Probar nueva barra del Expediente"}
@@ -1327,12 +1537,12 @@ function DetalleExpediente() {
             </div>
           ) : (
             <div className="expediente-header-number flex items-center">
-              <h1 className="font-display whitespace-nowrap text-lg font-bold md:text-xl expediente-numero">{expData.numero}</h1>
+              <h1 className="font-display whitespace-nowrap text-lg font-bold md:text-xl expediente-numero" title={panelDos ? `${expData.numero}${expData.descripcion_mercancia ? `\n\nDescripción: ${expData.descripcion_mercancia}` : ""}` : undefined}>{expData.numero}</h1>
             </div>
           )}
           {isNuevo && marco.activa && <div ref={setNuevoAccionesHost} className="expediente-nuevo-submit flex shrink-0 items-center gap-2 print:hidden" />}
           {!isNuevo && (
-            <div className="expediente-header-state grid min-w-0 grid-cols-[auto_minmax(0,1fr)_2rem] items-center gap-1.5">
+            <div className={panelDos ? "expediente-header-state flex min-w-0 items-center gap-1.5" : "expediente-header-state grid min-w-0 grid-cols-[auto_minmax(0,1fr)_2rem] items-center gap-1.5"}>
               <Label className="mb-0 whitespace-nowrap text-xs text-muted-foreground md:text-sm">Estado:</Label>
               {barraPrevia ? <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm" aria-label="Estado del expediente" className="h-8 min-w-0 justify-between text-xs"><span className="truncate">{ESTADO_LABEL[expData.estado]}</span><ChevronDown className="ml-1 h-3.5 w-3.5 shrink-0" /></Button></DropdownMenuTrigger>
@@ -1369,6 +1579,21 @@ function DetalleExpediente() {
                 />
               </div>
               {barraPrevia && <div ref={setAccionEtapaHost} className={cn("expediente-listo-host min-w-0", !listoCierre && "hidden")} />}
+              {panelDos && <span className="panel-dos-indicador shrink-0 whitespace-nowrap rounded border px-1.5 text-xs font-medium tabular-nums leading-6" title="Requisitos cumplidos: hitos del Checklist de Despacho + documentos del Checklist de Recepción recibidos + permisos aprobados (sin contar «No aplica»)">{etapa.cumplidos}/{etapa.total}</span>}
+              {panelDos && (pendientesAvance.length + alertasHeader.length) > 0 && <Popover open={avisosAbiertos} onOpenChange={setAvisosAbiertos}>
+                <PopoverTrigger asChild><Button type="button" size="sm" variant="outline" className="h-7 shrink-0 gap-1 border-destructive/50 px-2 text-xs font-semibold text-destructive hover:text-destructive" aria-label={`Ver ${pendientesAvance.length + alertasHeader.length} pendientes y avisos`}><AlertTriangle className="h-3.5 w-3.5" />{pendientesAvance.length + alertasHeader.length}</Button></PopoverTrigger>
+                <PopoverContent align="start" className="w-[26rem] max-w-[calc(100vw-2rem)] p-0">
+                  <div className="max-h-[60vh] space-y-3 overflow-y-auto p-3 text-[13px] text-destructive">
+                    {([["Pendientes para avanzar", pendientesAvance], ["Avisos", alertasHeader]] as const).map(([titulo, lista]) => lista.length > 0 && <section key={titulo} aria-label={titulo}>
+                      <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide">{titulo}</h3>
+                      <ul className="space-y-1">{lista.map(t => { const ficha = fichaParaAviso(t); return <li key={t} className="flex items-start justify-between gap-2 border-b border-destructive/10 pb-1 last:border-0">
+                        <span className="min-w-0 break-words">{t}</span>
+                        <button type="button" className="shrink-0 whitespace-nowrap text-xs font-medium text-primary underline underline-offset-2" onClick={() => { activarFicha(ficha); setAvisosAbiertos(false); }}>Ir a {TAB_LABELS[ficha]}</button>
+                      </li>; })}</ul>
+                    </section>)}
+                  </div>
+                </PopoverContent>
+              </Popover>}
             </div>
           )}
           {isNuevo && (
@@ -1560,7 +1785,8 @@ function DetalleExpediente() {
                 <DropdownMenuSeparator />
                 {expData.rectificacion_tecnica ? <CorreoDgaButton expedienteId={id} menu /> : <DropdownMenuItem disabled><Mail className="h-4 w-4" /><span>Preparar Correo a DGA<small className="block text-xs">Requiere Rectificación técnica = Sí</small></span></DropdownMenuItem>}
                 <PaqueteFacturaCliente expedienteId={id} menu acciones="correo" />
-                {puedeVerBarraPrevia(usuarioBarra?.id) && <><DropdownMenuSeparator /><DropdownMenuItem onSelect={cambiarBarra}>Volver a la barra anterior</DropdownMenuItem></>}
+                {panelDos && <DropdownMenuItem disabled={enviarConfirmacion.isPending} onSelect={() => enviarConfirmacion.mutate()}><Mail className="h-4 w-4" />{confirmacionCorreo ? "Reenviar confirmación" : "Enviar confirmación al cliente"}</DropdownMenuItem>}
+                {puedeVerBarraPrevia(usuarioBarra?.id) && <><DropdownMenuSeparator /><DropdownMenuItem onSelect={cambiarPanel}>{panelDos ? "Volver al panel anterior" : "Probar panel en dos niveles"}</DropdownMenuItem><DropdownMenuItem onSelect={cambiarBarra}>Volver a la barra anterior</DropdownMenuItem></>}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>}
@@ -1568,53 +1794,21 @@ function DetalleExpediente() {
 
         {marco.activa && isNuevo && <p className="expediente-nuevo-subtitle">Completa los campos a mano, o escanea el BL y/o la factura comercial para autollenarlos. El número se genera automáticamente.</p>}
         {marco.activa && puedeVerBarraPrevia(usuarioBarra?.id) && !barraPrevia && <div className="flex justify-end print:hidden"><Button type="button" variant="link" size="sm" className="h-auto whitespace-normal px-0 py-1 text-xs" onClick={cambiarBarra}>Probar nueva barra del Expediente</Button></div>}
-        {!isNuevo && (
+        {panelDos && <div ref={observarLineaDatos} data-nivel={nivelDatos} className="panel-dos-datos flex h-7 min-w-0 items-center gap-x-4 overflow-hidden whitespace-nowrap text-[13px]" aria-label="Datos básicos del expediente">
+          <div className="flex min-w-0 max-w-[30%] shrink items-center gap-1">{nivelDatos < 1 && <span className="text-[11px] text-muted-foreground">Cliente</span>}<div className="min-w-0 [&_button]:min-h-0 [&_button]:text-[13px]">{clienteControl}</div></div>
+          <DatoLinea etiqueta="BL/AWB" valor={expData.bl_awb} rotulo={nivelDatos < 1} />
+          <div className="shrink-0 [&>div]:h-7 [&>div]:text-[13px]">{llegadaControl}</div>
+          <DatoLinea etiqueta="Puerto" valor={nivelDatos >= 2 ? (expData.puerto_arribo_codigo || expData.puerto_arribo) : expData.puerto_arribo} completo={expData.puerto_arribo} rotulo={nivelDatos < 1} />
+          <DatoLinea etiqueta="DUA" valor={expData.numero_dua} rotulo={nivelDatos < 1} extra={nivelDatos >= 3 ? `N.º de despacho: ${expData.numero_igra || "—"}` : undefined} />
+          {nivelDatos < 3 && <DatoLinea etiqueta="N.º de despacho" valor={expData.numero_igra} rotulo={nivelDatos < 1} />}
+        </div>}
+        {!isNuevo && !panelDos && (
         <div className="expediente-info-tabla">
         <div className="expediente-info-fila2">
           <div className="expediente-header-cliente flex min-w-0 items-center gap-1.5">
           <span className="whitespace-nowrap text-muted-foreground">Cliente:</span>
           <div className="flex min-w-0 flex-col items-start justify-center">
-          {clienteHeader ? (
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button type="button" variant="link" className="h-auto min-h-8 min-w-0 justify-start p-0 text-left text-sm font-semibold text-foreground underline decoration-dotted underline-offset-2" title={clienteHeader.nombre}>
-                  {clienteHeader.nombre}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-[min(22rem,calc(100vw-2rem))] p-0 border-none bg-transparent shadow-none z-50" side="bottom" align="start" sideOffset={8}>
-                <div className="rounded-md border bg-background shadow-lg px-3 py-2 text-xs space-y-0.5">
-                  <div><span className="text-muted-foreground">RNC:</span> {clienteHeader.rnc ?? "—"}</div>
-                  <div><span className="text-muted-foreground">Contacto:</span> {clienteHeader.contacto ?? "—"}</div>
-                  <div><span className="text-muted-foreground">Email:</span> {(clienteHeader as any).email ?? "—"}</div>
-                  <div><span className="text-muted-foreground">Teléfono:</span> {clienteHeader.telefono ?? "—"}</div>
-                  <div><span className="text-muted-foreground">Dirección:</span> {(clienteHeader as any).direccion ?? "—"}</div>
-                  <div className="mt-2 flex items-center gap-1 border-t pt-2">
-                    <WhatsAppButton
-                      phone={clienteHeader.telefono}
-                      clientName={clienteHeader.nombre}
-                      recordType="Expediente"
-                      recordNumber={expData.numero}
-                      variant="icon"
-                    />
-                    <EmailButton
-                      email={(clienteHeader as any).email}
-                      clientName={clienteHeader.nombre}
-                      recordType="Expediente"
-                      recordNumber={expData.numero}
-                      variant="icon"
-                    />
-                    <SearchEmailButton
-                      recordType="Expediente"
-                      recordNumber={expData.numero}
-                      variant="icon"
-                    />
-                  </div>
-                </div>
-              </PopoverContent>
-            </Popover>
-          ) : (
-            <span className="flex h-8 items-center truncate text-sm text-muted-foreground">Sin cliente</span>
-          )}
+          {clienteControl}
           {clienteEfectivoHeader && (
             <span className="expediente-cliente-original max-w-full" title={`Consignatario original: ${endosoHeader?.original?.nombre ?? "—"}`}>
               Originalmente: {endosoHeader?.original?.nombre ?? "—"}
@@ -1623,122 +1817,19 @@ function DetalleExpediente() {
           </div>
           </div>
           <CampoHeader etiqueta="BL/AWB" valor={expData.bl_awb} largo className="expediente-header-bl" />
-          <div className="expediente-header-arrival">
-          {expData.fecha_llegada_real ? (
-            <div className="grid h-8 shrink-0 grid-cols-[auto_auto] items-center gap-1.5 text-xs md:text-sm" title={`Fecha de Llegada Real: ${fmtLocalDate(expData.fecha_llegada_real)}`}>
-              <span className="text-muted-foreground">Llegada:</span>
-              <span className="min-w-0 whitespace-nowrap font-medium">
-                {fmtLocalDate(expData.fecha_llegada_real)}
-              </span>
-            </div>
-          ) : (
-          <div className="grid h-8 shrink-0 grid-cols-[auto_auto] items-center gap-1.5 text-xs md:text-sm" title={`Fecha Estimada de Llegada (ETA): ${expData.fecha_compromiso ? fmtLocalDate(expData.fecha_compromiso) : "—"}`}>
-              <span className="text-muted-foreground">ETA:</span>
-              <span className="min-w-0 truncate font-medium">{expData.fecha_compromiso ? fmtLocalDate(expData.fecha_compromiso) : "—"}
-              {(() => {
-                if (["despachado", "entregado", "facturar", "completado"].includes(expData.estado) || !expData.fecha_compromiso) return null;
-                const eta = parseLocalDate(expData.fecha_compromiso);
-                if (!eta) return null;
-                const today = hoyRD();
-                eta.setHours(0, 0, 0, 0);
-                const diff = Math.round((eta.getTime() - today.getTime()) / 86400000);
-                const toneClass = diff > 5 ? "text-emerald-600 dark:text-emerald-400" : diff >= 0 ? "text-amber-600 dark:text-amber-400" : "text-destructive";
-                const full = diff > 0 ? `${diff} días por llegar` : diff === 0 ? "Llega hoy" : `${Math.abs(diff)} días de atraso`;
-                return (
-                  <span title={full} aria-label={full} className={`font-medium tabular-nums ${toneClass}`}>
-                    {` (${diff} ${Math.abs(diff) === 1 ? "día" : "días"})`}
-                  </span>
-                );
-              })()}
-              </span>
-          </div>
-          )}
-          </div>
+          {llegadaControl}
            <CampoHeader etiqueta="Puerto" valor={expData.puerto_arribo} largo className="expediente-header-puerto" codigo={expData.puerto_arribo_codigo} />
         </div>
         <div className="expediente-info-fila3">
-          <div className="flex h-8 min-w-0 items-center gap-1.5">
-            <Label className="mb-0 whitespace-nowrap text-xs text-muted-foreground md:text-sm">Requisitos cumplidos:</Label>
-            <span className="text-xs font-medium md:text-sm" title="Hitos del Checklist de Despacho + documentos del Checklist de Recepción recibidos + permisos aprobados (sin contar «No aplica»)">{etapa.cumplidos} de {etapa.total}</span>
-          </div>
+          {requisitosControl}
           <CampoHeader etiqueta="Declaración DUA" valor={expData.numero_dua} largo />
           <CampoHeader etiqueta="N.º de despacho" valor={expData.numero_igra} />
-          <div className="flex min-h-8 min-w-0 items-center gap-1.5">
-            <Label className="mb-0 whitespace-nowrap text-xs text-muted-foreground md:text-sm">Tipo de Inspección:</Label>
-            {/* El selector de la ficha Generales se monta en este host; el texto de respaldo solo se ve mientras ese selector no esté montado, para no mostrar el valor dos veces. */}
-            <div className="min-w-0 [&:has([role=combobox])>[data-inspeccion-respaldo]]:hidden">
-              <div ref={setInspeccionHost} className="contents" />
-              <span data-inspeccion-respaldo className="text-xs font-medium text-foreground md:text-sm">{expData.canal_riesgo || "—"}</span>
-            </div>
-          </div>
-          <CampoHeader etiqueta="N.º de permiso" valor={permisosNumeros} largo />
+          {inspeccionControl}
 
         </div>
         </div>
         )}
-        {!isNuevo && (
-          <div className="mt-1 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-1.5">
-            <Label className="mb-0 whitespace-nowrap text-xs leading-5 text-muted-foreground md:text-sm">Descripción:</Label>
-            <span className="line-clamp-3 min-w-0 break-words text-xs font-medium leading-5 md:text-sm" title={expData.descripcion_mercancia ?? "—"}>
-              {expData.descripcion_mercancia || "—"}
-            </span>
-          </div>
-        )}
-        {!isNuevo && <div className="mt-1"><AvisoDocumentosCombinados documentos={combinados} /></div>}
-        {!isNuevo && pendientesAvance.length > 0 && (
-          <div className="expediente-header-alertas mt-1 flex min-w-0 flex-wrap gap-x-3 gap-y-0 text-destructive" role="status" aria-label="Pendientes para avanzar">
-            <span className="font-semibold">Pendientes para avanzar:</span>
-            {pendientesAvance.map((p) => <span key={p} className="break-words">{p}</span>)}
-          </div>
-        )}
-        {!isNuevo && alertasHeader.length > 0 && (
-          <div className="expediente-header-alertas mt-1 flex min-w-0 flex-wrap gap-x-3 gap-y-0 text-destructive" role="status" aria-label="Avisos del expediente">
-            <span className="font-semibold">Avisos:</span>
-            {alertasHeader.map((alerta) => <span key={alerta} className="break-words">{alerta}</span>)}
-          </div>
-        )}
-        {!isNuevo && <AvisosSeguimientoSiga exp={expData} onAvanzarManifestado={() => updateEstado.mutate("manifestado")} />}
-        {!isNuevo && (
-          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs md:text-sm" role="status" aria-label="Estado de la confirmación al cliente">
-            <span className="text-muted-foreground">Confirmación al cliente:</span>
-            {!confirmacionCorreo ? (
-              <span className="font-medium text-muted-foreground">No enviada</span>
-            ) : confirmacionCorreo.estado === "enviada" ? (
-              <span className="font-medium text-emerald-600 dark:text-emerald-400">
-                Enviada{confirmacionCorreo.enviado_en ? ` el ${fmtLocalDate(confirmacionCorreo.enviado_en)}` : ""}
-              </span>
-            ) : confirmacionCorreo.estado === "borrador" ? (
-              <span className="font-medium text-primary">Borrador listo para revisar</span>
-            ) : confirmacionCorreo.estado === "descartada" ? (
-              <span className="font-medium text-muted-foreground">No enviada (descartada)</span>
-            ) : (
-              <span className="font-medium text-amber-600 dark:text-amber-400">Pendiente de envío</span>
-            )}
-            <Button size="sm" variant="outline" className="h-6 px-2 text-xs" disabled={enviarConfirmacion.isPending} onClick={() => enviarConfirmacion.mutate()}>
-              <Mail className="h-3.5 w-3.5 mr-1" />{enviarConfirmacion.isPending ? "Preparando…" : confirmacionCorreo ? "Reenviar confirmación" : "Enviar confirmación por correo al cliente"}
-            </Button>
-          </div>
-        )}
-        {!isNuevo && borradorConf && (
-          <section className="mt-2 min-w-0 space-y-2 border-t pt-2 text-[13px]" aria-label="Revisar confirmación al cliente">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-xs text-muted-foreground">Revisa y edita la confirmación. No se enviará hasta presionar «Enviar ahora»; se responderá dentro del hilo original del cliente.</p>
-              <div className="flex gap-2">
-                <Button size="sm" disabled={aprobarConfirmacion.isPending || descartarConfirmacion.isPending} onClick={() => aprobarConfirmacion.mutate()}>{aprobarConfirmacion.isPending ? "Enviando…" : "Enviar ahora"}</Button>
-                <Button size="sm" variant="outline" disabled={aprobarConfirmacion.isPending || descartarConfirmacion.isPending} onClick={() => { if (confirm("¿Descartar esta confirmación sin enviar nada?")) descartarConfirmacion.mutate(); }}>Descartar</Button>
-              </div>
-            </div>
-            <div className="grid gap-2 md:grid-cols-2">
-              <label className="min-w-0 space-y-1"><span className="text-xs text-muted-foreground">Para</span><Textarea rows={2} className="min-h-16 resize-none [field-sizing:content] break-words" value={borradorConf.para} onChange={(e) => setBorradorConf({ ...borradorConf, para: e.target.value })} /></label>
-              <label className="min-w-0 space-y-1"><span className="text-xs text-muted-foreground">CC</span><Textarea rows={2} className="min-h-16 resize-none [field-sizing:content] break-words" value={borradorConf.cc} onChange={(e) => setBorradorConf({ ...borradorConf, cc: e.target.value })} /></label>
-            </div>
-            <label className="block space-y-1"><span className="text-xs text-muted-foreground">Asunto</span><Input value={borradorConf.asunto} onChange={(e) => setBorradorConf({ ...borradorConf, asunto: e.target.value })} /></label>
-            <div className="grid min-w-0 gap-3 md:grid-cols-2">
-              <label className="block min-w-0 space-y-1"><span className="text-xs text-muted-foreground">Cuerpo</span><Textarea rows={16} className="h-[26rem] resize-none" value={borradorConf.cuerpo} onChange={(e) => setBorradorConf({ ...borradorConf, cuerpo: e.target.value })} /></label>
-              <div className="min-w-0 space-y-1"><span className="text-xs text-muted-foreground">Vista previa como la recibirá el cliente</span><div className="h-[26rem] overflow-auto break-words rounded-md border bg-card p-3" dangerouslySetInnerHTML={{ __html: cuerpoHtmlConfirmacion(borradorConf.cuerpo) }} /></div>
-            </div>
-          </section>
-        )}
+        {!panelDos && bloqueAvisos}
       </div>
         {isNuevo && correoParam && <section className="px-3 py-2 border-b space-y-1" aria-label="Documentos recibidos por correo">
           <AvisoDocumentosCombinados documentos={combinados} />
@@ -1758,7 +1849,8 @@ function DetalleExpediente() {
           </Collapsible>
           {avisosDelCorreo.map((a, i) => <p key={i} className="text-xs text-warning-foreground">⚠ {a}</p>)}
         </section>}
-        <TabsList className="mt-1.5 flex h-auto max-w-full flex-nowrap justify-start overflow-x-auto md:mt-1 md:flex-wrap">
+        <div className={panelDos ? "flex min-w-0 items-center gap-1" : "contents"}>
+        <TabsList ref={panelDos ? observarTabs : undefined} className={panelDos ? "panel-dos-tabs mt-0.5 flex h-auto min-w-0 flex-1 flex-nowrap justify-start overflow-hidden" : "mt-1.5 flex h-auto max-w-full flex-nowrap justify-start overflow-x-auto md:mt-1 md:flex-wrap"}>
           {tabOrder.map((key) => {
             const label = TAB_LABELS[key];
             if (!label) return null;
@@ -1766,6 +1858,8 @@ function DetalleExpediente() {
               <TabsTrigger
                 key={key}
                 value={key}
+                data-tab-key={key}
+                hidden={panelDos && tabsOcultas.includes(key)}
                 disabled={isNuevo && key !== "info"}
                 draggable={!isNuevo}
                 onDragStart={(e) => {
@@ -1794,6 +1888,11 @@ function DetalleExpediente() {
             );
           })}
         </TabsList>
+        {panelDos && tabsOcultas.length > 0 && <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild><Button type="button" size="sm" variant={tabsOcultas.includes(tabActiva) ? "secondary" : "ghost"} className="mt-0.5 h-8 shrink-0 text-[13px]">{tabsOcultas.includes(tabActiva) ? TAB_LABELS[tabActiva] : "Más pestañas"}<ChevronDown className="ml-1 h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end">{tabsOcultas.map(k => <DropdownMenuItem key={k} onSelect={() => activarFicha(k)}>{tabActiva === k && <Check className="h-4 w-4" />}{TAB_LABELS[k]}</DropdownMenuItem>)}</DropdownMenuContent>
+        </DropdownMenu>}
+        </div>
         {isNuevo && (
           <p className="text-xs text-muted-foreground mt-1">Disponible después de crear el Expediente.</p>
         )}
@@ -1801,6 +1900,10 @@ function DetalleExpediente() {
       <div className="px-6">
         {!isNuevo && <div className="pt-2"><RequisitosCierrePanel exp={expData} onIrFicha={activarFicha} accionHost={barraPrevia ? accionEtapaHost : null} accionesEnBarra={barraPrevia} onListoChange={setListoCierre} solicitudReabrir={solicitudReabrir} solicitudCompletar={solicitudCompletar} /></div>}
         <TabsContent value="info" forceMount={fichasVisitadas.includes("info") ? true : undefined} className="data-[state=inactive]:hidden">
+          {panelDos && <section className="panel-dos-bloque mb-3 space-y-1 border-b pb-2 text-[13px] print:hidden" aria-label="Resumen del expediente">
+            {bloqueAvisos}
+            <div className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-1">{requisitosControl}{inspeccionControl}</div>
+          </section>}
           <div id="ficha-generales-print">
             <div className="hidden print:block mb-4">
               <h1 className="text-xl font-bold">Expediente <span className="expediente-numero">{expData.numero}</span> — Ficha General</h1>
@@ -8023,5 +8126,16 @@ function CampoHeader({ etiqueta, valor, largo, className, codigo }: { etiqueta: 
         <BadgeAeropuerto codigo={codigo} compacto />
       </div>
     </div>
+  );
+}
+
+function DatoLinea({ etiqueta, valor, completo, rotulo, extra }: { etiqueta: string; valor: string | null | undefined; completo?: string | null; rotulo: boolean; extra?: string }) {
+  const texto = valor && String(valor).trim() ? String(valor) : "—";
+  const largo = completo && String(completo).trim() ? String(completo) : texto;
+  return (
+    <span className="flex min-w-0 shrink items-center gap-1" title={`${etiqueta}: ${largo}${extra ? `\n${extra}` : ""}`}>
+      {rotulo && <span className="shrink-0 text-[11px] text-muted-foreground">{etiqueta}</span>}
+      <span className="min-w-0 truncate font-medium">{texto}</span>
+    </span>
   );
 }
