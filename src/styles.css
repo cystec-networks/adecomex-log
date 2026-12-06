@@ -783,27 +783,32 @@
   --marco-titulo: 2.25rem;
   --marco-franja: 2rem;
   --marco-margen: 0.75rem;
+  --marco-separacion: 0.5rem;
 }
 .interfaz-escritorio-previa[data-marco-comun="true"][data-tamano-interfaz="normal"] {
   --marco-barra: 2.75rem;
   --marco-titulo: 2.75rem;
   --marco-franja: 2.5rem;
   --marco-margen: 1rem;
+  --marco-separacion: 0.5rem;
 }
 .interfaz-escritorio-previa[data-marco-comun="true"][data-tamano-interfaz="amplia"] {
   --marco-barra: 3.25rem;
   --marco-titulo: 3.25rem;
   --marco-franja: 3rem;
   --marco-margen: 1.25rem;
+  --marco-separacion: 0.5rem;
 }
+/* Single frame rule: logo block = top bar + gap + page title row, so its bottom edge meets the header's. */
+.interfaz-escritorio-previa[data-marco-comun="true"] { --marco-logo: calc(var(--marco-barra) + var(--marco-separacion) + var(--marco-titulo)); }
 .interfaz-escritorio-previa[data-marco-comun="true"][data-modo-interfaz="escritorio"] [data-testid="barra-superior"] {
   height: var(--marco-barra);
   padding-inline: var(--marco-margen);
   gap: 0.5rem;
 }
 .interfaz-escritorio-previa[data-marco-comun="true"][data-modo-interfaz="escritorio"] .app-sidebar-logo {
-  height: var(--marco-barra);
-  min-height: var(--marco-barra);
+  height: var(--marco-logo);
+  min-height: var(--marco-logo);
   padding: 0;
   gap: 0;
   justify-content: center;
@@ -811,17 +816,25 @@
 .interfaz-escritorio-previa[data-marco-comun="true"][data-modo-interfaz="escritorio"] .app-sidebar-logo > div,
 .interfaz-escritorio-previa[data-marco-comun="true"][data-modo-interfaz="escritorio"] .group[data-state="collapsed"] .app-sidebar-logo > div {
   height: 100%;
-  padding: 0.125rem 0.5rem;
+  padding: 0.5rem 0.75rem;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.interfaz-escritorio-previa[data-marco-comun="true"][data-modo-interfaz="escritorio"] .app-sidebar-logo > div > div,
-.interfaz-escritorio-previa[data-marco-comun="true"][data-modo-interfaz="escritorio"] .group[data-state="collapsed"] .app-sidebar-logo > div > div {
-  height: calc(var(--marco-barra) - 0.375rem);
-  max-height: 100%;
+.interfaz-escritorio-previa[data-marco-comun="true"][data-modo-interfaz="escritorio"] .group[data-state="collapsed"] .app-sidebar-logo > div { padding: 0; }
+.interfaz-escritorio-previa[data-marco-comun="true"][data-modo-interfaz="escritorio"] .app-sidebar-logo > div > div {
+  height: 100%;
+  max-height: 4rem;
   width: 100%;
-  padding: 0.125rem;
+  padding: 0.5rem;
+}
+.interfaz-escritorio-previa[data-marco-comun="true"][data-modo-interfaz="escritorio"] .group[data-state="collapsed"] .app-sidebar-logo > div > div {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .interfaz-escritorio-previa[data-marco-comun="true"][data-modo-interfaz="escritorio"] .app-sidebar-logo img { max-height: 100%; width: 100%; height: 100%; object-fit: contain; }
 .interfaz-escritorio-previa[data-marco-comun="true"][data-modo-interfaz="escritorio"] .marco-contenido { height: 100%; min-height: 0; min-width: 0; }
