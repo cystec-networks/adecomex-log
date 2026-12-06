@@ -1,3 +1,4 @@
+import { barraPreviaActiva, puedeVerBarraPrevia, CLAVE_VISTA_PREVIA_BARRA } from "@/lib/barra-expediente-vista-previa";
 import { PdfGeneradoPreviewButton } from "@/components/pdf-generado-preview-button";
 import { documentoPdfGenerado } from "@/lib/pdf-generado";
 import { camposAplicadosParaFormulario, EVENTO_AUTOCOMPLETADO_APLICADO, type DetalleAutocompletadoAplicado } from "@/lib/autocompletar-operativo-formulario";
@@ -496,7 +497,7 @@ function publicarEstadoGuardado(e: EstadoGuardadoHeader) {
   window.dispatchEvent(new CustomEvent("exp-guardado-estado", { detail: e }));
 }
 
-function ControlesGuardadoHeader({ expedienteId, compacto = false }: { expedienteId: string; compacto?: boolean }) {
+function ControlesGuardadoHeader({ expedienteId, compacto = false, soloGuardar = false }: { expedienteId: string; compacto?: boolean; soloGuardar?: boolean }) {
   const qc = useQueryClient();
   const registro = useGuardadoExpediente();
   const [st, setSt] = useState<EstadoGuardadoHeader>(null);
@@ -533,7 +534,7 @@ function ControlesGuardadoHeader({ expedienteId, compacto = false }: { expedient
           {registro?.pendiente ? "Guardando…" : compacto ? "Guardar" : "Guardar cambios"}
         </Button>
       )}
-      {registro?.hayDescartables && (
+      {!soloGuardar && registro?.hayDescartables && (
         <Button
           variant="outline" size="icon" className="h-8 w-8 shrink-0"
           disabled={registro.pendiente}
@@ -544,9 +545,9 @@ function ControlesGuardadoHeader({ expedienteId, compacto = false }: { expedient
           <Undo2 className="h-4 w-4" />
         </Button>
       )}
-      <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={refrescar} disabled={refrescando} title="Refrescar datos del Expediente">
+      {!soloGuardar && <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={refrescar} disabled={refrescando} title="Refrescar datos del Expediente">
         <RefreshCw className={"h-4 w-4" + (refrescando ? " animate-spin" : "")} />
-      </Button>
+      </Button>}
     </div>
   );
 }
@@ -662,10 +663,39 @@ export type OcrAplicado = {
   agregar?: boolean;
 };
 
+function AccionesOcasionalesGuardado({ expedienteId }: { expedienteId: string }) {
+  const qc = useQueryClient();
+  const registro = useGuardadoExpediente();
+  const [refrescando, setRefrescando] = useState(false);
+  return <>
+    <DropdownMenuItem disabled={refrescando} onSelect={() => {
+      setRefrescando(true);
+      void refrescarExpediente(qc, expedienteId).then(() => qc.invalidateQueries()).catch(() => toast.error("No se pudieron actualizar los datos")).finally(() => setRefrescando(false));
+    }}><RefreshCw className="h-4 w-4" />{refrescando ? "Actualizando…" : "Actualizar datos"}</DropdownMenuItem>
+    {registro?.hayDescartables && <DropdownMenuItem disabled={registro.pendiente} onSelect={() => {
+      if (confirm("¿Descartar los formularios sin guardar (documento, costo, factura, gasto, incidencia, ítem o pago escaneado)? Los cambios de las fichas no se tocan.")) registro.descartar();
+    }}><Undo2 className="h-4 w-4" />Descartar borradores</DropdownMenuItem>}
+  </>;
+}
+
 function DetalleExpediente() {
   const { id } = Route.useParams();
   const { nuevo, tipo: tipoParam } = Route.useSearch();
   const isNuevo = id === "nuevo";
+  const { user: usuarioBarra } = useCurrentUser();
+  const [preferenciaBarra, setPreferenciaBarra] = useState<string | null>(null);
+  const [barraCompacta, setBarraCompacta] = useState(false);
+  const [accionEtapaHost, setAccionEtapaHost] = useState<HTMLDivElement | null>(null);
+  const [solicitudReabrir, setSolicitudReabrir] = useState(0);
+  useEffect(() => {
+    try { setPreferenciaBarra(localStorage.getItem(CLAVE_VISTA_PREVIA_BARRA)); } catch { setPreferenciaBarra(null); }
+  }, [usuarioBarra?.id]);
+  const barraPrevia = barraPreviaActiva(usuarioBarra?.id, preferenciaBarra);
+  const cambiarBarra = () => {
+    const siguiente = barraPrevia ? "anterior" : "activa";
+    setPreferenciaBarra(siguiente);
+    try { localStorage.setItem(CLAVE_VISTA_PREVIA_BARRA, siguiente); } catch { /* Session-only preview if storage is unavailable. */ }
+  };
   const navExp = useNavigate();
   const qc = useQueryClient();
   const [tabOrder, setTabOrder] = useState<string[]>(DEFAULT_TAB_ORDER);
@@ -1190,6 +1220,27 @@ function DetalleExpediente() {
     permisosPendientes: (permisosHeader ?? []).filter((p: any) => p.estado !== "aprobado"),
   }).pendientes;
 
+  const generadoresBarra = () => <div className="[&_button]:w-full [&_button]:justify-start [&_button]:border-0 [&_button]:rounded-sm [&_button]:font-normal [&_button]:h-9 [&_button]:px-2 [&_button]:text-sm [&_button:hover]:bg-accent">
+    <GenerarXmlSigaButton expedienteId={id} />
+    <GenerarXmlCertificadoOrigenButton expedienteId={id} />
+    <PreLiquidacionPdfButton exp={expData} />
+    <SolicitudReembolsoPdfButton exp={expData} />
+    <GenerarDocumentoButton exp={expData} />
+    <CotizacionServiciosExpedienteButton exp={expData} />
+    <PortadaExpedienteButton expedienteId={id} />
+    <DropdownMenuItem onSelect={imprimirFichaGenerales}><Printer className="h-4 w-4" />Imprimir Ficha General (PDF)</DropdownMenuItem>
+    <DropdownMenuSeparator />
+    {expData.rectificacion_tecnica ? <>
+      <OficioRectificacionButton expedienteId={id} disabled={!canEditExpediente} />
+      <PaqueteRectificacionButton expedienteId={id} />
+    </> : <>
+      {canEditExpediente && <DropdownMenuItem disabled><FileText className="h-4 w-4" /><span>Oficio de Rectificación Técnica<small className="block text-xs">Requiere Rectificación técnica = Sí</small></span></DropdownMenuItem>}
+      <DropdownMenuItem disabled><FileOutput className="h-4 w-4" /><span>Paquete de Rectificación Técnica<small className="block text-xs">Requiere Rectificación técnica = Sí</small></span></DropdownMenuItem>
+    </>}
+    <DropdownMenuSeparator />
+    <PaqueteFacturaCliente expedienteId={id} menu acciones="generar" />
+  </div>;
+
   return (
     <div className={cn("max-w-[1600px] mx-auto space-y-6", (isNuevo || modoEdicion) && (nuevo || isNuevo ? "bg-emerald-50/40" : "bg-amber-50/40"))}>
       <ImpuestosSuspCtx.Provider value={suspEstado}>
@@ -1198,13 +1249,18 @@ function DetalleExpediente() {
         ref={(el) => {
           if (!el || (el as any)._roSet) return;
           (el as any)._roSet = true;
-          const upd = () => document.documentElement.style.setProperty("--exp-header-h", `${el.offsetHeight}px`);
+          const upd = () => { document.documentElement.style.setProperty("--exp-header-h", `${el.offsetHeight}px`); setBarraCompacta(el.clientWidth < 940); };
           upd();
           new ResizeObserver(upd).observe(el);
         }}
-        className={cn("expediente-header-container sticky top-0 z-20 border-b bg-background px-3 pb-2 pt-2 md:px-6", isNuevo ? "expediente-nuevo-header" : "expediente-detalle-header")}
+        className={cn("expediente-header-container sticky top-0 z-20 border-b bg-background px-3 pb-2 pt-2 md:px-6", isNuevo ? "expediente-nuevo-header" : "expediente-detalle-header", barraPrevia && !isNuevo && "expediente-barra-previa")}
       >
         <div className="space-y-1.5 md:space-y-2">
+        {puedeVerBarraPrevia(usuarioBarra?.id) && <div className="flex justify-end print:hidden">
+          <Button type="button" variant="link" size="sm" className="h-auto whitespace-normal px-0 py-1 text-xs" onClick={cambiarBarra}>
+            {barraPrevia ? "Volver a la barra anterior" : "Probar nueva barra del Expediente"}
+          </Button>
+        </div>}
         <div className={isNuevo ? "expediente-nuevo-grid" : "expediente-header-grid"}>
           <Button variant="ghost" size="sm" asChild className="expediente-header-back shrink-0 px-2 md:px-3"><Link to="/expedientes"><ArrowLeft className="h-4 w-4 md:mr-1" /><span className="hidden md:inline exp-lbl-full">Volver</span></Link></Button>
           {isNuevo ? (
@@ -1283,7 +1339,7 @@ function DetalleExpediente() {
               />
             </div>
           )}
-          {(
+          {(!barraPrevia || isNuevo) && (
             <div className={isNuevo ? "contents" : "hidden md:contents"}>
               {!isNuevo && <div className="expediente-header-save"><ControlesGuardadoHeader expedienteId={id} /></div>}
               <div className={isNuevo ? "expediente-nuevo-menus flex items-center gap-1.5" : "expediente-header-menus flex min-w-0 flex-wrap items-center gap-1.5"}>
@@ -1342,12 +1398,12 @@ function DetalleExpediente() {
               </div>
             </div>
           )}
-          {!isNuevo && (
+          {!isNuevo && !barraPrevia && (
             <div className="expediente-header-save flex shrink-0 items-center md:hidden">
               <ControlesGuardadoHeader expedienteId={id} compacto />
             </div>
           )}
-          {!isNuevo && (
+          {!isNuevo && !barraPrevia && (
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm" className="expediente-header-more flex shrink-0 md:w-8 md:px-0" title="Más acciones" aria-label="Más acciones">
@@ -1405,6 +1461,42 @@ function DetalleExpediente() {
               </DropdownMenuContent>
             </DropdownMenu>
           )}
+          {!isNuevo && barraPrevia && <div className="expediente-barra-acciones flex min-w-0 flex-wrap items-center justify-end gap-1.5" role="toolbar" aria-label="Acciones del Expediente">
+            <div ref={setAccionEtapaHost} className="flex shrink-0" />
+            <ControlesGuardadoHeader expedienteId={id} compacto={barraCompacta} soloGuardar />
+            {!barraCompacta && <>
+              <Button type="button" size="sm" variant="outline" onClick={() => activarFicha("docs")}><FileText className="mr-1 h-4 w-4" />Documentos</Button>
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild><Button size="sm" variant="outline">Generar<ChevronDown className="ml-1 h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="max-h-[70vh] w-[22rem] max-w-[calc(100vw-1rem)] overflow-y-auto">{generadoresBarra()}</DropdownMenuContent>
+              </DropdownMenu>
+              <HerramientasDgaVuceMenu compacto className="px-2" />
+              <RastreosEnvioMenu compacto className="px-2" />
+            </>}
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild><Button size="sm" variant="outline">Más<ChevronDown className="ml-1 h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="max-h-[70vh] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto">
+                {barraCompacta && <>
+                  <DropdownMenuItem onSelect={() => activarFicha("docs")}><FileText className="h-4 w-4" />Documentos</DropdownMenuItem>
+                  <DropdownMenuSub><DropdownMenuSubTrigger>Generar</DropdownMenuSubTrigger><DropdownMenuSubContent className="max-h-[65vh] w-[22rem] max-w-[calc(100vw-1rem)] overflow-y-auto">{generadoresBarra()}</DropdownMenuSubContent></DropdownMenuSub>
+                  <DropdownMenuSub><DropdownMenuSubTrigger>DGA/VUCE</DropdownMenuSubTrigger><DropdownMenuSubContent className="w-64"><HerramientasDgaVuceItems /></DropdownMenuSubContent></DropdownMenuSub>
+                  <DropdownMenuSub><DropdownMenuSubTrigger>Rastreos</DropdownMenuSubTrigger><DropdownMenuSubContent className="max-h-[65vh] w-64 overflow-y-auto"><RastreosEnvioItems /></DropdownMenuSubContent></DropdownMenuSub>
+                  <DropdownMenuSeparator />
+                </>}
+                <DropdownMenuItem onSelect={() => activarFicha("audit")}><Clock className="h-4 w-4" />Auditoría</DropdownMenuItem>
+                <DropdownMenuItem disabled={duplicarMut.isPending} onSelect={() => duplicarMut.mutate()}><Copy className="h-4 w-4" />{duplicarMut.isPending ? "Duplicando…" : "Duplicar"}</DropdownMenuItem>
+                <AccionesOcasionalesGuardado expedienteId={id} />
+                {canEditExpediente && <DropdownMenuItem onSelect={abrirEndoso}><Repeat2 className="h-4 w-4" />Agregar endoso</DropdownMenuItem>}
+                <DropdownMenuSeparator />
+                {expData.rectificacion_tecnica && <CorreoDgaButton expedienteId={id} menu />}
+                <PaqueteFacturaCliente expedienteId={id} menu acciones="correo" />
+                {roles?.includes("admin") && <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem disabled={expData.estado !== "completado"} onSelect={() => setSolicitudReabrir(v => v + 1)}><Undo2 className="h-4 w-4" /><span>Reabrir{expData.estado !== "completado" && <small className="block text-xs">Disponible en Completado</small>}</span></DropdownMenuItem>
+                </>}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>}
         </div>
 
         {!isNuevo && (
@@ -1638,7 +1730,7 @@ function DetalleExpediente() {
         )}
       </div>
       <div className="px-6">
-        {!isNuevo && <div className="pt-2"><RequisitosCierrePanel exp={expData} onIrFicha={activarFicha} /></div>}
+        {!isNuevo && <div className="pt-2"><RequisitosCierrePanel exp={expData} onIrFicha={activarFicha} accionHost={barraPrevia ? accionEtapaHost : null} accionesEnBarra={barraPrevia} solicitudReabrir={solicitudReabrir} /></div>}
         <TabsContent value="info" forceMount={fichasVisitadas.includes("info") ? true : undefined} className="data-[state=inactive]:hidden">
           <div id="ficha-generales-print">
             <div className="hidden print:block mb-4">

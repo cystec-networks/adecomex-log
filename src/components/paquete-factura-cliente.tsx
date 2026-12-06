@@ -30,7 +30,7 @@ async function facturaVinculada(expedienteId: string, facturaEcfId: string | nul
   return data;
 }
 
-export function PaqueteFacturaCliente({ expedienteId, menu = false }: { expedienteId: string; menu?: boolean }) {
+export function PaqueteFacturaCliente({ expedienteId, menu = false, acciones = "todas" }: { expedienteId: string; menu?: boolean; acciones?: "todas" | "generar" | "correo" }) {
   const qc = useQueryClient();
   const vista = usePaqueteVistaPrevia(expedienteId);
   const cargando = vista.generando;
@@ -145,14 +145,14 @@ export function PaqueteFacturaCliente({ expedienteId, menu = false }: { expedien
     <>
       {menu ? (
         <>
-          <DropdownMenuItem disabled={cargando} onSelect={(event) => { event.preventDefault(); generar(); }}>
+          {acciones !== "correo" && <DropdownMenuItem disabled={cargando} onSelect={(event) => { event.preventDefault(); generar(); }}>
             {cargando ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <FileStack className="h-4 w-4 shrink-0" />}
             <span>Generar Paquete Completo Factura Cliente (PDF)</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled={correoCargando || cargando} onSelect={(event) => { event.preventDefault(); void preparar(); }}>
+          </DropdownMenuItem>}
+          {acciones !== "generar" && <DropdownMenuItem disabled={correoCargando || cargando} onSelect={(event) => { event.preventDefault(); void preparar(); }}>
             {correoCargando ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <Send className="h-4 w-4 shrink-0" />}
             <span>Preparar Correo Factura Cliente</span>
-          </DropdownMenuItem>
+          </DropdownMenuItem>}
         </>
       ) : <div className="flex flex-wrap items-center justify-between gap-2 border-b py-2">
         <span className="text-sm font-medium">{PAQUETE_FACTURA_CLIENTE}</span>

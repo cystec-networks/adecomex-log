@@ -183,6 +183,26 @@
   .expediente-detalle-header :is(.expediente-info-fila2, .expediente-info-fila3) { flex-wrap: nowrap; }
 }
 
+/* Opt-in expediente toolbar: identity/state above, fixed action order below. */
+.expediente-detalle-header.expediente-barra-previa .expediente-header-grid {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "back number state" "actions actions actions";
+  gap: 0.5rem;
+}
+.expediente-barra-acciones { grid-area: actions; }
+.expediente-barra-acciones > div { border-left: 0; padding-left: 0; }
+.expediente-barra-acciones button { height: 2rem; white-space: nowrap; }
+.expediente-barra-acciones button svg { flex-shrink: 0; }
+.expediente-barra-acciones button[aria-label="Editar"] { background: var(--primary-deep); color: var(--primary-foreground); }
+@media (max-width: 639px) {
+  .expediente-detalle-header.expediente-barra-previa .expediente-header-grid {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "back number" "state state" "actions actions";
+  }
+  .expediente-barra-acciones { gap: 0.25rem; }
+  .expediente-barra-acciones button { padding-inline: 0.5rem; }
+}
+
 @theme inline {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: "Manrope", "Inter", sans-serif;

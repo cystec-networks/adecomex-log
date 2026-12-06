@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CheckCircle2, ChevronDown, CircleSlash, Lock, RotateCcw, XCircle, AlertTriangle } from "lucide-react";
@@ -87,7 +88,7 @@ function ListaRequisitos({ ev, onIrFicha }: { ev: EvaluacionCierre; onIrFicha?: 
 type ExpCierre = { id: string; numero?: string | null; estado: string; fecha_cierre?: string | null; cierre_snapshot?: any; [campo: string]: any };
 
 /** Panel «Requisitos de cierre»: visible desde Facturado y en Completado. */
-export function RequisitosCierrePanel({ exp, onIrFicha }: { exp: ExpCierre; onIrFicha?: (ficha: string) => void }) {
+export function RequisitosCierrePanel({ exp, onIrFicha, accionHost = null, accionesEnBarra = false, solicitudReabrir = 0 }: { exp: ExpCierre; onIrFicha?: (ficha: string) => void; accionHost?: HTMLDivElement | null; accionesEnBarra?: boolean; solicitudReabrir?: number }) {
   const qc = useQueryClient();
   const { data: roles } = useMyRoles();
   const visible = exp.estado === "facturar" || exp.estado === "completado";
@@ -128,7 +129,12 @@ export function RequisitosCierrePanel({ exp, onIrFicha }: { exp: ExpCierre; onIr
     onError: (e: any) => toast.error(e.message ?? "No se pudo reabrir"),
   });
 
-  if (!visible) return null;
+  useEffect(() => {
+    if (solicitudReabrir > 0 && exp.estado === "completado" && puedeReabrir(roles)) { setMotivo(""); setDialogo("reabrir"); }
+  }, [solicitudReabrir]);
+  if (!visible) return accionesEnBarra && accionHost && puedeCompletar(roles) ? createPortal(
+    <Button type="button" size="sm" variant="outline" disabled title="Disponible desde Facturado" aria-label="Marcar Completado: disponible desde Facturado">Marcar Completado</Button>, accionHost,
+  ) : null;
   const ev = hechos ? evaluarCierre(hechos) : null;
   const completado = exp.estado === "completado";
   const snap = exp.cierre_snapshot ?? null;
@@ -140,6 +146,12 @@ export function RequisitosCierrePanel({ exp, onIrFicha }: { exp: ExpCierre; onIr
   const permiteReabrir = puedeReabrir(roles);
   const pendientesSnap: string[] = Array.isArray(snap?.pendientes) ? snap.pendientes : [];
 
+  const accionCompletar = permiteCompletar && <Button type="button" size="sm" className={accionesEnBarra ? "h-8" : "h-7"}
+    variant={ev?.listo ? "default" : "outline"} disabled={completado || !ev}
+    title={completado ? "El expediente ya está Completado" : !ev ? "Revisando requisitos de cierre" : undefined}
+    onClick={() => { setMotivo(""); setDialogo("completar"); }}>
+    <CheckCircle2 className="mr-1 h-3.5 w-3.5" />{completado ? "Completado" : "Marcar Completado"}
+  </Button>;
   return (
     <section aria-label="Requisitos de cierre" className={cn("mb-3 rounded-md border px-3 py-2", completado ? "border-[var(--success)]/40 bg-[var(--success)]/5" : ev?.listo ? "border-[var(--success)]/40" : "border-border")}>
       <Collapsible open={abierto} onOpenChange={setAbierto}>
@@ -163,12 +175,8 @@ export function RequisitosCierrePanel({ exp, onIrFicha }: { exp: ExpCierre; onIr
             <span className="text-[12px] text-destructive">{ev.pendientes.length} pendiente(s) · {cumplen}/{ev.requisitos.length} cumplen</span>
           )}
           <div className="ml-auto flex flex-wrap gap-2">
-            {!completado && permiteCompletar && ev && (
-              <Button size="sm" className="h-7" variant={ev.listo ? "default" : "outline"} onClick={() => { setMotivo(""); setDialogo("completar"); }}>
-                <CheckCircle2 className="mr-1 h-3.5 w-3.5" />Marcar Completado
-              </Button>
-            )}
-            {completado && permiteReabrir && (
+            {accionesEnBarra ? accionHost && createPortal(accionCompletar, accionHost) : !completado && ev && accionCompletar}
+            {!accionesEnBarra && completado && permiteReabrir && (
               <Button size="sm" variant="outline" className="h-7" onClick={() => { setMotivo(""); setDialogo("reabrir"); }}>
                 <RotateCcw className="mr-1 h-3.5 w-3.5" />Reabrir
               </Button>

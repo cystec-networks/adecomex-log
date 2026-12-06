@@ -446,7 +446,7 @@ function FacturacionPage() {
                             size="sm" variant="ghost" className="h-7"
                             onClick={() => generarFacturaPdf(f)}
                           >
-                            <FileText className="h-3.5 w-3.5 mr-1" /> PDF
+                            <FileText className="h-3.5 w-3.5 mr-1" /> Generar PDF
                           </Button>
                         )}
                         {f.pdf_url && (
@@ -457,7 +457,7 @@ function FacturacionPage() {
                             variant="ghost"
                             size="sm"
                             className="h-7"
-                            label="PDF"
+                            label="Ver PDF adjunto"
                           />
                         )}
                         <Button
