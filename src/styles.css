@@ -184,6 +184,9 @@
 }
 
 /* Opt-in expediente toolbar: identity/state above, fixed action order below. */
+.expediente-nuevo-header.expediente-barra-previa .expediente-nuevo-grid {
+  grid-template-columns: auto minmax(18rem, 1fr) max-content;
+}
 .expediente-detalle-header.expediente-barra-previa .expediente-header-grid {
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas: "back number state" "actions actions actions";

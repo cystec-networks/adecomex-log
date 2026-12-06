@@ -670,7 +670,10 @@ function AccionesOcasionalesGuardado({ expedienteId }: { expedienteId: string })
   return <>
     <DropdownMenuItem disabled={refrescando} onSelect={() => {
       setRefrescando(true);
-      void refrescarExpediente(qc, expedienteId).then(() => qc.invalidateQueries()).catch(() => toast.error("No se pudieron actualizar los datos")).finally(() => setRefrescando(false));
+      void (async () => {
+        try { await refrescarExpediente(qc, expedienteId); await qc.invalidateQueries(); }
+        finally { setRefrescando(false); }
+      })();
     }}><RefreshCw className="h-4 w-4" />{refrescando ? "Actualizando…" : "Actualizar datos"}</DropdownMenuItem>
     {registro?.hayDescartables && <DropdownMenuItem disabled={registro.pendiente} onSelect={() => {
       if (confirm("¿Descartar los formularios sin guardar (documento, costo, factura, gasto, incidencia, ítem o pago escaneado)? Los cambios de las fichas no se tocan.")) registro.descartar();
@@ -1253,7 +1256,7 @@ function DetalleExpediente() {
           upd();
           new ResizeObserver(upd).observe(el);
         }}
-        className={cn("expediente-header-container sticky top-0 z-20 border-b bg-background px-3 pb-2 pt-2 md:px-6", isNuevo ? "expediente-nuevo-header" : "expediente-detalle-header", barraPrevia && !isNuevo && "expediente-barra-previa")}
+        className={cn("expediente-header-container sticky top-0 z-20 border-b bg-background px-3 pb-2 pt-2 md:px-6", isNuevo ? "expediente-nuevo-header" : "expediente-detalle-header", barraPrevia && "expediente-barra-previa")}
       >
         <div className="space-y-1.5 md:space-y-2">
         {puedeVerBarraPrevia(usuarioBarra?.id) && <div className="flex justify-end print:hidden">
@@ -1483,7 +1486,7 @@ function DetalleExpediente() {
                   <DropdownMenuSub><DropdownMenuSubTrigger>Rastreos</DropdownMenuSubTrigger><DropdownMenuSubContent className="max-h-[65vh] w-64 overflow-y-auto"><RastreosEnvioItems /></DropdownMenuSubContent></DropdownMenuSub>
                   <DropdownMenuSeparator />
                 </>}
-                <DropdownMenuItem onSelect={() => activarFicha("audit")}><Clock className="h-4 w-4" />Auditoría</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => activarFicha("aud")}><Clock className="h-4 w-4" />Auditoría</DropdownMenuItem>
                 <DropdownMenuItem disabled={duplicarMut.isPending} onSelect={() => duplicarMut.mutate()}><Copy className="h-4 w-4" />{duplicarMut.isPending ? "Duplicando…" : "Duplicar"}</DropdownMenuItem>
                 <AccionesOcasionalesGuardado expedienteId={id} />
                 {canEditExpediente && <DropdownMenuItem onSelect={abrirEndoso}><Repeat2 className="h-4 w-4" />Agregar endoso</DropdownMenuItem>}
