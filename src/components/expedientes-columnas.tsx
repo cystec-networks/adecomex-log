@@ -58,6 +58,7 @@ export function ExpedientesColumnas({ columnas, guardar, densidad, guardarDensid
       <DropdownMenuSeparator />
       <DropdownMenuCheckboxItem checked={colorearFilas} onSelect={e => e.preventDefault()} onCheckedChange={guardarColorearFilas}>Colorear filas por estado</DropdownMenuCheckboxItem>
       <DropdownMenuSeparator />
+      <DropdownMenuItem onSelect={() => guardar([...COLUMNAS_INICIALES])}><RotateCcw className="size-4" />Restablecer columnas</DropdownMenuItem>
       <DropdownMenuItem onSelect={restablecer}><RotateCcw className="size-4" />Restablecer vista</DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>;

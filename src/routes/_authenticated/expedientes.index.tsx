@@ -24,7 +24,7 @@ import { useInterfazEscritorioPreview } from "@/components/use-interfaz-escritor
 import { ExpedientesListadoHeader } from "@/components/expedientes-listado-header";
 import { ExpedientesColumnas, useColumnasExpedientes } from "@/components/expedientes-columnas";
 import { ExpedientesTextoCompleto } from "@/components/expedientes-texto-completo";
-import { COLUMNAS_ANTERIORES, coincidenciasEnCompletados, hayFiltrosListado, tonoAtrasoEta, type ColumnaExpediente } from "@/lib/listado-expedientes-presentacion";
+import { ANCHOS_COLUMNAS_FIJAS, anchoListadoFijo, COLUMNAS_ANTERIORES, coincidenciasEnCompletados, hayFiltrosListado, tonoAtrasoEta, type ColumnaExpediente } from "@/lib/listado-expedientes-presentacion";
 import { indiceBusquedaExpediente, leerExpedientesCompletos, normalizarBusqueda } from "@/lib/expedientes-busqueda";
 import { toast } from "sonner";
 import { ESTADO_LABEL, ESTADOS_FILTRO } from "@/lib/estados-expediente";
@@ -64,6 +64,7 @@ function Expedientes() {
   const interfazEscritorio = useInterfazEscritorioPreview(false);
   const preferenciasColumnas = useColumnasExpedientes(preview.usuarioId);
   const columnas = preview.activa ? preferenciasColumnas.columnas : COLUMNAS_ANTERIORES;
+  const escritorioFijo = preview.activa && interfazEscritorio.activa && interfazEscritorio.modo === "escritorio";
   const paginaRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!preview.activa || interfazEscritorio.activa) return;
@@ -78,6 +79,16 @@ function Expedientes() {
     observer.observe(pagina);
     return () => { observer.disconnect(); main.style.overflowX = anterior; };
   }, [preview.activa, interfazEscritorio.activa]);
+  useEffect(() => {
+    const pagina = paginaRef.current;
+    const main = pagina?.closest("main");
+    if (!escritorioFijo || !pagina || !main) return;
+    // Keep the identifier pinned while the common work area owns horizontal scrolling.
+    const sincronizar = () => pagina.style.setProperty("--desplazamiento-listado", `${main.scrollLeft}px`);
+    sincronizar();
+    main.addEventListener("scroll", sincronizar, { passive: true });
+    return () => { main.removeEventListener("scroll", sincronizar); pagina.style.removeProperty("--desplazamiento-listado"); };
+  }, [escritorioFijo]);
   const { tipo = "todos", estado: estadoParam, eta: etaParam } = Route.useSearch();
   const navigate = useNavigate({ from: "/expedientes/" });
   const [q, setQ] = useState("");
@@ -603,9 +614,9 @@ function Expedientes() {
   };
 
   return (
-    <div ref={paginaRef} data-densidad={preferenciasColumnas.densidad} data-colorear-filas={preferenciasColumnas.colorearFilas ? "true" : "false"} className={`max-w-[1600px] mx-auto h-full flex flex-col ${preview.activa ? "expedientes-listado-preview w-full min-w-0 overflow-x-hidden p-3 space-y-2" : "p-3 md:p-4 space-y-3"}`}>
+    <div ref={paginaRef} data-escritorio-fijo={escritorioFijo ? "true" : "false"} style={escritorioFijo ? { width: `${anchoListadoFijo(columnas) / 16}rem`, minWidth: `${anchoListadoFijo(columnas) / 16}rem`, maxWidth: `${anchoListadoFijo(columnas) / 16}rem` } : undefined} data-densidad={preferenciasColumnas.densidad} data-colorear-filas={preferenciasColumnas.colorearFilas ? "true" : "false"} className={`max-w-[1600px] mx-auto h-full flex flex-col ${preview.activa ? "expedientes-listado-preview w-full min-w-0 overflow-x-hidden p-3 space-y-2" : "p-3 md:p-4 space-y-3"}`}>
       <div className={`${preview.activa ? "space-y-1" : "space-y-1.5"} shrink-0`}>
-        {preview.activa ? <ExpedientesListadoHeader tipoLabel={tipoLabel} exportacion={tipo === "exportacion"} contador={filtered.length} total={totalPestana} filtrando={filtrosActivos} cargando={isPending} query={q} onQuery={setQ} onAnterior={preview.alternar} /> : <div className="flex items-center justify-between gap-3 flex-wrap">
+        {preview.activa ? <ExpedientesListadoHeader escritorioFijo={escritorioFijo} tipoLabel={tipoLabel} exportacion={tipo === "exportacion"} contador={filtered.length} total={totalPestana} filtrando={filtrosActivos} cargando={isPending} query={q} onQuery={setQ} onAnterior={preview.alternar} /> : <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="min-w-0">
             <h1 className="font-display text-lg font-bold leading-tight truncate">Expedientes · {tipoLabel}</h1>
             <p className="expediente-nuevo-subtitle">Expedientes aduanales agrupados por tipo de solicitud.</p>
@@ -687,7 +698,7 @@ function Expedientes() {
                     <Badge variant="secondary" className="text-[10px]">{rows.length}</Badge>
                   </div>}
                   <table data-grupo-principal={preview.activa && mostrarBarrasTipo ? "true" : "false"} className={`expedientes-tabla w-full text-[13px] border-separate border-spacing-0 ${preview.activa ? "expedientes-tabla-preview" : ""}`}>
-                    {preview.activa && <colgroup>{columnas.map(c => <col key={c} className={`expedientes-col-${c}`} />)}</colgroup>}
+                    {preview.activa && <colgroup>{columnas.map(c => <col key={c} className={`expedientes-col-${c}`} style={escritorioFijo ? { width: `${ANCHOS_COLUMNAS_FIJAS[c] / 16}rem` } : undefined} />)}</colgroup>}
                     <thead className={`sticky-table-header bg-muted/30 border-b ${preview.activa ? "" : "[&_th]:top-[33px]"}`}>
                       <tr>{columnas.map(c => {
                         const encabezados: Record<ColumnaExpediente, React.ReactNode> = {

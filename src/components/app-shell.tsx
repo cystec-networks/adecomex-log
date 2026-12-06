@@ -305,7 +305,7 @@ function AppSidebarInner() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="border-b border-sidebar-border">
+      <SidebarHeader className="app-sidebar-logo border-b border-sidebar-border">
         <div className={collapsed ? "flex justify-center px-1 py-3" : "px-3 py-3"}>
           <AdecomexFlowLogo
             compact={collapsed}

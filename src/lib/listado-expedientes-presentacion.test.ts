@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COLOREAR_FILAS_INICIAL, COLUMNAS_INICIALES, DENSIDAD_INICIAL, normalizarColorearFilas, normalizarColumnas, normalizarDensidad, coincidenciasEnCompletados, hayFiltrosListado, tonoAtrasoEta } from "./listado-expedientes-presentacion";
+import { anchoListadoFijo, COLOREAR_FILAS_INICIAL, COLUMNAS_INICIALES, DENSIDAD_INICIAL, normalizarColorearFilas, normalizarColumnas, normalizarDensidad, coincidenciasEnCompletados, hayFiltrosListado, tonoAtrasoEta } from "./listado-expedientes-presentacion";
 import { indiceBusquedaExpediente } from "./expedientes-busqueda";
 
 describe("Columnas del listado", () => {
@@ -62,5 +62,14 @@ describe("Filtros adicionales", () => {
     expect(hayFiltrosListado("BL-385", "todos", "all", false)).toBe(true);
     expect(hayFiltrosListado("", "verificar", "all", false)).toBe(true);
     expect(hayFiltrosListado("", "todos", "7", false)).toBe(true);
+  });
+});
+describe("Ancho fijo de escritorio", () => {
+  it("cabe a 1366 con lateral cerrado y columnas iniciales sin DUA/VUCE", () => {
+    expect(anchoListadoFijo(COLUMNAS_INICIALES)).toBe(1300);
+    expect(anchoListadoFijo(COLUMNAS_INICIALES) + 48).toBeLessThanOrEqual(1366);
+  });
+  it("reserva el ancho de las columnas opcionales cuando se activan", () => {
+    expect(anchoListadoFijo([...COLUMNAS_INICIALES, "dua", "vuce"])).toBe(1640);
   });
 });
