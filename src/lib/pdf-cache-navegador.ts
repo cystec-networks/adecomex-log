@@ -1,8 +1,24 @@
 /** Cache of unchanged, fully downloaded PDFs. Never stores signed URLs. */
 export const UMBRAL_CACHE_PDF_MS = 5_000;
 const NOMBRE_CACHE = "adecomex-pdf-versiones-v1";
-const MAX_BYTES_CACHE = 100 * 1024 * 1024;
+export const MAX_BYTES_CACHE = 150 * 1024 * 1024;
 const MAX_ARCHIVOS_CACHE = 20;
+let generacion = 0;
+const generaciones = new WeakMap<object, number>();
+let colaEscrituras = Promise.resolve();
+let limpiezaPendiente = Promise.resolve();
+export function puedeUsarCachePdf(usuario: string | null, restringido: boolean): boolean {
+  return Boolean(usuario) && !restringido;
+}
+export async function limpiarCachePdf(): Promise<void> {
+  generacion++;
+  limpiezaPendiente = limpiezaPendiente.then(async () => {
+    await colaEscrituras.catch(() => undefined);
+    try { if (typeof window !== "undefined" && "caches" in window) await window.caches.delete(NOMBRE_CACHE); }
+    catch { /* Browser restrictions must not interrupt sign-out. */ }
+  });
+  await limpiezaPendiente;
+}
 type AlmacenCache = Pick<Cache, "match" | "put" | "keys" | "delete">;
 type VersionPdf = { version: string; bytes: number };
 
@@ -15,7 +31,15 @@ export function versionArchivoPdf(respuesta: Response): VersionPdf | null {
   return { version: JSON.stringify([etag, modificado, bytes]), bytes };
 }
 export async function abrirCachePdf(): Promise<AlmacenCache | null> {
-  try { return typeof window !== "undefined" && "caches" in window ? await window.caches.open(NOMBRE_CACHE) : null; }
+  try {
+    if (typeof window === "undefined" || !("caches" in window)) return null;
+    await limpiezaPendiente;
+    const inicio = generacion;
+    const almacen = await window.caches.open(NOMBRE_CACHE);
+    if (inicio !== generacion) return null;
+    generaciones.set(almacen, inicio);
+    return almacen;
+  }
   catch { return null; }
 }
 export async function claveCachePdf(usuario: string, url: string): Promise<string> {
@@ -26,7 +50,7 @@ export async function claveCachePdf(usuario: string, url: string): Promise<strin
 }
 /** Call only AFTER a fresh, authorized HEAD succeeds for this file and user. */
 export async function leerPdfCache(almacen: AlmacenCache | null, clave: string, actual: VersionPdf): Promise<Uint8Array | null> {
-  if (!almacen) return null;
+  if (!almacen || (generaciones.has(almacen) && generaciones.get(almacen) !== generacion)) return null;
   try {
     const guardado = await almacen.match(clave);
     if (!guardado) return null;
@@ -35,12 +59,25 @@ export async function leerPdfCache(almacen: AlmacenCache | null, clave: string, 
       return null;
     }
     const bytes = new Uint8Array(await guardado.arrayBuffer());
+    if (generaciones.has(almacen) && generaciones.get(almacen) !== generacion) return null;
     if (bytes.byteLength === actual.bytes) return bytes;
     await almacen.delete(clave);
   } catch { /* Fall back to the original download. */ }
   return null;
 }
 export async function guardarPdfCache(
+  almacen: AlmacenCache | null, clave: string, actual: VersionPdf,
+  respuesta: Response, bytes: Uint8Array, duracionMs: number,
+): Promise<void> {
+  const inicio = generacion;
+  const trabajo = colaEscrituras.then(() => {
+    if (inicio !== generacion || (almacen && generaciones.has(almacen) && generaciones.get(almacen) !== generacion)) return;
+    return guardarPdfCacheInterno(almacen, clave, actual, respuesta, bytes, duracionMs);
+  });
+  colaEscrituras = trabajo.catch(() => undefined);
+  await colaEscrituras;
+}
+async function guardarPdfCacheInterno(
   almacen: AlmacenCache | null, clave: string, actual: VersionPdf,
   respuesta: Response, bytes: Uint8Array, duracionMs: number,
 ): Promise<void> {
@@ -67,6 +104,7 @@ export async function guardarPdfCache(
     // Copy: PDF.js transfers its input buffer to the worker.
     const copia = new Uint8Array(bytes.byteLength);
     copia.set(bytes);
+    await almacen.delete(clave); // Reinsert to keep FIFO chronological even on replacement.
     await almacen.put(clave, new Response(copia.buffer, { headers: {
       "content-type": "application/pdf", "content-length": String(bytes.byteLength), "x-pdf-version": actual.version,
     } }));

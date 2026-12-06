@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
 import { ActualizacionApp } from "@/components/actualizacion-app";
 import { esFalloModuloDinamico, instalarRecuperacionModulos, recargarPorModuloDesactualizado } from "@/lib/modulos-dinamicos";
+import { instalarLimpiezaCachePdf } from "@/lib/pdf-cache-sesion";
 
 function NotFoundComponent() {
   return (
@@ -128,6 +129,7 @@ function RootComponent() {
     return () => sub.subscription.unsubscribe();
   }, [router, queryClient]);
   useEffect(() => instalarRecuperacionModulos(), []);
+  useEffect(() => instalarLimpiezaCachePdf(queryClient), [queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>

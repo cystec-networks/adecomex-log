@@ -17,7 +17,7 @@ import {
 } from "@/lib/documento-vista-previa";
 import { imprimirDocumentoPdf } from "./visor-pdf-impresion";
 import { importarModuloConReintento } from "@/lib/modulos-dinamicos";
-import { abrirCachePdf, claveCachePdf, guardarPdfCache, leerPdfCache, versionArchivoPdf } from "@/lib/pdf-cache-navegador";
+import { abrirCachePdf, claveCachePdf, guardarPdfCache, leerPdfCache, puedeUsarCachePdf, versionArchivoPdf } from "@/lib/pdf-cache-navegador";
 import { supabase } from "@/integrations/supabase/client";
 
 type ViewerMod = typeof import("pdfjs-dist/legacy/web/pdf_viewer.mjs");
@@ -238,7 +238,8 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
         if (cb.current.cacheGuardado && !cb.current.obtenerBytes) {
           // Revalidate both access and version on every open, including /visor.
           const { data: sesion } = await supabase.auth.getSession();
-          if (sesion.session?.user.id) {
+          const usuario = sesion.session?.user.id;
+          if (usuario && puedeUsarCachePdf(usuario, !cb.current.cacheGuardado)) {
             let urlArchivo = "";
             const head = await pedirArchivoVistaPrevia(async (renovar) => {
               urlArchivo = await obtener(renovar);
@@ -250,7 +251,7 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
               if (version) {
                 cache = await abrirCachePdf();
                 if (cache) {
-                  clave = await claveCachePdf(sesion.session.user.id, urlArchivo);
+                  clave = await claveCachePdf(usuario, urlArchivo);
                   bytesCache = await leerPdfCache(cache, clave, version);
                 }
               }
