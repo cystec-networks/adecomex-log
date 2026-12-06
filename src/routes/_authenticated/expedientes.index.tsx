@@ -243,11 +243,15 @@ function Expedientes() {
   });
 
   const filtrosActivos = hayFiltrosListado(q, estado, etaFilter, soloUrgentes);
-  const filtrosPanel = [estado !== "todos", etaFilter !== "all"].filter(Boolean).length;
   const totalPestana = (data ?? []).filter(e => tipo === "completados" ? e.estado === "completado" : e.estado !== "completado" && (tipo === "todos" || detectTipo(e) === tipo)).length;
   const completadosCoincidentes = preview.activa && tipo !== "completados" ? coincidenciasEnCompletados(data ?? [], q).length : 0;
   const quitarFiltros = () => {
     setQ(""); setEstado("todos"); setEtaFilter("all"); setSoloUrgentes(false);
+    void navigate({ search: prev => ({ ...prev, estado: undefined, eta: undefined }) });
+  };
+  const filtrosFranja = [estado !== "todos", etaFilter !== "all", soloUrgentes].filter(Boolean).length;
+  const limpiarFiltrosPanel = () => {
+    setEstado("todos"); setEtaFilter("all"); setSoloUrgentes(false);
     void navigate({ search: prev => ({ ...prev, estado: undefined, eta: undefined }) });
   };
   const verCompletados = () => {
@@ -799,12 +803,13 @@ function Expedientes() {
             <Link to="/expedientes" search={{ tipo: "facturados", estado: estadoParam, eta: etaParam }} className={`shrink-0 whitespace-nowrap rounded inline-flex items-center ${preview.activa ? "h-7 px-1.5 gap-1 text-xs" : "px-2 py-1 text-xs gap-1.5"} ${tipo === "facturados" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>Facturados <Badge variant="secondary" className="text-[10px] h-4 px-1">{countFact}</Badge></Link>
             <Link to="/expedientes" search={{ tipo: "completados", estado: estadoParam, eta: etaParam }} className={`shrink-0 whitespace-nowrap rounded inline-flex items-center ${preview.activa ? "h-7 px-1.5 gap-1 text-xs" : "px-2 py-1 text-xs gap-1.5"} ${tipo === "completados" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>Completados <Badge variant="secondary" className="text-[10px] h-4 px-1">{countComp}</Badge></Link>
             </div>
-            <Link to="/expedientes/correo" className={`${preview.activa ? "h-8 px-1.5 gap-1" : "px-2 py-1 gap-1.5"} text-xs rounded border inline-flex items-center hover:bg-muted ${pendientesCorreo > 0 ? "border-destructive/40 bg-destructive/5 text-destructive" : "bg-card text-muted-foreground"}`} title="Solicitudes recibidas por correo (borradores por confirmar)">Por correo <Badge variant={pendientesCorreo > 0 ? "destructive" : "secondary"} className="text-[10px] h-4 px-1">{pendientesCorreo}</Badge></Link>
+            <Link to="/expedientes/correo" className={`${preview.activa ? "h-8 px-1.5 gap-1" : "px-2 py-1 gap-1.5"} text-xs rounded border inline-flex items-center hover:bg-muted ${pendientesCorreo > 0 ? "border-destructive/40 bg-destructive/5 text-destructive" : preview.activa ? "bg-muted/40 text-muted-foreground/70 border-border/60" : "bg-card text-muted-foreground"}`} title="Solicitudes recibidas por correo (borradores por confirmar)">Por correo <Badge variant={pendientesCorreo > 0 ? "destructive" : "secondary"} className="text-[10px] h-4 px-1">{pendientesCorreo}</Badge></Link>
             {!preview.activa && <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">{filtered.length} expedientes</span>}
           </div>
           <div className={`expedientes-listado-filtros flex items-center gap-0.5 justify-end ${preview.activa ? "flex-none flex-nowrap [&>button]:shrink-0" : "flex-wrap flex-1 min-w-[min(100%,520px)]"}`}>
-            {escritorioFijo ? <Popover>
-              <PopoverTrigger asChild><Button variant="outline" size="sm" className={`h-8 gap-1 px-2 text-xs ${filtrosPanel > 0 ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground" : ""}`}>Filtros{filtrosPanel > 0 ? ` · ${filtrosPanel}` : ""}<ChevronDown className="size-3.5" /></Button></PopoverTrigger>
+            {escritorioFijo ? <div className="inline-flex h-8 shrink-0 items-stretch" role="group" aria-label="Filtrar">
+              <Popover>
+              <PopoverTrigger asChild><Button variant="outline" size="sm" className={`h-8 gap-1 px-2 text-xs ${filtrosFranja > 0 ? "rounded-r-none border-r-0 border-[#1e3a8a] bg-[#1e3a8a] text-white hover:bg-[#1e40af] hover:text-white" : ""}`}>Filtros{filtrosFranja > 0 ? ` · ${filtrosFranja}` : ""}<ChevronDown className="size-3.5" /></Button></PopoverTrigger>
               <PopoverContent align="end" className="flex w-60 flex-col items-stretch gap-1.5 p-2">
             <Select value={estado} onValueChange={setEstado}>
               <SelectTrigger title={estado === "todos" ? "Todos los estados" : "Estado seleccionado"} className={`${escritorioFijo ? "w-full" : preview.activa ? "w-[118px]" : "w-[136px]"} px-2 h-8 text-xs ${preview.activa && estado !== "todos" ? "border-primary bg-primary text-primary-foreground" : ""}`}>{preview.activa ? <span className="truncate">{estado === "todos" ? "Estado: todos" : `Estado: ${estado.includes(",") ? "Dashboard" : ESTADO_LABEL[estado] ?? estado}`}</span> : <SelectValue />}</SelectTrigger>
@@ -824,13 +829,16 @@ function Expedientes() {
                 <SelectItem value="7">Por llegar (≤7 días)</SelectItem>
               </SelectContent>
             </Select>
+            <Button variant="ghost" size="sm" className="h-7 self-end px-2 text-xs" onClick={limpiarFiltrosPanel} disabled={filtrosFranja === 0}>Limpiar</Button>
               </PopoverContent>
-            </Popover> : null}
+            </Popover>
+              {filtrosFranja > 0 && <Button variant="outline" size="sm" className="h-8 w-6 rounded-l-none border-l border-l-white/30 border-[#1e3a8a] bg-[#1e3a8a] p-0 text-white hover:bg-[#1e40af] hover:text-white" onClick={limpiarFiltrosPanel} title="Quitar filtros" aria-label="Quitar filtros"><X className="size-3.5" /></Button>}
+            </div> : null}
             {escritorioFijo && <Toggle
               pressed={soloUrgentes}
               onPressedChange={setSoloUrgentes}
               size="sm"
-              className={preview.activa ? "expedientes-filtro-urgente px-2 gap-1" : "px-2 gap-1 data-[state=on]:bg-orange-100 data-[state=on]:text-orange-700 dark:data-[state=on]:bg-orange-950/40 dark:data-[state=on]:text-orange-300"}
+              className={preview.activa ? `expedientes-filtro-urgente h-8 shrink-0 border px-1.5 gap-1 ${escritorioFijo ? "ml-1" : ""}` : "px-2 gap-1 data-[state=on]:bg-orange-100 data-[state=on]:text-orange-700 dark:data-[state=on]:bg-orange-950/40 dark:data-[state=on]:text-orange-300"}
               title="Filtrar expedientes urgentes: plazo legal de presentación (5 días hábiles desde la llegada real) o ETA a menos de 3 días"
             >
               {preview.activa && soloUrgentes ? <Check className="h-3.5 w-3.5" /> : <AlarmClock className="h-3.5 w-3.5" />}
@@ -859,13 +867,14 @@ function Expedientes() {
               pressed={soloUrgentes}
               onPressedChange={setSoloUrgentes}
               size="sm"
-              className={preview.activa ? "expedientes-filtro-urgente px-2 gap-1" : "px-2 gap-1 data-[state=on]:bg-orange-100 data-[state=on]:text-orange-700 dark:data-[state=on]:bg-orange-950/40 dark:data-[state=on]:text-orange-300"}
+              className={preview.activa ? `expedientes-filtro-urgente h-8 shrink-0 border px-1.5 gap-1 ${escritorioFijo ? "ml-1" : ""}` : "px-2 gap-1 data-[state=on]:bg-orange-100 data-[state=on]:text-orange-700 dark:data-[state=on]:bg-orange-950/40 dark:data-[state=on]:text-orange-300"}
               title="Filtrar expedientes urgentes: plazo legal de presentación (5 días hábiles desde la llegada real) o ETA a menos de 3 días"
             >
               {preview.activa && soloUrgentes ? <Check className="h-3.5 w-3.5" /> : <AlarmClock className="h-3.5 w-3.5" />}
               <span className="text-xs">Solo urgentes ETA</span>
             </Toggle>
             </>}
+            {preview.activa && escritorioFijo && <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />}
             {preview.activa && <ExpedientesColumnas {...preferenciasColumnas} ordenable={escritorioFijo} />}
             {preview.activa && <DropdownMenu>
               <DropdownMenuTrigger asChild><Button variant="outline" size="sm" className="h-8 gap-1 px-2 text-xs" disabled={gruposNavegacion.length === 0}><Layers className="size-3.5" />Grupos<ChevronDown className="size-3.5" /></Button></DropdownMenuTrigger>
@@ -879,8 +888,8 @@ function Expedientes() {
                 </DropdownMenuItem>)}
               </DropdownMenuContent>
             </DropdownMenu>}
-            {preview.activa && escritorioFijo && <Button variant="outline" size="sm" className="h-8 gap-1 px-2 text-xs" onClick={() => preferenciasColumnas.guardarModoEnfoque(true)} title="Modo enfoque: tabla a casi toda la pantalla (Esc para volver)"><Maximize2 className="size-3.5" />Enfoque</Button>}
-            {preview.activa && filtrosActivos && <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-[13px]" onClick={quitarFiltros} title="Quitar filtros" aria-label="Quitar filtros"><X className="size-3.5" />{escritorioFijo ? null : [q.trim().length > 0, estado !== "todos", etaFilter !== "all", soloUrgentes].filter(Boolean).length > 1 ? "Quitar filtros" : "Quitar filtro"}</Button>}
+            {preview.activa && escritorioFijo && <Button variant="outline" size="sm" className="h-8 w-8 shrink-0 p-0" onClick={() => preferenciasColumnas.guardarModoEnfoque(true)} title="Modo enfoque: tabla a casi toda la pantalla (Esc para volver)" aria-label="Modo enfoque"><Maximize2 className="size-3.5" /></Button>}
+            {preview.activa && !escritorioFijo && filtrosActivos && <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-[13px]" onClick={quitarFiltros} title="Quitar filtros" aria-label="Quitar filtros"><X className="size-3.5" />{escritorioFijo ? null : [q.trim().length > 0, estado !== "todos", etaFilter !== "all", soloUrgentes].filter(Boolean).length > 1 ? "Quitar filtros" : "Quitar filtro"}</Button>}
             {!preview.activa && <Input placeholder="Buscar por BL/AWB, expediente, cliente, mercancía o contenedor..." value={q} onChange={(e) => setQ(e.target.value)} className="min-w-[120px] flex-1 max-w-xs h-8 text-[13px]" />}
           </div>
         </div>

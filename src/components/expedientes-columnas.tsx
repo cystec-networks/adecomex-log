@@ -190,7 +190,7 @@ export function ExpedientesColumnas({ columnas, orden, guardar, mover, densidad,
     if (over && active.id !== over.id) mover(String(active.id), String(over.id));
   };
   return <DropdownMenu>
-    <DropdownMenuTrigger asChild><Button variant="outline" size="sm" className="h-8 gap-1 px-2 text-[13px]"><Columns3 className="size-3.5" />Columnas</Button></DropdownMenuTrigger>
+    <DropdownMenuTrigger asChild><Button variant="outline" size="sm" className="h-8 gap-1 px-2 text-xs"><Columns3 className="size-3.5" />Columnas</Button></DropdownMenuTrigger>
     <DropdownMenuContent align="end" className="w-72">
       <DropdownMenuLabel>Orden y columnas visibles</DropdownMenuLabel>
       <DndContext

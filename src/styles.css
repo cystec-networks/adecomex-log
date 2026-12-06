@@ -774,3 +774,5 @@
 /* Modo enfoque del listado (vista previa): solo la tabla y su pie. */
 :root[data-expedientes-enfoque="true"] [data-testid="barra-superior"],
 .expedientes-listado-preview[data-modo-enfoque="true"] .expedientes-listado-encabezados { display: none; }
+.expedientes-listado-preview .expedientes-filtro-urgente { border-color: var(--border); }
+.expedientes-listado-preview .expedientes-filtro-urgente[data-state="on"] { background: #ffedd5; color: #9a3412; border-color: #f97316; }
