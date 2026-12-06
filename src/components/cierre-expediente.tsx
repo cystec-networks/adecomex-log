@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { fmtLocalDate } from "@/lib/dates";
 import { useMyRoles } from "@/lib/auth-hooks";
 import { cn } from "@/lib/utils";
@@ -133,7 +134,16 @@ export function RequisitosCierrePanel({ exp, onIrFicha, accionHost = null, accio
     if (solicitudReabrir > 0 && exp.estado === "completado" && puedeReabrir(roles)) { setMotivo(""); setDialogo("reabrir"); }
   }, [solicitudReabrir]);
   if (!visible) return accionesEnBarra && accionHost && puedeCompletar(roles) ? createPortal(
-    <Button type="button" size="sm" variant="outline" disabled title="Disponible desde Facturado" aria-label="Marcar Completado: disponible desde Facturado">Marcar Completado</Button>, accionHost,
+    <TooltipProvider delayDuration={200}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span tabIndex={0} className="inline-flex" aria-label="Marcar Completado: disponible desde Facturado">
+            <Button type="button" size="sm" variant="outline" disabled>Marcar Completado</Button>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>Disponible desde Facturado</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>, accionHost,
   ) : null;
   const ev = hechos ? evaluarCierre(hechos) : null;
   const completado = exp.estado === "completado";
@@ -147,7 +157,7 @@ export function RequisitosCierrePanel({ exp, onIrFicha, accionHost = null, accio
   const pendientesSnap: string[] = Array.isArray(snap?.pendientes) ? snap.pendientes : [];
 
   const accionCompletar = permiteCompletar && <Button type="button" size="sm" className={accionesEnBarra ? "h-8" : "h-7"}
-    variant={ev?.listo ? "default" : "outline"} disabled={completado || !ev}
+    variant={!completado && ev ? "default" : "outline"} disabled={completado || !ev}
     title={completado ? "El expediente ya está Completado" : !ev ? "Revisando requisitos de cierre" : undefined}
     onClick={() => { setMotivo(""); setDialogo("completar"); }}>
     <CheckCircle2 className="mr-1 h-3.5 w-3.5" />{completado ? "Completado" : "Marcar Completado"}

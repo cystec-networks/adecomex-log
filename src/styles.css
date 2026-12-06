@@ -196,7 +196,8 @@
 .expediente-barra-acciones > div { border-left: 0; padding-left: 0; }
 .expediente-barra-acciones button { height: 2rem; white-space: nowrap; }
 .expediente-barra-acciones button svg { flex-shrink: 0; }
-.expediente-barra-acciones button[aria-label="Editar"] { background: var(--primary-deep); color: var(--primary-foreground); }
+.expediente-barra-acciones button[aria-label="Editar"]:not(.editar-secundario) { background: var(--primary-deep); color: var(--primary-foreground); }
+.expediente-barra-acciones button[aria-label="Editar"].editar-secundario { background: var(--background); color: var(--header-value); }
 @media (max-width: 639px) {
   .expediente-detalle-header.expediente-barra-previa .expediente-header-grid {
     grid-template-columns: auto minmax(0, 1fr);

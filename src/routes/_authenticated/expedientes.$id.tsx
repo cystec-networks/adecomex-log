@@ -4,7 +4,7 @@ import { documentoPdfGenerado } from "@/lib/pdf-generado";
 import { camposAplicadosParaFormulario, EVENTO_AUTOCOMPLETADO_APLICADO, type DetalleAutocompletadoAplicado } from "@/lib/autocompletar-operativo-formulario";
 import { fmtRD } from "@/lib/facturas-ecf";
 import { RequisitosCierrePanel } from "@/components/cierre-expediente";
-import { payloadGuardadoCompletado } from "@/lib/expediente-cierre";
+import { payloadGuardadoCompletado, puedeCompletar } from "@/lib/expediente-cierre";
 import { optimizarArchivo, optimizarDocumento } from "@/lib/documento-optimizacion";
 import { ExpedienteGuardadoProvider, useGuardadoExpediente, useEditorExpediente, useBorradorExpediente } from "@/components/expediente-guardado";
 import { TransporteForm } from "@/components/transporte-form";
@@ -497,7 +497,7 @@ function publicarEstadoGuardado(e: EstadoGuardadoHeader) {
   window.dispatchEvent(new CustomEvent("exp-guardado-estado", { detail: e }));
 }
 
-function ControlesGuardadoHeader({ expedienteId, compacto = false, soloGuardar = false }: { expedienteId: string; compacto?: boolean; soloGuardar?: boolean }) {
+function ControlesGuardadoHeader({ expedienteId, compacto = false, soloGuardar = false, editarSecundario = false }: { expedienteId: string; compacto?: boolean; soloGuardar?: boolean; editarSecundario?: boolean }) {
   const qc = useQueryClient();
   const registro = useGuardadoExpediente();
   const [st, setSt] = useState<EstadoGuardadoHeader>(null);
@@ -518,7 +518,7 @@ function ControlesGuardadoHeader({ expedienteId, compacto = false, soloGuardar =
         {registro?.estado === "error" ? <span className="text-destructive">✗<span className="sr-only">No se pudo guardar, intenta de nuevo</span></span> : registro?.hayCambios ? <span className="h-2 w-2 rounded-full bg-warning"><span className="sr-only">Cambios sin guardar</span></span> : registro?.estado === "ok" ? <span className="text-success">✓<span className="sr-only">Cambios guardados</span></span> : null}
       </span>
       {st?.puedeEditar && !registro?.hayCambios ? (
-        <Button size={compacto ? "sm" : "default"} className={compacto ? "w-24 shrink-0" : "w-32 shrink-0"} onClick={() => window.dispatchEvent(new Event("exp-editar"))} aria-label="Editar">
+        <Button size={compacto ? "sm" : "default"} variant={editarSecundario ? "outline" : "default"} className={cn(compacto ? "w-24 shrink-0" : "w-32 shrink-0", editarSecundario && "editar-secundario")} onClick={() => window.dispatchEvent(new Event("exp-editar"))} aria-label="Editar">
           <Pencil className="h-4 w-4 mr-1" /> Editar
         </Button>
       ) : (
@@ -1129,7 +1129,7 @@ function DetalleExpediente() {
       if (estadoIndex(estado) < estadoIndex(actual)) {
         throw new Error(
           puedeForzarRegreso
-            ? "Para regresar a un estado anterior usa el botón \"Corregir estado\"."
+            ? "Para regresar a un estado anterior usa el botón \"Cambiar estado\"."
             : "No se puede regresar el expediente a un estado anterior.",
         );
       }
@@ -1466,7 +1466,7 @@ function DetalleExpediente() {
           )}
           {!isNuevo && barraPrevia && <div className="expediente-barra-acciones flex min-w-0 flex-wrap items-center justify-end gap-1.5" role="toolbar" aria-label="Acciones del Expediente">
             <div ref={setAccionEtapaHost} className="flex shrink-0" />
-            <ControlesGuardadoHeader expedienteId={id} compacto={barraCompacta} soloGuardar />
+            <ControlesGuardadoHeader expedienteId={id} compacto={barraCompacta} soloGuardar editarSecundario={expData.estado === "facturar" && puedeCompletar(roles)} />
             {!barraCompacta && <>
               <Button type="button" size="sm" variant="outline" onClick={() => activarFicha("docs")}><FileText className="mr-1 h-4 w-4" />Documentos</Button>
               <DropdownMenu modal={false}>
@@ -7873,17 +7873,17 @@ function ForzarRegresoEstadoDialog({
         <Tooltip>
           <TooltipTrigger asChild>
             <DialogTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Corregir estado" className="h-8 w-8 shrink-0 text-foreground">
+              <Button variant="ghost" size="icon" aria-label="Cambiar estado" title="Cambiar estado" className="h-8 w-8 shrink-0 text-foreground">
                 <Pencil className="h-3.5 w-3.5" />
               </Button>
             </DialogTrigger>
           </TooltipTrigger>
-          <TooltipContent>Corregir estado</TooltipContent>
+          <TooltipContent>Cambiar estado</TooltipContent>
         </Tooltip>
       </TooltipProvider>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Corregir estado del expediente</DialogTitle>
+          <DialogTitle>Cambiar estado del expediente</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">
