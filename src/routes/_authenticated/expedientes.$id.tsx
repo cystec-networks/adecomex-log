@@ -148,6 +148,8 @@ import { type OcrExtraction } from "@/lib/ai-ocr.functions";
 import { AvisoDocumentosCombinados, useDocumentosCombinados } from "@/components/documentos-combinados-aviso";
 import { datosDocumentalesCorreo, deduplicarAdjuntosCorreo, type AdjuntoGuardadoCorreo } from "@/lib/correo-adjuntos";
 import { agruparAdjuntosCorreo, etiquetaOriginalIncluido, nombreUnido, unirArchivosPdf } from "@/lib/correo-adjuntos-union";
+import { CARGA_ESTRICTA_CORREO_KEY, adjuntosACargar, cargaEstrictaActiva, esDocumentoUnidoCorreo } from "@/lib/correo-carga-estricta";
+import { VerPartesDocumento } from "@/components/correos/ver-partes-documento";
 import { prepararFacturasCorreo } from "@/lib/factura-expediente-escaneo";
 import { agregarProductosFactura } from "@/lib/factura-expediente-arancel";
 import { acumularValoresFactura } from "@/lib/factura-comercial-cif";
@@ -3176,7 +3178,10 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
         const rutasVinculadas = new Set((yaVinculados ?? []).map((d) => d.storage_path));
         const origenVinculado = new Set((yaVinculados ?? []).map((d) => d.observaciones));
         const hoy = new Date().toISOString().slice(0, 10);
-        for (const grupo of agruparAdjuntosCorreo(adjuntosCorreo)) {
+        // Carga estricta (ajuste de Administración): sin copias de respaldo en «Otros»; si no se puede leer, comportamiento actual.
+        const { data: ajusteCarga } = await supabase.from("system_settings").select("value").eq("key", CARGA_ESTRICTA_CORREO_KEY).maybeSingle();
+        const cargaEstricta = cargaEstrictaActiva(ajusteCarga?.value);
+        for (const grupo of agruparAdjuntosCorreo(adjuntosACargar(adjuntosCorreo, cargaEstricta))) {
           const pendientes = grupo.filter((a) => !rutasVinculadas.has(a.storage_path) && !origenVinculado.has(`Adjunto de correo: ${a.nombre}`.slice(0, 500)));
           if (!pendientes.length) continue;
           const a = grupo[0];
@@ -3198,7 +3203,8 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
               observaciones: `Adjuntos de correo unidos (${grupo.length}): ${grupo.map((x) => x.nombre).join(", ")}`.slice(0, 500),
             });
             if (errorUnido) throw new Error(`No se pudo vincular el PDF unido de ${a.tipo}: ${errorUnido.message}`);
-            for (const x of grupo) {
+            // Con carga estricta las piezas quedan solo en el correo de origen («Ver partes»).
+            if (!cargaEstricta) for (const x of grupo) {
               const { error: errorOriginal } = await supabase.from("documentos").insert({
                 expediente_id: data.id, tipo: "Otro", storage_path: x.storage_path, estado: "recibido", codigo_siga: null, fecha_recepcion: hoy,
                 observaciones: `${etiquetaOriginalIncluido(codigo)} · ${x.nombre}`.slice(0, 500),
@@ -4469,6 +4475,10 @@ function TabDocumentos({ expedienteId, cargaDesdePaquete }: { expedienteId: stri
   const casillasUnicas = new Set<string>([...BLOQUE_DECLARACION, ...BLOQUE_LIQUIDACION].map((b) => b.tipo));
   const tiposConDocumento = new Set<string>(latestByTipo.keys());
   const etiquetasTipo: Record<string, string> = Object.fromEntries([...BLOQUE_DECLARACION, ...BLOQUE_LIQUIDACION].filter((b) => b.label !== b.tipo).map((b) => [b.tipo, b.label]));
+  // Documento unido desde un correo: acceso a sus piezas y al PDF original, junto a lo que ya mostraba la casilla.
+  const conPartes = (d: any, extra?: ReactNode) => d && esDocumentoUnidoCorreo(d.observaciones)
+    ? <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5"><VerPartesDocumento expedienteId={expedienteId} doc={d} />{extra}</div>
+    : extra;
   const filaBloque = (item: { tipo: string; label: string; obligatorio?: boolean }) => (
     <FilaDocumento
       key={item.tipo}
@@ -4481,10 +4491,10 @@ function TabDocumentos({ expedienteId, cargaDesdePaquete }: { expedienteId: stri
       onEstado={(v) => { const d = latestByTipo.get(item.tipo); if (d) cambiarEstado(d.id, v); }}
       onEliminar={() => { const d = latestByTipo.get(item.tipo); if (d) eliminar(d); }}
       onCambiarTipo={() => { const d = latestByTipo.get(item.tipo); if (d) setAMover(d); }}
-      extra={esTipoLecturaDua(item.tipo) && latestByTipo.get(item.tipo) ? <LecturaDuaDocumento expedienteId={expedienteId} doc={latestByTipo.get(item.tipo)} />
+      extra={conPartes(latestByTipo.get(item.tipo), esTipoLecturaDua(item.tipo) && latestByTipo.get(item.tipo) ? <LecturaDuaDocumento expedienteId={expedienteId} doc={latestByTipo.get(item.tipo)} />
         : item.tipo === TIPO_SEGUIMIENTO_SIGA && latestByTipo.get(item.tipo) ? <LecturaSigaDocumento expedienteId={expedienteId} doc={latestByTipo.get(item.tipo)} />
           : item.tipo === TIPO_RECIBO_DGA && latestByTipo.get(item.tipo) ? <LecturaReciboDocumento expedienteId={expedienteId} doc={latestByTipo.get(item.tipo)} />
-            : tipoOperativo(item.tipo) && latestByTipo.get(item.tipo) ? <LecturaOperativaDocumento doc={latestByTipo.get(item.tipo)} onRevisar={setRevisionOperativo} /> : undefined}
+            : tipoOperativo(item.tipo) && latestByTipo.get(item.tipo) ? <LecturaOperativaDocumento doc={latestByTipo.get(item.tipo)} onRevisar={setRevisionOperativo} /> : undefined)}
     />
   );
 
@@ -4598,7 +4608,7 @@ function TabDocumentos({ expedienteId, cargaDesdePaquete }: { expedienteId: stri
                     onEstado={(v) => cambiarEstado(d.id, v)}
                     onEliminar={() => eliminar(d)}
                     onCambiarTipo={() => setAMover(d)}
-                    extra={tipoOperativo(d.tipo) ? <LecturaOperativaDocumento doc={d} onRevisar={setRevisionOperativo} /> : esTipoPaquete(d.tipo) ? <EstadoEnvioPaquete doc={d} expedienteId={expedienteId} /> : undefined}
+                    extra={conPartes(d, tipoOperativo(d.tipo) ? <LecturaOperativaDocumento doc={d} onRevisar={setRevisionOperativo} /> : esTipoPaquete(d.tipo) ? <EstadoEnvioPaquete doc={d} expedienteId={expedienteId} /> : undefined)}
                   />
                 ))}
               </div>

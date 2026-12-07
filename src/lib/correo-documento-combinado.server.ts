@@ -186,10 +186,20 @@ export async function procesarDocumentoCombinado(db: Db, job: Job) {
     await db.from("correo_documentos_combinados").update({ estado: terminal ? "error" : "pendiente", error: msg, bloqueado_hasta: null }).eq("id", job.id);
     if (terminal && job.solicitud_id) {
       // Se conserva en «Otros documentos» con el aviso de error.
-      const { data: sol } = await db.from("solicitudes_correo").select("adjuntos,estado").eq("id", job.solicitud_id).single();
+      const { data: sol } = await db.from("solicitudes_correo").select("adjuntos,estado,expediente_id").eq("id", job.solicitud_id).single();
       if (sol?.estado === "pendiente") {
         const adjuntos = ((sol.adjuntos ?? []) as any[]).map((a) => a.storage_path === job.storage_path ? { ...a, procesando: false, error: `No se pudo separar el documento combinado; queda en Otros documentos. ${msg.slice(0, 120)}` } : a);
         await db.from("solicitudes_correo").update({ adjuntos }).eq("id", job.solicitud_id).eq("estado", "pendiente");
+      } else if (sol?.expediente_id) {
+        // Confirmado con carga estricta mientras se separaba: el original no entró; al no poder separarse, queda como no reconocido en «Otros».
+        try {
+          const { data: ya } = await db.from("documentos").select("id").eq("expediente_id", sol.expediente_id).eq("storage_path", job.storage_path).limit(1);
+          if (!ya?.length) await db.from("documentos").insert({
+            expediente_id: sol.expediente_id, tipo: "Otro", storage_path: job.storage_path, estado: "recibido",
+            codigo_siga: await siguienteCodigo(db, sol.expediente_id, prefijoSiga("Otro")), fecha_recepcion: new Date().toISOString().slice(0, 10),
+            observaciones: `Adjunto de correo: ${job.nombre}`.slice(0, 500),
+          });
+        } catch { /* el archivo sigue en el correo de origen */ }
       }
     }
     return { ok: false as const, error: msg };
