@@ -5,24 +5,26 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { RotateCcw, Trash2 } from "lucide-react";
+import { AlertTriangle, RotateCcw, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DocumentoPreviewButton } from "@/components/documento-preview-dialog";
 import { useNombresUsuarios } from "@/components/documento-historial";
 import { useMyRoles } from "@/lib/auth-hooks";
 import { nombreArchivo } from "@/lib/codigo-siga";
 import { fmtFechaHora } from "@/lib/documento-versiones";
+import { avisoBorrarRespaldo, respaldoDeCorreo, type DestinoRespaldo } from "@/lib/correo-carga-estricta";
 import { DIAS_RESTAURACION, diasParaRestaurar, puedeRestaurar, restaurableHasta } from "@/lib/documentos-papelera";
 
 type DocEliminable = { id: string; tipo: string; codigo_siga?: string | null; storage_path?: string | null };
 type FilaPapelera = {
   id: string; documento_id: string; expediente_id: string; tipo: string; codigo_siga: string | null; storage_path: string | null;
-  motivo: string | null; eliminado_por: string | null; eliminado_en: string; versiones: unknown;
+  motivo: string | null; eliminado_por: string | null; eliminado_en: string; versiones: unknown; documento?: { observaciones?: string | null } | null;
   expedientes?: { numero: string | null } | null;
 };
 
@@ -97,10 +99,11 @@ export function TablaPapeleraDocumentos({ expedienteId }: { expedienteId?: strin
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [aBorrar, setABorrar] = useState<FilaPapelera | null>(null);
   const [confirmText, setConfirmText] = useState("");
+  const [aceptaRespaldo, setAceptaRespaldo] = useState(false);
   const { data: filas = [], isLoading } = useQuery({
     queryKey: ["documentos-papelera", expedienteId ?? "todos"],
     queryFn: async () => {
-      let q = supabase.from("documentos_papelera").select("id, documento_id, expediente_id, tipo, codigo_siga, storage_path, motivo, eliminado_por, eliminado_en, versiones, expedientes(numero)").order("eliminado_en", { ascending: false });
+      let q = supabase.from("documentos_papelera").select("id, documento_id, expediente_id, tipo, codigo_siga, storage_path, motivo, eliminado_por, eliminado_en, versiones, documento, expedientes(numero)").order("eliminado_en", { ascending: false });
       if (expedienteId) q = q.eq("expediente_id", expedienteId);
       const { data, error } = await q;
       if (error) throw error;
@@ -108,6 +111,21 @@ export function TablaPapeleraDocumentos({ expedienteId }: { expedienteId?: strin
     },
   });
   const nombres = useNombresUsuarios(filas.map((f) => f.eliminado_por));
+  // Respaldo de correo («Original — ya incluido en…»): su archivo es el mismo del correo de origen.
+  const respaldo = aBorrar ? respaldoDeCorreo(aBorrar.documento?.observaciones) : null;
+  const { data: destinos, isLoading: cargandoDestinos, isError: errorDestinos } = useQuery({
+    queryKey: ["documentos-papelera", "destinos-respaldo", aBorrar?.id],
+    enabled: !!respaldo && !!aBorrar,
+    queryFn: async () => {
+      if (!respaldo?.codigos.length || !aBorrar) return [] as DestinoRespaldo[];
+      const { data, error } = await supabase.from("documentos").select("tipo, codigo_siga, observaciones").eq("expediente_id", aBorrar.expediente_id).in("codigo_siga", respaldo.codigos);
+      if (error) throw error;
+      return (data ?? []) as DestinoRespaldo[];
+    },
+  });
+  // Si no se pudo comprobar el documento que lo contiene, se avisa como si faltara.
+  const avisoRespaldo = respaldo && !cargandoDestinos ? avisoBorrarRespaldo(respaldo, errorDestinos ? [] : destinos ?? []) : null;
+  const puedeBorrar = confirmText === "ELIMINAR" && (!respaldo || (!!avisoRespaldo && aceptaRespaldo));
 
   const restaurar = async (f: FilaPapelera) => {
     setOcupado(f.id);
@@ -125,7 +143,7 @@ export function TablaPapeleraDocumentos({ expedienteId }: { expedienteId?: strin
     qc.invalidateQueries({ queryKey: ["auditoria", id] });
   };
   const borrar = async () => {
-    const f = aBorrar; if (!f || confirmText !== "ELIMINAR") return;
+    const f = aBorrar; if (!f || !puedeBorrar) return;
     setOcupado(f.id);
     try {
       const { data: rutas, error } = await supabase.rpc("documento_purgar_papelera", { _papelera_id: f.id });
@@ -136,7 +154,7 @@ export function TablaPapeleraDocumentos({ expedienteId }: { expedienteId?: strin
         if (se) toast.warning(`El documento se borró, pero no se pudo quitar su archivo: ${se.message}`, { duration: 10000 });
       }
       toast.success("Documento borrado definitivamente.");
-      setABorrar(null); setConfirmText("");
+      setABorrar(null); setConfirmText(""); setAceptaRespaldo(false);
       invalidar();
     } catch (e) { toast.error(`No se pudo borrar: ${mensaje(e)}`); } finally { setOcupado(null); }
   };
@@ -172,6 +190,9 @@ export function TablaPapeleraDocumentos({ expedienteId }: { expedienteId?: strin
                   <td className="px-3 py-1.5 min-w-0">
                     <div className="font-medium">{f.tipo}{f.codigo_siga ? <span className="ml-1 font-mono text-[11px] text-primary">{f.codigo_siga}</span> : null}</div>
                     <div className="break-all text-muted-foreground">{f.storage_path ? nombreArchivo(f.storage_path) : "(sin archivo)"}</div>
+                    {respaldoDeCorreo(f.documento?.observaciones) && (
+                      <div className="text-[11px] text-amber-700" title="Su archivo es el mismo del correo de origen: borrarlo definitivamente lo elimina también del correo.">Respaldo de correo · {f.documento?.observaciones}</div>
+                    )}
                     {nVers > 0 && <div className="text-[11px] text-muted-foreground">{nVers} versión(es) anterior(es) incluidas</div>}
                   </td>
                   <td className="whitespace-nowrap py-1.5 pr-2">
@@ -192,7 +213,7 @@ export function TablaPapeleraDocumentos({ expedienteId }: { expedienteId?: strin
                     </Button>
                     {isAdmin && (
                       <Button variant="ghost" size="sm" className="h-7 px-2 text-[12px] text-destructive hover:text-destructive" disabled={ocupado === f.id}
-                        onClick={() => { setABorrar(f); setConfirmText(""); }}>
+                        onClick={() => { setABorrar(f); setConfirmText(""); setAceptaRespaldo(false); }}>
                         <Trash2 className="mr-1 h-3.5 w-3.5" />Borrar definitivamente
                       </Button>
                     )}
@@ -203,7 +224,7 @@ export function TablaPapeleraDocumentos({ expedienteId }: { expedienteId?: strin
           </tbody>
         </table>
       </div>
-      <Dialog open={!!aBorrar} onOpenChange={(o) => { if (!o && !ocupado) { setABorrar(null); setConfirmText(""); } }}>
+      <Dialog open={!!aBorrar} onOpenChange={(o) => { if (!o && !ocupado) { setABorrar(null); setConfirmText(""); setAceptaRespaldo(false); } }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>Borrar definitivamente</DialogTitle>
@@ -211,13 +232,25 @@ export function TablaPapeleraDocumentos({ expedienteId }: { expedienteId?: strin
               Esta acción es irreversible: se borrará «{aBorrar?.storage_path ? nombreArchivo(aBorrar.storage_path) : aBorrar?.tipo}» y sus versiones anteriores. Quedará una línea en Auditoría.
             </DialogDescription>
           </DialogHeader>
+          {respaldo && (
+            <div role="alert" className="grid gap-2 rounded-md border border-amber-300 bg-amber-50 p-2.5 text-[13px] text-amber-950">
+              <div className="flex gap-2">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                <p className={avisoRespaldo?.sinDestino ? "font-medium" : undefined}>{avisoRespaldo ? avisoRespaldo.texto : "Comprobando el documento que contiene este archivo…"}</p>
+              </div>
+              <label className="flex items-start gap-2">
+                <Checkbox className="mt-0.5" checked={aceptaRespaldo} disabled={!avisoRespaldo} onCheckedChange={(v) => setAceptaRespaldo(v === true)} />
+                <span>Entiendo que también se eliminará del correo de origen</span>
+              </label>
+            </div>
+          )}
           <div className="grid gap-1.5">
             <Label htmlFor="confirmar-borrado">Escribe ELIMINAR para confirmar</Label>
             <Input id="confirmar-borrado" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => { setABorrar(null); setConfirmText(""); }} disabled={!!ocupado}>Cancelar</Button>
-            <Button variant="destructive" onClick={borrar} disabled={confirmText !== "ELIMINAR" || !!ocupado}>{ocupado ? "Borrando…" : "Borrar definitivamente"}</Button>
+            <Button variant="destructive" onClick={borrar} disabled={!puedeBorrar || !!ocupado}>{ocupado ? "Borrando…" : "Borrar definitivamente"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

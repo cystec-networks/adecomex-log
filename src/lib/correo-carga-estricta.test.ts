@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adjuntosACargar, cargaEstrictaActiva, esDocumentoUnidoCorreo, partesDocumentoUnido, planCargaCorreo, type AdjuntoCarga } from "./correo-carga-estricta";
+import { adjuntosACargar, avisoBorrarRespaldo, cargaEstrictaActiva, respaldoDeCorreo, esDocumentoUnidoCorreo, partesDocumentoUnido, planCargaCorreo, type AdjuntoCarga } from "./correo-carga-estricta";
 import { deduplicarAdjuntosCorreo } from "./correo-adjuntos";
 
 const adj = (nombre: string, tipo: string, extra: Partial<AdjuntoCarga> = {}): AdjuntoCarga => ({ nombre, tipo, storage_path: `correo/x/${nombre}`, ...extra });
@@ -74,5 +74,27 @@ describe("carga estricta de documentos por correo", () => {
     expect(esDocumentoUnidoCorreo("Adjuntos de correo unidos (2): a.pdf, b.pdf")).toBe(true);
     expect(esDocumentoUnidoCorreo("Adjunto de correo: a.pdf")).toBe(false);
     expect(esDocumentoUnidoCorreo(null)).toBe(false);
+  });
+  it("reconoce el respaldo de correo por su nota y los códigos que cita", () => {
+    expect(respaldoDeCorreo("Original — ya incluido en LEM-001 · JUEGO · 2 Packing List (p4-6).pdf")).toEqual({ codigos: ["LEM-001"], nombre: "JUEGO · 2 Packing List (p4-6).pdf" });
+    expect(respaldoDeCorreo("Original — ya incluido en FAC-001, DOE-001 · JUEGO.pdf")?.codigos).toEqual(["FAC-001", "DOE-001"]);
+    expect(respaldoDeCorreo("Original — ya incluido en documentos separados · JUEGO.pdf")?.codigos).toEqual([]);
+    expect(respaldoDeCorreo("Adjunto de correo: a.pdf")).toBeNull();
+    expect(respaldoDeCorreo(null)).toBeNull();
+  });
+
+  it("advertencia al borrar definitivamente un respaldo: pieza, original y documento ausente", () => {
+    const unido = { tipo: "Lista de Empaque", codigo_siga: "LEM-001", observaciones: "Adjuntos de correo unidos (2): a.pdf, b.pdf" };
+    const pieza = avisoBorrarRespaldo({ codigos: ["LEM-001"], nombre: "a.pdf" }, [unido]);
+    expect(pieza.sinDestino).toBe(false);
+    expect(pieza.texto).toBe("Este archivo es una pieza del documento unido «Lista de Empaque (LEM-001)». Borrarlo lo elimina también del correo de origen; el contenido sigue dentro del documento unido.");
+    const original = avisoBorrarRespaldo({ codigos: ["FAC-001", "LEM-001"], nombre: "JUEGO.pdf" }, [unido, { tipo: "Factura comercial", codigo_siga: "FAC-001", observaciones: null }]);
+    expect(original.sinDestino).toBe(false);
+    expect(original.texto).toContain("PDF original del correo");
+    expect(original.texto).toContain("elimina también del correo de origen");
+    // El documento que lo contenía ya no está: no se puede afirmar que el contenido siga en otro lado.
+    expect(avisoBorrarRespaldo({ codigos: ["LEM-001"], nombre: "a.pdf" }, []).sinDestino).toBe(true);
+    expect(avisoBorrarRespaldo({ codigos: ["FAC-001", "LEM-001"], nombre: "JUEGO.pdf" }, [unido]).sinDestino).toBe(true);
+    expect(avisoBorrarRespaldo({ codigos: [], nombre: null }, [unido]).sinDestino).toBe(true);
   });
 });

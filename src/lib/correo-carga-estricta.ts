@@ -59,3 +59,35 @@ export function partesDocumentoUnido<T extends AdjuntoCarga>(adjuntos: T[], tipo
     && piezas.some((p) => p.nombre.startsWith(`${sinExtension(a.nombre)} · `)));
   return { piezas, originales };
 }
+
+/** Respaldo en «Otros» de un correo (pieza de un documento unido o PDF original ya separado): su archivo es el mismo del correo de origen. */
+export type RespaldoCorreo = { codigos: string[]; nombre: string | null };
+export function respaldoDeCorreo(observaciones: string | null | undefined): RespaldoCorreo | null {
+  const m = /^Original — ya incluido en ([\s\S]+)$/.exec(String(observaciones ?? "").trim());
+  if (!m) return null;
+  const [destino = "", ...resto] = (m[1] ?? "").split(" · ");
+  const codigos = destino.split(",").map((c) => c.trim()).filter((c) => /^[A-Z]{2,4}-\d+$/.test(c));
+  return { codigos, nombre: resto.join(" · ").trim() || null };
+}
+
+export type DestinoRespaldo = { tipo: string; codigo_siga: string | null; observaciones?: string | null };
+const CONSECUENCIA_RESPALDO = "Borrarlo lo elimina también del correo de origen";
+
+/**
+ * Advertencia antes de borrar definitivamente un respaldo de correo. `destinos` son los documentos vigentes del
+ * Expediente con los códigos citados: si falta alguno, el contenido ya no está garantizado en otro documento.
+ */
+export function avisoBorrarRespaldo(r: RespaldoCorreo, destinos: DestinoRespaldo[]): { texto: string; sinDestino: boolean } {
+  const vigentes = r.codigos.map((c) => destinos.find((d) => d.codigo_siga === c));
+  const faltan = !r.codigos.length || vigentes.some((d) => !d);
+  if (faltan) {
+    const cita = r.codigos.length ? `incluido en ${r.codigos.join(", ")}` : "ya separado en otros documentos";
+    return { sinDestino: true, texto: `Este archivo es un respaldo del correo de origen (${cita}), pero ese documento ya no está completo en el Expediente. ${CONSECUENCIA_RESPALDO} y podría ser la única copia de su contenido.` };
+  }
+  const nombres = vigentes.map((d) => `«${d!.tipo} (${d!.codigo_siga})»`);
+  const unico = vigentes[0];
+  if (vigentes.length === 1 && unico && esDocumentoUnidoCorreo(unico.observaciones)) {
+    return { sinDestino: false, texto: `Este archivo es una pieza del documento unido ${nombres[0]}. ${CONSECUENCIA_RESPALDO}; el contenido sigue dentro del documento unido.` };
+  }
+  return { sinDestino: false, texto: `Este archivo es el PDF original del correo, ya repartido en ${nombres.join(", ")}. ${CONSECUENCIA_RESPALDO}; el contenido sigue dentro de ${vigentes.length === 1 ? "ese documento" : "esos documentos"}.` };
+}
