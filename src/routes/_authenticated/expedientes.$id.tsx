@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { autoguardaProductoCorrecto, cambioProductoCorrecto } from "@/lib/producto-correcto-rectificacion";
 import { mensajeDuplicadoExpediente } from "@/lib/expediente-duplicados";
+import { AVISO_NUMERO_RESPALDO, esFalloNumeracionAutomatica, sugerirNumeroExpediente } from "@/lib/numero-expediente-respaldo";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GestorHonorariosSelect } from "@/components/gestor-honorarios-select";
 import { Button } from "@/components/ui/button";
@@ -2475,6 +2476,8 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
   /** Modo creación: líneas de mercancía en memoria hasta que exista el Expediente. */
   const [productosNuevos, setProductosNuevos] = useState<any[]>([]);
   const [camposFaltantes, setCamposFaltantes] = useState<Set<string>>(new Set());
+  // Red de seguridad: solo aparece si la numeración automática falló al crear.
+  const [numeroRespaldo, setNumeroRespaldo] = useState(false);
   const puertoAreaRef = useRef<Record<string, { codigo: string; nombre: string }>>({});
   const [contenedores, setContenedores] = useState<Array<{ numero: string; sello1: string; sello2: string; tipo: string }>>([]);
 
@@ -3265,6 +3268,24 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
     },
     onError: async (e: any) => {
       if (e?.message === "Tasa Oficial DGA requerida") return; // ya se notificó con scroll al campo
+      if (esFalloNumeracionAutomatica(e)) {
+        // No bloquear: mostrar el campo con un número sugerido; el guardado sigue validando duplicados.
+        let sugerido = "";
+        try {
+          const [exps, ords, cots] = await Promise.all([
+            supabase.from("expedientes").select("numero, created_at").order("created_at", { ascending: false }).limit(1000),
+            supabase.from("ordenes").select("numero").limit(1000),
+            supabase.from("cotizaciones").select("numero").limit(1000),
+          ]);
+          sugerido = sugerirNumeroExpediente(exps.data ?? [], [...(ords.data ?? []), ...(cots.data ?? [])].map((r) => r.numero));
+        } catch { /* sin sugerencia: el campo queda vacío para escribirlo */ }
+        setNumeroRespaldo(true);
+        setForm((f) => (String(f.numero ?? "").trim() ? f : { ...f, numero: sugerido }));
+        setCamposFaltantes((prev) => new Set(prev).add("req-numero"));
+        toast.error(AVISO_NUMERO_RESPALDO, { duration: 12000 });
+        setTimeout(() => document.getElementById("req-numero")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+        return;
+      }
       toast.error(await avisoDuplicadoExpediente(e, form) ?? e.message, { duration: 10000 });
     },
   });
@@ -3375,6 +3396,12 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
       <Section id="informacion-general" title="1. Información general" subtitle="Identificación y logística base del expediente" compacto={compacto} inicialAbierto={compacto} abiertoExterno={compacto ? informacionGeneralAbierta : undefined} onAlternarExterno={compacto ? onAlternarInformacionGeneral : undefined}>
         {isNuevo ? (
           <>
+            {numeroRespaldo && (
+              <div className="grid content-start gap-1">
+                <Field label="Número de Expediente" value={form.numero} onChange={(v) => { set("numero", v); limpiarFaltante("req-numero"); }} req fieldId="req-numero" highlight={camposFaltantes.has("req-numero")} className="[&_input]:text-brand-red [&_input]:font-bold" />
+                <p className="text-[11px] leading-tight text-muted-foreground">No se pudo asignar el número automático. Revisa el número sugerido y pulsa Crear; si ya existe, se te avisará.</p>
+              </div>
+            )}
             <div className={cn("grid gap-1.5", camposFaltantes.has("req-cliente_id") && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-cliente_id">
               <Label><ReqMark />Cliente</Label>
               <Select value={form.cliente_id || undefined} onValueChange={(v) => { set("cliente_id", v); if (v) setClienteExtraidoSinMatch(null); limpiarFaltante("req-cliente_id"); }}>
