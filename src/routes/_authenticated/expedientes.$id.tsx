@@ -3410,8 +3410,8 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                 </div>
               )}
             </div>
-            <div className="grid gap-1.5">
-              <Label><ReqMark />Tipo de operación</Label>
+            <div className="grid content-start gap-1.5">
+              <Label className="flex min-h-4 items-center"><ReqMark />Tipo de operación</Label>
               <Select value={form.tipo_operacion || "Importación"} onValueChange={(v) => set("tipo_operacion", v)} disabled={!editable}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -3421,8 +3421,8 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                 </SelectContent>
               </Select>
             </div>
-            <div className={cn("grid gap-1.5", camposFaltantes.has("req-tipo_carga") && "ring-2 ring-destructive rounded-md p-2 -m-2", tipoCargaSugerido && "ring-2 ring-warning rounded-md p-2 -m-2")} id="req-tipo_carga">
-              <Label className="flex items-center gap-1.5"><ReqMark />Tipo de carga
+            <div className={cn("grid content-start gap-1.5", camposFaltantes.has("req-tipo_carga") && "ring-2 ring-destructive rounded-md p-2 -m-2", tipoCargaSugerido && "ring-2 ring-warning rounded-md p-2 -m-2")} id="req-tipo_carga">
+              <Label className="flex min-h-4 items-center gap-1.5"><span><ReqMark />Tipo de carga</span>
                 {tipoCargaSugerido && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-warning bg-warning/10 px-1.5 py-0 text-[10px] font-medium text-warning-foreground" title="Valor inferido por la IA a partir del documento — confírmalo antes de guardar">
                     <AlertTriangle className="h-3 w-3" /> Sugerido por IA — confirmar

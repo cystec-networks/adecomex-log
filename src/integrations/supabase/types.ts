@@ -10362,6 +10362,10 @@ export type Database = {
         Args: { _expediente_id: string; _filas: Json }
         Returns: number
       }
+      referencia_expediente_anterior: {
+        Args: { p_numero: string }
+        Returns: string
+      }
       registrar_intento_correo: { Args: { p: Json }; Returns: Json }
       reservar_documento_combinado: {
         Args: { p_id?: string }
