@@ -1,3 +1,4 @@
+import { CampoContrasena } from "@/components/campo-contrasena";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -126,7 +127,7 @@ function NewUserDialog({ onCreated }: { onCreated: () => void }) {
         <div className="space-y-3">
           <div className="space-y-1.5"><Label>Nombre completo</Label><Input value={nombre} onChange={(e) => setNombre(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Correo</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label>Contraseña inicial (mín. 8)</Label><Input type="text" value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label>Contraseña inicial (mín. 8)</Label><CampoContrasena autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} /></div>
           <div className="space-y-1.5">
             <Label>Rol</Label>
             <Select value={role} onValueChange={(v) => setRole(v as AppRole)}>
@@ -214,7 +215,7 @@ function RoleRow({ user, onChange }: { user: any; onChange: () => void }) {
                 <DialogTitle>Restablecer contraseña</DialogTitle>
                 <DialogDescription>{user.email}</DialogDescription>
               </DialogHeader>
-              <div className="space-y-1.5"><Label>Nueva contraseña (mín. 8)</Label><Input value={pwd} onChange={(e) => setPwd(e.target.value)} /></div>
+              <div className="space-y-1.5"><Label>Nueva contraseña (mín. 8)</Label><CampoContrasena autoComplete="new-password" value={pwd} onChange={(e) => setPwd(e.target.value)} /></div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setPwdOpen(false)}>Cancelar</Button>
                 <Button onClick={() => resetPwd.mutate()} disabled={pwd.length < 8 || resetPwd.isPending}>Actualizar</Button>

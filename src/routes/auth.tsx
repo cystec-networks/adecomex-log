@@ -1,3 +1,4 @@
+import { CampoContrasena } from "@/components/campo-contrasena";
 import { createFileRoute, useNavigate, redirect } from "@tanstack/react-router";
 import { useState, useMemo, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -265,7 +266,7 @@ function AuthPage() {
                     ¿Olvidaste tu contraseña?
                   </button>
                 </div>
-                <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+                <CampoContrasena id="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
               </div>
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}

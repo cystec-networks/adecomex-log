@@ -1,3 +1,4 @@
+import { CampoContrasena } from "@/components/campo-contrasena";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -215,7 +216,7 @@ function ReingresoSesion({ bloqueo }: { bloqueo: BloqueoSesion }) {
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="reingreso-clave">Contraseña</Label>
-              <Input id="reingreso-clave" ref={campoClave} type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <CampoContrasena id="reingreso-clave" ref={campoClave} required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
             {error && <p role="alert" className="text-[13px] text-destructive">{error}</p>}
             <p className="text-[11px] text-muted-foreground">

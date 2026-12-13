@@ -1,3 +1,4 @@
+import { CampoContrasena } from "@/components/campo-contrasena";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -8,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, KeyRound, Eye, EyeOff } from "lucide-react";
+import { Loader2, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/mi-cuenta")({
@@ -31,7 +32,6 @@ function MiCuenta() {
   const [current, setCurrent] = useState("");
   const [pwd, setPwd] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
@@ -93,20 +93,17 @@ function MiCuenta() {
           <form onSubmit={submit} className="space-y-4">
             <div className="space-y-1.5">
               <Label>Contraseña actual</Label>
-              <Input type={show ? "text" : "password"} value={current} onChange={(e) => setCurrent(e.target.value)} required />
+              <CampoContrasena autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
             </div>
             <div className="space-y-1.5">
               <Label>Nueva contraseña</Label>
-              <Input type={show ? "text" : "password"} value={pwd} onChange={(e) => setPwd(e.target.value)} required minLength={8} />
+              <CampoContrasena autoComplete="new-password" value={pwd} onChange={(e) => setPwd(e.target.value)} required minLength={8} />
             </div>
             <div className="space-y-1.5">
               <Label>Confirmar nueva contraseña</Label>
-              <Input type={show ? "text" : "password"} value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={8} />
+              <CampoContrasena autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={8} />
             </div>
-            <div className="flex items-center justify-between">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setShow((s) => !s)}>
-                {show ? <><EyeOff className="h-4 w-4 mr-1" /> Ocultar</> : <><Eye className="h-4 w-4 mr-1" /> Mostrar</>}
-              </Button>
+            <div className="flex items-center justify-end">
               <Button type="submit" disabled={loading}>
                 {loading && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
                 Actualizar contraseña

@@ -1,8 +1,8 @@
+import { CampoContrasena } from "@/components/campo-contrasena";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, Ship } from "lucide-react";
@@ -104,11 +104,11 @@ function ResetPassword() {
           <form onSubmit={submit} className="space-y-4">
             <div className="space-y-1.5">
               <Label>Nueva contraseña</Label>
-              <Input type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} required minLength={8} disabled={!ready} />
+              <CampoContrasena value={pwd} onChange={(e) => setPwd(e.target.value)} required minLength={8} disabled={!ready} />
             </div>
             <div className="space-y-1.5">
               <Label>Confirmar contraseña</Label>
-              <Input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={8} disabled={!ready} />
+              <CampoContrasena value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={8} disabled={!ready} />
             </div>
             <Button type="submit" className="w-full" disabled={!ready || loading}>
               {loading && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
