@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { iniciarTareaLarga } from "@/lib/sesion-inactividad";
 import { CheckCircle2, Info, Loader2, RotateCw, Save, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,7 @@ export function usePaqueteVistaPrevia(expedienteId: string) {
     const actual = ++secuencia.current;
     setAbierto(true); setGenerando(true); setPaquete(null); setError(null); setProgreso(null);
     const inicio = performance.now();
+    const terminarTarea = iniciarTareaLarga();
     try {
       const res = await fn((a, t, n) => { if (actual === secuencia.current) setProgreso({ actual: a, total: t, nombre: n }); });
       if (actual !== secuencia.current) return;
@@ -64,6 +66,7 @@ export function usePaqueteVistaPrevia(expedienteId: string) {
     } catch (motivo) {
       if (actual === secuencia.current) setError(`No se pudo generar el paquete: ${mensajeErrorGeneracion(motivo)}`);
     } finally {
+      terminarTarea();
       if (actual === secuencia.current) setGenerando(false);
     }
   }, [qc, expedienteId]);

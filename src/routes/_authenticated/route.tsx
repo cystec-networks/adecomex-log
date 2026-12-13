@@ -1,27 +1,32 @@
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/app-shell";
-
-const EIGHT_HOURS_MS = 8 * 60 * 60 * 1000;
+import { SesionInactividad } from "@/components/sesion-inactividad";
+import { inactividadVencida } from "@/lib/sesion-inactividad";
+import { MENSAJE_SIN_CONEXION, cerrarSesionPorInactividad, comprobarStaff, verificarSesionApp } from "@/lib/sesion-verificacion";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async () => {
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) throw redirect({ to: "/auth" });
+  beforeLoad: async ({ context }) => {
+    // Un fallo de red se reintenta («Reconectando…») y nunca envía al ingreso.
+    const sesion = await verificarSesionApp();
+    if (sesion.estado === "sin-conexion") throw new Error(MENSAJE_SIN_CONEXION);
+    if (sesion.estado === "sin-sesion") throw redirect({ to: "/auth" });
+    const user = sesion.user;
+
+    // Cierre por inactividad (compartida entre pestañas): solo en este navegador.
+    if (inactividadVencida()) {
+      await cerrarSesionPorInactividad(context.queryClient);
+      throw redirect({ to: "/auth" });
+    }
 
     // Segunda barrera: usuarios sin rol de staff no pertenecen aquí
-    const { data: roles } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", data.user.id)
-      .limit(1);
-    if (!roles || roles.length === 0) {
+    if ((await comprobarStaff(user.id)) === "no") {
       // Prioridad: cliente > estudiante
       const { data: cli } = await supabase
         .from("cliente_usuarios")
         .select("cliente_id")
-        .eq("user_id", data.user.id)
+        .eq("user_id", user.id)
         .eq("activo", true)
         .limit(1)
         .maybeSingle();
@@ -29,7 +34,7 @@ export const Route = createFileRoute("/_authenticated")({
       const { data: est } = await (supabase as any)
         .from("estudiante_usuarios")
         .select("estudiante_id")
-        .eq("user_id", data.user.id)
+        .eq("user_id", user.id)
         .eq("activo", true)
         .limit(1)
         .maybeSingle();
@@ -37,25 +42,7 @@ export const Route = createFileRoute("/_authenticated")({
       throw redirect({ to: "/auth" });
     }
 
-
-
-    // Enforce 8h session lifetime from login time
-    try {
-      const loginAtStr = localStorage.getItem("adecomex.loginAt");
-      const loginAt = loginAtStr ? parseInt(loginAtStr, 10) : 0;
-      if (!loginAt) {
-        // Backfill for existing sessions so we don't kick immediately
-        localStorage.setItem("adecomex.loginAt", String(Date.now()));
-      } else if (Date.now() - loginAt > EIGHT_HOURS_MS) {
-        await supabase.auth.signOut();
-        localStorage.removeItem("adecomex.loginAt");
-        throw redirect({ to: "/auth" });
-      }
-    } catch (e: any) {
-      if (e?.isRedirect) throw e;
-    }
-
-    return { user: data.user };
+    return { user };
   },
   component: LayoutAutenticado,
 });
@@ -63,6 +50,6 @@ export const Route = createFileRoute("/_authenticated")({
 function LayoutAutenticado() {
   const pathname = useRouterState({ select: (estado) => estado.location.pathname });
   // El documento ocupa toda la pestaña; autenticación y roles siguen aplicando.
-  if (pathname === "/visor") return <Outlet />;
-  return <AppShell><Outlet /></AppShell>;
+  if (pathname === "/visor") return <><Outlet /><SesionInactividad /></>;
+  return <><AppShell><Outlet /></AppShell><SesionInactividad /></>;
 }

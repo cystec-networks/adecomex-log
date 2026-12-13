@@ -1,3 +1,4 @@
+import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { PdfGeneradoPreviewButton } from "@/components/pdf-generado-preview-button";
 import { documentoPdfGenerado } from "@/lib/pdf-generado";
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/_authenticated/admin/cotizaciones-servici
   ssr: false,
   validateSearch: z.object({ editar: z.string().optional() }),
   beforeLoad: async () => {
-    const { data } = await supabase.auth.getUser();
+    const data = await usuarioRuta();
     if (!data.user) throw redirect({ to: "/auth" });
   },
   head: () => ({

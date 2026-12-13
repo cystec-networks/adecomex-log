@@ -121,8 +121,14 @@ function RootComponent() {
   const router = useRouter();
 
   useEffect(() => {
-    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+    let usuarioPrevio: string | null | undefined;
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      const usuario = session?.user.id ?? null;
+      const mismoUsuario = usuario !== null && usuarioPrevio === usuario;
+      usuarioPrevio = usuario;
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      // Volver a la pestaña repite SIGNED_IN para el mismo usuario: no hay nada que revalidar ni recargar.
+      if (event === "SIGNED_IN" && mismoUsuario) return;
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
     });

@@ -1,3 +1,4 @@
+import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 // «Limpiar archivos sin uso»: vista previa de archivos guardados que nada usa, envío a la Papelera
 // (30 días, restaurable), borrado definitivo solo del Administrador y lista de archivos que se conservan.
@@ -29,7 +30,7 @@ const DESCRIPCION = "Vista previa de archivos guardados que ningún documento us
 export const Route = createFileRoute("/_authenticated/admin/archivos-sin-uso")({
   ssr: false,
   beforeLoad: async () => {
-    const { data } = await supabase.auth.getUser();
+    const data = await usuarioRuta();
     if (!data.user) throw redirect({ to: "/auth" });
     const { data: r } = await supabase.from("user_roles").select("role").eq("user_id", data.user.id).eq("role", "admin").maybeSingle();
     if (!r) throw redirect({ to: "/dashboard" });

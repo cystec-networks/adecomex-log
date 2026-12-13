@@ -1,3 +1,4 @@
+import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -35,7 +36,7 @@ export const Route = createFileRoute("/_authenticated/admin/usuarios")({
   ] }),
   ssr: false,
   beforeLoad: async () => {
-    const { data } = await supabase.auth.getUser();
+    const data = await usuarioRuta();
     if (!data.user) throw redirect({ to: "/auth" });
     const { data: r } = await supabase.from("user_roles").select("role").eq("user_id", data.user.id).eq("role", "admin").maybeSingle();
     if (!r) throw redirect({ to: "/dashboard" });

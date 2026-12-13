@@ -1,3 +1,4 @@
+import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { DocumentoGeneradoVistaPrevia } from "@/components/documento-vista-previa";
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
@@ -37,7 +38,7 @@ export const Route = createFileRoute("/_authenticated/admin/facturacion")({
     ],
   }),
   beforeLoad: async () => {
-    const { data } = await supabase.auth.getUser();
+    const data = await usuarioRuta();
     if (!data.user) throw redirect({ to: "/auth" });
     const { data: r } = await supabase
       .from("user_roles").select("role")

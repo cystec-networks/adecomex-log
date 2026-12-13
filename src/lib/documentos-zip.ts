@@ -1,4 +1,5 @@
 import { nombreArchivo, nombreDocumentoSiga } from "./codigo-siga";
+import { iniciarTareaLarga } from "./sesion-inactividad";
 
 export type DocumentoZip = { id: string; tipo: string; storage_path: string | null; codigo_siga?: string | null };
 
@@ -31,6 +32,8 @@ export async function generarDocumentosZip(
   if (!entradas.length) throw new Error("No hay documentos con archivo para descargar.");
   const { default: JSZip } = await import("jszip");
   const zip = new JSZip();
+  const terminar = iniciarTareaLarga(); // cuenta como actividad mientras se arma el ZIP
+  try {
   let completados = 0;
   // Limitar memoria y solicitudes simultáneas; un fallo impide entregar un ZIP incompleto.
   for (let i = 0; i < entradas.length; i += 3) {
@@ -41,7 +44,8 @@ export async function generarDocumentosZip(
       progreso(++completados);
     }));
   }
-  return zip.generateAsync({ type: "blob", compression: "STORE" });
+  return await zip.generateAsync({ type: "blob", compression: "STORE" });
+  } finally { terminar(); }
 }
 
 export async function entregarZip(blob: Blob, nombre: string) {

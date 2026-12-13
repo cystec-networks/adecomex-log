@@ -1,3 +1,4 @@
+import { iniciarTareaLarga } from "./sesion-inactividad";
 export const PAQUETE_TIPO_DOCUMENTO = "Paquete Rectificación Técnica";
 
 type DocumentoPaquete = { id: string; storage_path: string | null };
@@ -14,10 +15,12 @@ const expedientesEnProceso = new Set<string>();
 export async function generarPaqueteExclusivo(id: string, generar: () => Promise<void>) {
   if (expedientesEnProceso.has(id)) return false;
   expedientesEnProceso.add(id);
+  const terminar = iniciarTareaLarga(); // cuenta como actividad: no cierra la sesión a mitad
   try {
     await generar();
     return true;
   } finally {
+    terminar();
     expedientesEnProceso.delete(id);
   }
 }

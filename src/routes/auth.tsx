@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { AdecomexFlowLogo } from "@/components/adecomex-flow-logo";
+import { borrarMotivoCierre, leerMotivoCierre, registrarActividad } from "@/lib/sesion-inactividad";
 
 type PortalVariant = "cliente" | "estudiante" | null;
 
@@ -72,9 +73,8 @@ function AuthPage() {
         : error.message;
       return toast.error(msg);
     }
-    try {
-      localStorage.setItem("adecomex.loginAt", String(Date.now()));
-    } catch {}
+    registrarActividad();
+    borrarMotivoCierre();
     toast.success("Sesión iniciada");
 
     // Tras autenticar, verifica la identidad REAL del usuario (igual que
@@ -213,7 +213,8 @@ function AuthPage() {
   // el primer render del cliente no coincide con el HTML vacío del servidor y
   // React descarta el árbol (pantalla en blanco momentánea).
   const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
+  const [motivoCierre, setMotivoCierre] = useState<string | null>(null);
+  useEffect(() => { setHydrated(true); setMotivoCierre(variant ? null : leerMotivoCierre()); }, [variant]);
   if (!hydrated) return null;
 
   return (
@@ -240,6 +241,11 @@ function AuthPage() {
             <CardDescription>{cardSubtitle}</CardDescription>
           </CardHeader>
           <CardContent>
+            {motivoCierre && (
+              <p role="status" className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[13px] text-amber-900">
+                {motivoCierre}
+              </p>
+            )}
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="email">Correo</Label>

@@ -1,3 +1,4 @@
+import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Fragment, useMemo, useState } from "react";
@@ -20,7 +21,7 @@ import { TfSinUsoBoton } from "@/components/conciliacion/tf-sin-uso-dialog";
 export const Route = createFileRoute("/_authenticated/admin/registro-diario")({
   ssr: false,
   beforeLoad: async () => {
-    const { data } = await supabase.auth.getUser();
+    const data = await usuarioRuta();
     if (!data.user) throw redirect({ to: "/auth" });
     const { data: r } = await supabase
       .from("user_roles").select("role")

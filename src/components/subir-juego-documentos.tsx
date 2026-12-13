@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { iniciarTareaLarga } from "@/lib/sesion-inactividad";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { Upload, FolderOpen, Loader2, X } from "lucide-react";
@@ -51,16 +52,16 @@ export function SubirJuegoDocumentos({ expedienteId }: { expedienteId: string })
   };
   const revisar = async () => {
     if (bloqueado || !files.length) return;
-    setBusy(true); setResults([]);
+    setBusy(true); setResults([]); const finTarea = iniciarTareaLarga();
     try {
       setRevision(await revisarArchivosCarpeta(files.filter(esArchivoCarpeta), async (base64) => (await leerPagina({ data: { expedienteId, base64 } })).texto, async (nombre, base64) => (await clasificar({ data: { expedienteId, nombre: nombre.slice(0, 250), base64, exigirConfianza: true } })).tipo, setProgress));
     } catch { toast.error("No se pudo revisar la carpeta; no se ha subido ningún archivo"); }
-    finally { setBusy(false); setProgress(""); }
+    finally { finTarea(); setBusy(false); setProgress(""); }
   };
   const subir = async () => {
     if (bloqueado || !files.length) return;
     if (files.some(esArchivoCarpeta) && !revision) { await revisar(); return; }
-    setBusy(true); setResults([]);
+    setBusy(true); setResults([]); const finTarea = iniciarTareaLarga();
     const leidos: ArchivoJuego[] = [];
     const mensajes: string[] = [];
     const carpeta = `${expedienteId}/juegos/${crypto.randomUUID()}`;
@@ -138,7 +139,7 @@ export function SubirJuegoDocumentos({ expedienteId }: { expedienteId: string })
       }
       setResults(mensajes); setFiles([]); setRevision(null);
       toast.success("Carga finalizada; revisa el resultado de cada archivo");
-    } finally { setBusy(false); setProgress(""); await qc.invalidateQueries({ queryKey: ["documentos", expedienteId] }); }
+    } finally { finTarea(); setBusy(false); setProgress(""); await qc.invalidateQueries({ queryKey: ["documentos", expedienteId] }); }
   };
   return <>
     <Button size="sm" variant="outline" onClick={() => setOpen(true)}><Upload className="mr-1 h-4 w-4" />Subir juego de documentos</Button>
