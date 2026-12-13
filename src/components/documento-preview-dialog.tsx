@@ -14,11 +14,14 @@ type Props = {
   nombreOriginal?: string | null; tipoDocumento?: string | null; expedienteNumero?: string | null; referencia?: string | null;
   expedienteId?: string;
   visorInterno?: boolean;
+  title?: string;
+  /** Acciones propias del documento, junto a Cerrar; no cambia el visor compartido. */
+  accionesPie?: (cerrar: () => void) => React.ReactNode;
 };
 
 /** One read-only preview for every saved file. Signing starts only after opening. */
 export function DocumentoPreviewButton({ path, bucket = "documentos", label = "Ver", variant = "outline", size = "sm", className,
-  children, icon, restringido = false, nombreOriginal, tipoDocumento, expedienteNumero, referencia, expedienteId, visorInterno = false }: Props) {
+  children, icon, restringido = false, nombreOriginal, tipoDocumento, expedienteNumero, referencia, expedienteId, visorInterno = false, title, accionesPie }: Props) {
   const [open, setOpen] = useState(false);
   useEffect(() => { programarPrecargaVisorPdf(); }, []);
   const expedienteOrigen = expedienteId || (bucket === "documentos" && /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(path.split("/")[0] ?? "") ? path.split("/")[0] : undefined);
@@ -50,13 +53,16 @@ export function DocumentoPreviewButton({ path, bucket = "documentos", label = "V
     return data.signedUrl;
   }), [bucket, path, open]);
   return <Dialog open={open} onOpenChange={setOpen}>
-    <DialogTrigger asChild><Button variant={variant} size={size} className={className}>{children ?? <>{icon ?? <Eye className="mr-1 h-3.5 w-3.5" />}{label}</>}</Button></DialogTrigger>
+    <DialogTrigger asChild><Button variant={variant} size={size} className={className} title={title}>{children ?? <>{icon ?? <Eye className="mr-1 h-3.5 w-3.5" />}{label}</>}</Button></DialogTrigger>
     <DialogContent className="flex h-[85vh] w-[95vw] max-w-5xl flex-col gap-0 p-0" aria-describedby={undefined}>
       <DialogHeader className="shrink-0 border-b px-5 py-3 pr-10"><DialogTitle className="break-words text-[14px]" title={titulo}>{titulo}</DialogTitle></DialogHeader>
       {open && <div className="flex min-h-0 min-w-0 flex-1 flex-col" onContextMenu={(e) => { if (restringido) e.preventDefault(); }}>
         <DocumentoVistaPrevia key={`${bucket}/${path}`} obtenerUrl={obtenerUrl} nombre={nombre} titulo={titulo} tipo={tipoVistaPrevia(nombre)} restringido={restringido} visorInterno={visorInterno} visorGuardado={{ bucket, path }} {...(expedienteOrigen ? { expedienteId: expedienteOrigen } : {})} />
       </div>}
-      <DialogFooter className="shrink-0 border-t px-5 py-2"><Button size="sm" onClick={() => setOpen(false)}>Cerrar</Button></DialogFooter>
+      <DialogFooter className="shrink-0 border-t px-5 py-2">
+        {accionesPie?.(() => setOpen(false))}
+        <Button size="sm" onClick={() => setOpen(false)}>Cerrar</Button>
+      </DialogFooter>
     </DialogContent>
   </Dialog>;
 }

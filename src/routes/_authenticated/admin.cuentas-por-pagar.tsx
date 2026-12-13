@@ -483,15 +483,7 @@ function CuentasPorPagarPage() {
     return (
       <tr key={r.id} className="border-t hover:bg-muted/20">
         <td className="px-3 py-2">
-          <div className="flex items-center gap-1 font-medium">
-            <span className="min-w-0">{r.proveedor_nombre}</span>
-            {r.factura_archivo_path && (
-              <DocumentoPreviewButton path={r.factura_archivo_path} variant="ghost" size="sm" className="h-6 w-6 shrink-0 p-0"
-                nombreOriginal={r.factura_archivo_nombre} tipoDocumento="Factura de proveedor" referencia={r.ncf_proveedor ?? r.numero_factura ?? r.proveedor_nombre}>
-                <Paperclip className="h-3.5 w-3.5" aria-hidden /><span className="sr-only">Ver factura adjunta</span>
-              </DocumentoPreviewButton>
-            )}
-          </div>
+          <div className="min-w-0 font-medium">{r.proveedor_nombre}</div>
           {r.notas && <div className="text-xs text-muted-foreground truncate max-w-[240px]">{r.notas}</div>}
         </td>
         <td className="px-3 py-2 tabular-nums text-xs">{r.proveedor_rnc || "—"}</td>
@@ -505,24 +497,37 @@ function CuentasPorPagarPage() {
         <td className="px-3 py-2"><VencimientoBadge fecha={r.fecha_vencimiento} estado={r.estado} /></td>
         <td className="px-3 py-2"><EstadoBadge e={r.estado} /></td>
         <td className="px-3 py-2 text-right">
-          <div className="flex justify-end gap-1">
-            <Button size="sm" variant="outline" onClick={() => handleOpenEdit(r)}>
-              <Pencil className="h-3.5 w-3.5" />
+          <div className="flex items-center justify-end gap-1">
+            <Button size="sm" variant="outline" className="h-8 w-8 shrink-0 p-0" onClick={() => handleOpenEdit(r)} title="Editar" aria-label="Editar">
+              <Pencil className="h-3.5 w-3.5" aria-hidden />
             </Button>
-            {!r.factura_archivo_path && puedeAdjuntar && (
+            {r.factura_archivo_path ? (
+              <DocumentoPreviewButton path={r.factura_archivo_path} variant="outline" size="sm" title="Ver factura"
+                className="h-8 w-8 shrink-0 border-primary/50 bg-primary/10 p-0 text-primary hover:bg-primary/20 hover:text-primary"
+                nombreOriginal={r.factura_archivo_nombre} tipoDocumento="Factura de proveedor" referencia={r.ncf_proveedor ?? r.numero_factura ?? r.proveedor_nombre}
+                accionesPie={(cerrar) => puedeAdjuntar ? (
+                  <AdjuntarFacturaCxpButton cuenta={r} onAdjuntada={() => { cerrar(); qc.invalidateQueries({ queryKey: ["cxp"] }); }} />
+                ) : null}>
+                <Paperclip className="h-4 w-4" aria-hidden /><span className="sr-only">Ver factura</span>
+              </DocumentoPreviewButton>
+            ) : puedeAdjuntar ? (
               <AdjuntarFacturaCxpButton cuenta={r} modo="icono" onAdjuntada={() => qc.invalidateQueries({ queryKey: ["cxp"] })} />
+            ) : (
+              <span className="h-8 w-8 shrink-0" aria-hidden />
             )}
-            <Button size="sm" variant="outline" onClick={() => handleOpenPay(r)} disabled={r.estado === "pagado"}>
-              <CreditCard className="h-3.5 w-3.5 mr-1" /> Pago
+            <Button size="sm" variant="outline" className="h-8 min-w-[68px] shrink-0" onClick={() => handleOpenPay(r)} disabled={r.estado === "pagado"}>
+              <CreditCard className="h-3.5 w-3.5 mr-1" aria-hidden /> Pago
             </Button>
-            {r.estado === "pagado" && !r.gasto_operativo_id && (
-              <Button size="sm" variant="outline" onClick={() => setConvRow(r)} title="Convertir a Gasto Operativo">
-                <FileOutput className="h-3.5 w-3.5" />
+            <Button size="sm" variant="ghost" className="h-8 w-8 shrink-0 p-0" onClick={() => setDelRow(r)} title="Eliminar" aria-label="Eliminar">
+              <Trash2 className="h-3.5 w-3.5" aria-hidden />
+            </Button>
+            {r.estado === "pagado" && !r.gasto_operativo_id ? (
+              <Button size="sm" variant="outline" className="h-8 w-8 shrink-0 p-0" onClick={() => setConvRow(r)} title="Convertir a Gasto Operativo" aria-label="Convertir a Gasto Operativo">
+                <FileOutput className="h-3.5 w-3.5" aria-hidden />
               </Button>
+            ) : (
+              <span className="h-8 w-8 shrink-0" aria-hidden />
             )}
-            <Button size="sm" variant="ghost" onClick={() => setDelRow(r)}>
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
           </div>
         </td>
       </tr>
