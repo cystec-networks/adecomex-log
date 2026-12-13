@@ -25,7 +25,9 @@ import { TIPOS_BIENES_SERVICIOS } from "@/lib/fiscal-606";
 import { fmtLocalDate, daysFromToday, parseLocalDate } from "@/lib/dates";
 import { EscanearFacturaCxpButton, type FacturaEscaneada } from "@/components/escanear-factura-cxp-button";
 import { DocumentoPreviewButton } from "@/components/documento-preview-dialog";
-import { duplicadosFactura, notasDesdeLectura, type CuentaExistente } from "@/lib/factura-proveedor";
+import { duplicadosFactura, notasDesdeLectura, puedeAdjuntarFactura, rutaFacturaCxp, type CuentaExistente } from "@/lib/factura-proveedor";
+import { AdjuntarFacturaCxpButton } from "@/components/adjuntar-factura-cxp-button";
+import { useMyRoles } from "@/lib/auth-hooks";
 import { nombreArchivoStorage } from "@/lib/nombre-archivo-storage";
 
 
@@ -199,6 +201,12 @@ function CuentasPorPagarPage() {
   const [factura, setFactura] = useState<FacturaEscaneada | null>(null);
   const [facturaGuardada, setFacturaGuardada] = useState<{ path: string; nombre: string | null } | null>(null);
   const [dupAviso, setDupAviso] = useState<CuentaExistente[] | null>(null);
+  // Adjunto quitado a mano: se conserva para poder restaurarlo y para pedir confirmación al guardar.
+  const [facturaQuitada, setFacturaQuitada] = useState<FacturaEscaneada | null>(null);
+  const [confirmarSinAdjunto, setConfirmarSinAdjunto] = useState(false);
+  // Subir archivos exige los roles del almacén de documentos; quien no los tiene no ve «Adjuntar factura».
+  const { data: misRoles } = useMyRoles();
+  const puedeAdjuntar = puedeAdjuntarFactura(misRoles);
 
   const [payRow, setPayRow] = useState<Row | null>(null);
   const [payMonto, setPayMonto] = useState("");
@@ -224,6 +232,7 @@ function CuentasPorPagarPage() {
     },
   });
   const rows = rowsRaw;
+  const cuentaEditada: Row | null = editingId ? ((rows as Row[]).find((r) => r.id === editingId) ?? null) : null;
 
   const { data: gastosExp = [] } = useQuery({
     queryKey: ["cxp-gastos-exp"],
@@ -358,8 +367,7 @@ function CuentasPorPagarPage() {
       }
       // La cuenta ya está guardada: si el archivo falla, se avisa sin perder la cuenta.
       if (factura && cuentaId) {
-        const seguro = nombreArchivoStorage(factura.archivo.name).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w.\-]+/g, "_").slice(-120);
-        const path = `cuentas-por-pagar/${cuentaId}/${seguro}`;
+        const path = rutaFacturaCxp(cuentaId, nombreArchivoStorage(factura.archivo.name));
         const { error: upErr } = await supabase.storage.from("documentos").upload(path, factura.archivo, { upsert: true, contentType: factura.archivo.type || "application/pdf" });
         if (upErr) return { avisoArchivo: `La cuenta se guardó, pero no se pudo adjuntar la factura: ${upErr.message}` };
         const { error: updErr } = await (supabase.from as any)("cuentas_por_pagar")
@@ -371,7 +379,7 @@ function CuentasPorPagarPage() {
     onSuccess: (res) => {
       toast.success(editingId ? "Cuenta por pagar actualizada" : "Cuenta por pagar creada");
       if (res?.avisoArchivo) toast.warning(res.avisoArchivo, { duration: 12000 });
-      setOpenNew(false); setForm(emptyForm); setEditingId(null); setFactura(null); setFacturaGuardada(null);
+      setOpenNew(false); setForm(emptyForm); setEditingId(null); setFactura(null); setFacturaGuardada(null); setFacturaQuitada(null);
       qc.invalidateQueries({ queryKey: ["cxp"] });
     },
     onError: (e: any) => toast.error(e.message ?? "Error al guardar"),
@@ -379,7 +387,9 @@ function CuentasPorPagarPage() {
 
 
   /** Aviso de duplicado (mismo comprobante y proveedor) antes de guardar: avisa, nunca bloquea. */
-  const guardarCuenta = async () => {
+  const guardarCuenta = async (sinAdjuntoConfirmado = false) => {
+    // Se quitó el adjunto de la factura escaneada: se confirma antes de guardar sin ella.
+    if (facturaQuitada && !factura && !sinAdjuntoConfirmado) { setConfirmarSinAdjunto(true); return; }
     const ncf = form.ncf_proveedor.trim().toUpperCase();
     if (ncf) {
       const { data, error } = await supabase.from("cuentas_por_pagar")
@@ -449,7 +459,7 @@ function CuentasPorPagarPage() {
       gasto_id: r.gasto_id ?? "",
       gasto_operativo_id: r.gasto_operativo_id ?? "",
     });
-    setFactura(null);
+    setFactura(null); setFacturaQuitada(null);
     setFacturaGuardada(r.factura_archivo_path ? { path: r.factura_archivo_path, nombre: r.factura_archivo_nombre } : null);
     setOpenNew(true);
   };
@@ -499,6 +509,9 @@ function CuentasPorPagarPage() {
             <Button size="sm" variant="outline" onClick={() => handleOpenEdit(r)}>
               <Pencil className="h-3.5 w-3.5" />
             </Button>
+            {!r.factura_archivo_path && puedeAdjuntar && (
+              <AdjuntarFacturaCxpButton cuenta={r} modo="icono" onAdjuntada={() => qc.invalidateQueries({ queryKey: ["cxp"] })} />
+            )}
             <Button size="sm" variant="outline" onClick={() => handleOpenPay(r)} disabled={r.estado === "pagado"}>
               <CreditCard className="h-3.5 w-3.5 mr-1" /> Pago
             </Button>
@@ -524,7 +537,7 @@ function CuentasPorPagarPage() {
           <h1 className="text-2xl font-semibold tracking-tight">Cuentas por Pagar</h1>
           <p className="text-sm text-muted-foreground">Pagos pendientes a proveedores, transportistas y agentes en el exterior.</p>
         </MarcoEncabezado>
-        <Button onClick={() => { setEditingId(null); setForm(emptyForm); setOpenNew(true); }}><Plus className="h-4 w-4 mr-1" /> Nueva cuenta por pagar</Button>
+        <Button onClick={() => { setEditingId(null); setForm(emptyForm); setFactura(null); setFacturaQuitada(null); setFacturaGuardada(null); setOpenNew(true); }}><Plus className="h-4 w-4 mr-1" /> Nueva cuenta por pagar</Button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -739,7 +752,7 @@ function CuentasPorPagarPage() {
       </Card>
 
       {/* Nueva / editar cuenta */}
-      <Dialog open={openNew} onOpenChange={(o) => { setOpenNew(o); if (!o) { setEditingId(null); setForm(emptyForm); setFactura(null); setFacturaGuardada(null); } }}>
+      <Dialog open={openNew} onOpenChange={(o) => { setOpenNew(o); if (!o) { setEditingId(null); setForm(emptyForm); setFactura(null); setFacturaGuardada(null); setFacturaQuitada(null); } }}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>{editingId ? "Editar cuenta por pagar" : "Nueva cuenta por pagar"}</DialogTitle>
@@ -758,7 +771,7 @@ function CuentasPorPagarPage() {
                 excluirId={editingId}
                 onExtracted={(d) => {
                   const l = d.lectura;
-                  setFactura(d);
+                  setFactura(d); setFacturaQuitada(null);
                   setForm((f) => ({
                     ...f,
                     proveedor_nombre: d.proveedorNombre ?? l.proveedor_nombre ?? f.proveedor_nombre,
@@ -776,20 +789,39 @@ function CuentasPorPagarPage() {
                 }}
               />
             </div>
-            {(factura || facturaGuardada) && (
-              <div data-testid="cxp-factura-adjunta" className="col-span-2 flex min-w-0 flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-xs">
+            {(factura || facturaQuitada || facturaGuardada || cuentaEditada) && (
+              <div data-testid="cxp-factura-adjunta" className={`col-span-2 flex min-w-0 flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-xs ${!factura && facturaQuitada ? "border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200" : ""}`}>
                 <Paperclip className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
                 {factura ? (
                   <>
                     <span className="min-w-0 flex-1 truncate" title={factura.archivo.name}>
-                      Factura por adjuntar al guardar: {factura.archivo.name}{facturaGuardada ? " (reemplaza a la actual)" : ""}
+                      Se adjuntará la factura ({factura.archivo.name}) al guardar{facturaGuardada ? "; reemplaza a la actual" : ""}
                     </span>
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setFactura(null)}>No adjuntar</Button>
+                    <Button type="button" variant="link" size="sm" className="h-auto shrink-0 p-0 text-xs font-normal text-muted-foreground"
+                      onClick={() => { setFacturaQuitada(factura); setFactura(null); }}>Quitar adjunto</Button>
+                  </>
+                ) : facturaQuitada ? (
+                  <>
+                    <span className="min-w-0 flex-1" title={facturaQuitada.archivo.name}>
+                      Quitaste el adjunto: la cuenta se guardará sin la factura{facturaGuardada ? " nueva (queda la actual)" : ""}.
+                    </span>
+                    <Button type="button" variant="outline" size="sm" onClick={() => { setFactura(facturaQuitada); setFacturaQuitada(null); }}>Volver a adjuntar</Button>
                   </>
                 ) : facturaGuardada ? (
                   <>
                     <span className="min-w-0 flex-1 truncate" title={facturaGuardada.nombre ?? undefined}>Factura adjunta: {facturaGuardada.nombre ?? "archivo"}</span>
                     <DocumentoPreviewButton path={facturaGuardada.path} nombreOriginal={facturaGuardada.nombre} tipoDocumento="Factura de proveedor" referencia={form.ncf_proveedor || form.proveedor_nombre} label="Ver" />
+                    {cuentaEditada && puedeAdjuntar && (
+                      <AdjuntarFacturaCxpButton cuenta={{ ...cuentaEditada, factura_archivo_path: facturaGuardada.path }}
+                        onAdjuntada={(a) => { setFacturaGuardada(a); qc.invalidateQueries({ queryKey: ["cxp"] }); }} />
+                    )}
+                  </>
+                ) : cuentaEditada ? (
+                  <>
+                    <span className="min-w-0 flex-1">Esta cuenta no tiene la factura adjunta.</span>
+                    {puedeAdjuntar
+                      ? <AdjuntarFacturaCxpButton cuenta={cuentaEditada} onAdjuntada={(a) => { setFacturaGuardada(a); qc.invalidateQueries({ queryKey: ["cxp"] }); }} />
+                      : <span className="text-muted-foreground">Tu rol no permite adjuntar archivos.</span>}
                   </>
                 ) : null}
               </div>
@@ -884,6 +916,23 @@ function CuentasPorPagarPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Se quitó el adjunto de la factura escaneada: confirmar antes de guardar sin ella */}
+      <AlertDialog open={confirmarSinAdjunto} onOpenChange={setConfirmarSinAdjunto}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Vas a guardar sin la factura adjunta</AlertDialogTitle>
+            <AlertDialogDescription>
+              Quitaste el adjunto «{facturaQuitada?.archivo.name}». Si guardas así, la cuenta queda sin {facturaGuardada ? "la factura nueva (conserva la actual)" : "el archivo de la factura"}.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Revisar</AlertDialogCancel>
+            <Button variant="outline" onClick={() => { setConfirmarSinAdjunto(false); void guardarCuenta(true); }}>Guardar sin factura</Button>
+            <AlertDialogAction onClick={() => { setFactura(facturaQuitada); setFacturaQuitada(null); }}>Volver a adjuntar</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Aviso de duplicado al guardar: informa y deja continuar */}
       <AlertDialog open={!!dupAviso} onOpenChange={(o) => { if (!o) setDupAviso(null); }}>

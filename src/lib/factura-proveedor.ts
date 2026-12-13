@@ -237,6 +237,48 @@ const ETIQUETA: Record<string, string> = {
   total: "Total", codigo_seguridad: "Código de seguridad", fecha_firma: "Fecha de firma",
 };
 
+/** Datos guardados de una cuenta por pagar que el QR de la DGII puede confirmar. */
+export type CuentaParaContraste = {
+  proveedor_rnc: string | null; ncf_proveedor: string | null; fecha_factura: string | null; monto_total: number | string | null; moneda: string | null;
+};
+
+/**
+ * Contrasta el QR de un archivo adjuntado después (sin escanear ni usar IA) con los datos ya guardados
+ * de la cuenta. Solo avisa: nunca cambia la cuenta ni impide adjuntar.
+ */
+export function contrastarQrConCuenta(cuenta: CuentaParaContraste, qr: QrFactura | null): AvisoFactura[] {
+  if (!qr) return [{ nivel: "nota", codigo: "sin_qr", texto: "No se pudo leer el código QR del archivo: no se contrastó con los datos guardados." }];
+  const avisos: AvisoFactura[] = [];
+  const comparar = (campo: string, guardado: string | null, delQr: string | null, iguales = guardado === delQr) => {
+    if (!delQr) return;
+    if (!guardado) avisos.push({ nivel: "aviso", codigo: `cuenta_sin_${campo}`, texto: `${ETIQUETA[campo] ?? campo}: la cuenta no lo tiene y el QR dice «${delQr}».` });
+    else if (!iguales) avisos.push({ nivel: "alerta", codigo: `cuenta_${campo}`, texto: `${ETIQUETA[campo] ?? campo}: la cuenta dice «${guardado}» y el QR «${delQr}».` });
+  };
+  const fechaLatina = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : null);
+  if (qr.rnc_emisor !== RNC_ADECOMEX) comparar("rnc_emisor", digitos(cuenta.proveedor_rnc), qr.rnc_emisor);
+  comparar("encf", limpiarNcf(cuenta.ncf_proveedor), qr.encf);
+  comparar("fecha_emision", fechaLatina(cuenta.fecha_factura), fechaLatina(qr.fecha_emision));
+  const total = cuenta.monto_total === null || cuenta.monto_total === "" ? null : Number(cuenta.monto_total);
+  if (qr.monto_total !== null && total !== null && Number.isFinite(total) && !iguales(total, qr.monto_total)) {
+    if ((cuenta.moneda ?? "DOP") === "DOP") avisos.push({ nivel: "alerta", codigo: "cuenta_total", texto: `Total: la cuenta dice «${dinero(total)}» y el QR «${dinero(qr.monto_total)}».` });
+    else avisos.push({ nivel: "aviso", codigo: "cuenta_total_moneda", texto: `El QR declara un total de ${dinero(qr.monto_total)} en pesos y la cuenta está en ${cuenta.moneda} ${dinero(total)}; revisa la moneda.` });
+  }
+  if (qr.rnc_comprador && qr.rnc_comprador !== RNC_ADECOMEX) avisos.push({ nivel: "alerta", codigo: "comprador_distinto", texto: `La factura está emitida a otro comprador (RNC ${qr.rnc_comprador}). ADECOMEX es ${RNC_ADECOMEX}.` });
+  if (!avisos.length) avisos.push({ nivel: "nota", codigo: "qr_coincide", texto: "El código QR coincide con los datos guardados de la cuenta." });
+  return avisos;
+}
+
+/** Roles que pueden subir archivos al almacén de documentos (los mismos que exige el almacén). */
+export const ROLES_ADJUNTAR_FACTURA = ["admin", "operaciones", "documentacion", "agente_aduanal"] as const;
+export const puedeAdjuntarFactura = (roles: readonly string[] | null | undefined): boolean =>
+  (roles ?? []).some((r) => (ROLES_ADJUNTAR_FACTURA as readonly string[]).includes(r));
+
+/** Ruta del archivo de la factura dentro del almacén. Con `reemplazo` no pisa el archivo anterior. */
+export function rutaFacturaCxp(cuentaId: string, nombreSeguro: string, reemplazo?: number | null): string {
+  const limpio = nombreSeguro.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w.\-]+/g, "_").slice(-120);
+  return `cuentas-por-pagar/${cuentaId}/${reemplazo ? `${reemplazo}-` : ""}${limpio}`;
+}
+
 const sumarDias = (iso: string, dias: number): string => {
   const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + dias);

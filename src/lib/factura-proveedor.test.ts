@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  avisosLectura, blComparable, contrastarConQr, duplicadosFactura, firmaComparable, leerQrFactura, limpiarNcf, ncfValido,
+  avisosLectura, blComparable, contrastarConQr, contrastarQrConCuenta, puedeAdjuntarFactura, rutaFacturaCxp, duplicadosFactura, firmaComparable, leerQrFactura, limpiarNcf, ncfValido,
   nombresProveedorPorRnc, normalizarLecturaFactura, notasDesdeLectura, numeroFactura, type CuentaExistente,
 } from "./factura-proveedor";
 
@@ -186,5 +186,55 @@ describe("duplicados y proveedor por RNC", () => {
     expect(r.sugerido).toBe(largo);
     expect(r.opciones).toEqual([largo, "ASOCAPU"]);
     expect(nombresProveedorPorRnc([], "SITRAPUS")).toEqual({ sugerido: "SITRAPUS", opciones: ["SITRAPUS"] });
+  });
+});
+
+describe("adjuntar la factura después (sin IA)", () => {
+  const cuenta = { proveedor_rnc: "430327001", ncf_proveedor: "E310000000042", fecha_factura: "2026-11-27", monto_total: 161920, moneda: "DOP" };
+  const qr = leerQrFactura(QR_ASOCAPU);
+
+  it("el QR que coincide con la cuenta guardada solo deja una nota", () => {
+    expect(contrastarQrConCuenta(cuenta, qr)).toEqual([expect.objectContaining({ nivel: "nota", codigo: "qr_coincide" })]);
+    expect(contrastarQrConCuenta({ ...cuenta, proveedor_rnc: "430-32700-1", monto_total: "161920.00" }, qr).map((a) => a.codigo)).toEqual(["qr_coincide"]);
+  });
+
+  it("avisa de cada diferencia entre el QR y la cuenta guardada", () => {
+    // Caso real: TR-000078 tiene el comprobante con dos ceros menos.
+    const a = contrastarQrConCuenta({ ...cuenta, ncf_proveedor: "E3100000042", monto_total: 27600, fecha_factura: "2026-12-05" }, qr);
+    expect(a.map((x) => x.codigo)).toEqual(["cuenta_encf", "cuenta_fecha_emision", "cuenta_total"]);
+    expect(a.every((x) => x.nivel === "alerta")).toBe(true);
+    expect(a[0]?.texto).toContain("E3100000042");
+    expect(a[0]?.texto).toContain("E310000000042");
+    expect(a[1]?.texto).toContain("05/12/2026");
+    expect(a[1]?.texto).toContain("27/11/2026");
+  });
+
+  it("factura de otro proveedor o de otro comprador: alerta", () => {
+    expect(contrastarQrConCuenta(cuenta, leerQrFactura(QR_SITRAPUS)).map((x) => x.codigo)).toEqual(["cuenta_rnc_emisor", "cuenta_encf", "cuenta_fecha_emision", "cuenta_total"]);
+    const otro = leerQrFactura(QR_ASOCAPU.replace("rnccomprador=130481301", "rnccomprador=101010101"));
+    expect(contrastarQrConCuenta(cuenta, otro).map((x) => x.codigo)).toEqual(["comprador_distinto"]);
+  });
+
+  it("dato que falta en la cuenta o cuenta en otra moneda: aviso, no alerta", () => {
+    const a = contrastarQrConCuenta({ ...cuenta, proveedor_rnc: null, moneda: "USD", monto_total: 2700.18 }, qr);
+    expect(a.map((x) => [x.codigo, x.nivel])).toEqual([["cuenta_sin_rnc_emisor", "aviso"], ["cuenta_total_moneda", "aviso"]]);
+  });
+
+  it("sin QR legible no hay contraste y se dice", () => {
+    expect(contrastarQrConCuenta(cuenta, null)).toEqual([expect.objectContaining({ nivel: "nota", codigo: "sin_qr" })]);
+    expect(contrastarQrConCuenta(cuenta, leerQrFactura("https://example.com/?encf=E310000000042"))[0]?.codigo).toBe("sin_qr");
+  });
+
+  it("solo adjuntan los roles que el almacén de documentos acepta", () => {
+    expect(puedeAdjuntarFactura(["admin"])).toBe(true);
+    expect(puedeAdjuntarFactura(["finanzas", "operaciones"])).toBe(true);
+    expect(puedeAdjuntarFactura(["finanzas"])).toBe(false);
+    expect(puedeAdjuntarFactura(["contabilidad", "vendedor"])).toBe(false);
+    expect(puedeAdjuntarFactura(undefined)).toBe(false);
+  });
+
+  it("la ruta queda en la carpeta de la cuenta y un reemplazo no pisa el archivo anterior", () => {
+    expect(rutaFacturaCxp("abc", "05-12-2026 FACTURA ASOCAPU Nº 112.pdf")).toBe("cuentas-por-pagar/abc/05-12-2026_FACTURA_ASOCAPU_N_112.pdf");
+    expect(rutaFacturaCxp("abc", "f.pdf", 1700000000000)).toBe("cuentas-por-pagar/abc/1700000000000-f.pdf");
   });
 });
