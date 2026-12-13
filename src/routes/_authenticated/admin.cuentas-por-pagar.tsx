@@ -27,7 +27,9 @@ import { EscanearFacturaCxpButton, type FacturaEscaneada } from "@/components/es
 import { DocumentoPreviewButton } from "@/components/documento-preview-dialog";
 import { duplicadosFactura, notasDesdeLectura, puedeAdjuntarFactura, rutaFacturaCxp, type CuentaExistente } from "@/lib/factura-proveedor";
 import { AdjuntarFacturaCxpButton } from "@/components/adjuntar-factura-cxp-button";
-import { useMyRoles } from "@/lib/auth-hooks";
+import { useCurrentUser, useMyRoles } from "@/lib/auth-hooks";
+import { ColumnasCxpMenu, useColumnasCxp } from "@/components/cxp-columnas";
+import { columnasVisiblesCxp } from "@/lib/cxp-columnas";
 import { nombreArchivoStorage } from "@/lib/nombre-archivo-storage";
 
 
@@ -207,6 +209,10 @@ function CuentasPorPagarPage() {
   // Subir archivos exige los roles del almacén de documentos; quien no los tiene no ve «Adjuntar factura».
   const { data: misRoles } = useMyRoles();
   const puedeAdjuntar = puedeAdjuntarFactura(misRoles);
+  const { user: usuarioActual } = useCurrentUser();
+  const columnas = useColumnasCxp(usuarioActual?.id);
+  const ver = useMemo(() => new Set(columnasVisiblesCxp(columnas.pref)), [columnas.pref]);
+  const totalColumnas = ver.size + 2;
 
   const [payRow, setPayRow] = useState<Row | null>(null);
   const [payMonto, setPayMonto] = useState("");
@@ -232,6 +238,7 @@ function CuentasPorPagarPage() {
     },
   });
   const rows = rowsRaw;
+  const hayConvertir = useMemo(() => rows.some((r) => r.estado === "pagado" && !r.gasto_operativo_id), [rows]);
   const cuentaEditada: Row | null = editingId ? ((rows as Row[]).find((r) => r.id === editingId) ?? null) : null;
 
   const { data: gastosExp = [] } = useQuery({
@@ -481,29 +488,29 @@ function CuentasPorPagarPage() {
   const renderRow = (r: Row) => {
     const saldo = Number(r.monto_total || 0) - Number(r.monto_pagado || 0);
     return (
-      <tr key={r.id} className="border-t hover:bg-muted/20">
-        <td className="px-3 py-2">
-          <div className="min-w-0 font-medium">{r.proveedor_nombre}</div>
-          {r.notas && <div className="text-xs text-muted-foreground truncate max-w-[240px]">{r.notas}</div>}
+      <tr key={r.id} className="cxp-fila">
+        <td className="cxp-col-proveedor">
+          <div className="line-clamp-2 min-w-[140px] font-medium" title={r.proveedor_nombre}>{r.proveedor_nombre}</div>
+          {r.notas && <div className="max-w-[160px] truncate text-[11px] text-muted-foreground" title={r.notas}>{r.notas}</div>}
         </td>
-        <td className="px-3 py-2 tabular-nums text-xs">{r.proveedor_rnc || "—"}</td>
-        <td className="px-3 py-2 text-xs tabular-nums">{r.numero_factura || "—"}</td>
-        <td className="px-3 py-2 text-xs tabular-nums">{r.ncf_proveedor || "—"}</td>
-        <td className="px-3 py-2"><Badge variant="outline">{CATEGORIA_CXP_LABEL[r.categoria]}</Badge></td>
-        <td className="px-3 py-2 text-right tabular-nums">{fmtMoney(Number(r.monto_total), r.moneda)}</td>
-        <td className="px-3 py-2 text-right tabular-nums">{fmtMoney(Number(r.monto_pagado), r.moneda)}</td>
-        <td className="px-3 py-2 text-right tabular-nums font-medium">{fmtMoney(saldo, r.moneda)}</td>
-        <td className="px-3 py-2 text-xs">{fmtLocalDate(r.fecha_factura)}</td>
-        <td className="px-3 py-2"><VencimientoBadge fecha={r.fecha_vencimiento} estado={r.estado} /></td>
-        <td className="px-3 py-2"><EstadoBadge e={r.estado} /></td>
-        <td className="px-3 py-2 text-right">
-          <div className="flex items-center justify-end gap-1">
-            <Button size="sm" variant="outline" className="h-8 w-8 shrink-0 p-0" onClick={() => handleOpenEdit(r)} title="Editar" aria-label="Editar">
+        {ver.has("rnc") && <td className="tabular-nums">{r.proveedor_rnc || "—"}</td>}
+        {ver.has("numero_factura") && <td className="tabular-nums">{r.numero_factura || "—"}</td>}
+        {ver.has("ncf") && <td className="tabular-nums">{r.ncf_proveedor || "—"}</td>}
+        {ver.has("categoria") && <td><Badge variant="outline">{CATEGORIA_CXP_LABEL[r.categoria]}</Badge></td>}
+        {ver.has("total") && <td className="text-right tabular-nums">{fmtMoney(Number(r.monto_total), r.moneda)}</td>}
+        {ver.has("pagado") && <td className="text-right tabular-nums">{fmtMoney(Number(r.monto_pagado), r.moneda)}</td>}
+        {ver.has("saldo") && <td className="text-right tabular-nums font-medium">{fmtMoney(saldo, r.moneda)}</td>}
+        {ver.has("fecha") && <td>{fmtLocalDate(r.fecha_factura)}</td>}
+        {ver.has("vencimiento") && <td><VencimientoBadge fecha={r.fecha_vencimiento} estado={r.estado} /></td>}
+        {ver.has("estado") && <td><EstadoBadge e={r.estado} /></td>}
+        <td className="cxp-col-acciones">
+          <div className="flex items-center gap-1">
+            <Button size="sm" variant="outline" className="h-7 w-7 shrink-0 p-0" onClick={() => handleOpenEdit(r)} title="Editar" aria-label="Editar">
               <Pencil className="h-3.5 w-3.5" aria-hidden />
             </Button>
             {r.factura_archivo_path ? (
               <DocumentoPreviewButton path={r.factura_archivo_path} variant="outline" size="sm" title="Ver factura"
-                className="h-8 w-8 shrink-0 border-primary/50 bg-primary/10 p-0 text-primary hover:bg-primary/20 hover:text-primary"
+                className="relative h-7 w-7 shrink-0 border-primary/50 bg-primary/10 p-0 text-primary hover:bg-primary/20 hover:text-primary"
                 nombreOriginal={r.factura_archivo_nombre} tipoDocumento="Factura de proveedor" referencia={r.ncf_proveedor ?? r.numero_factura ?? r.proveedor_nombre}
                 accionesPie={(cerrar) => puedeAdjuntar ? (
                   <AdjuntarFacturaCxpButton cuenta={r} onAdjuntada={() => { cerrar(); qc.invalidateQueries({ queryKey: ["cxp"] }); }} />
@@ -513,21 +520,21 @@ function CuentasPorPagarPage() {
             ) : puedeAdjuntar ? (
               <AdjuntarFacturaCxpButton cuenta={r} modo="icono" onAdjuntada={() => qc.invalidateQueries({ queryKey: ["cxp"] })} />
             ) : (
-              <span className="h-8 w-8 shrink-0" aria-hidden />
+              <span className="h-7 w-7 shrink-0" aria-hidden />
             )}
-            <Button size="sm" variant="outline" className="h-8 min-w-[68px] shrink-0" onClick={() => handleOpenPay(r)} disabled={r.estado === "pagado"}>
+            <Button size="sm" variant="outline" className="h-7 min-w-[62px] shrink-0 px-2 text-xs" onClick={() => handleOpenPay(r)} disabled={r.estado === "pagado"}>
               <CreditCard className="h-3.5 w-3.5 mr-1" aria-hidden /> Pago
             </Button>
-            <Button size="sm" variant="ghost" className="h-8 w-8 shrink-0 p-0" onClick={() => setDelRow(r)} title="Eliminar" aria-label="Eliminar">
+            <Button size="sm" variant="ghost" className="h-7 w-7 shrink-0 p-0" onClick={() => setDelRow(r)} title="Eliminar" aria-label="Eliminar">
               <Trash2 className="h-3.5 w-3.5" aria-hidden />
             </Button>
             {r.estado === "pagado" && !r.gasto_operativo_id ? (
-              <Button size="sm" variant="outline" className="h-8 w-8 shrink-0 p-0" onClick={() => setConvRow(r)} title="Convertir a Gasto Operativo" aria-label="Convertir a Gasto Operativo">
+              <Button size="sm" variant="outline" className="h-7 w-7 shrink-0 p-0" onClick={() => setConvRow(r)} title="Convertir a Gasto Operativo" aria-label="Convertir a Gasto Operativo">
                 <FileOutput className="h-3.5 w-3.5" aria-hidden />
               </Button>
-            ) : (
-              <span className="h-8 w-8 shrink-0" aria-hidden />
-            )}
+            ) : hayConvertir ? (
+              <span className="h-7 w-7 shrink-0" aria-hidden />
+            ) : null}
           </div>
         </td>
       </tr>
@@ -536,7 +543,7 @@ function CuentasPorPagarPage() {
 
 
   return (
-    <div className="space-y-3">
+    <div className="cxp-pagina">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <MarcoEncabezado>
           <h1 className="text-2xl font-semibold tracking-tight">Cuentas por Pagar</h1>
@@ -632,7 +639,7 @@ function CuentasPorPagarPage() {
 
       </div>
 
-      <Card>
+      <Card className="cxp-tabla-tarjeta">
         <CardHeader className="p-4 pb-2">
           <div className="flex flex-wrap gap-3 items-end">
             <div className="min-w-[160px]">
@@ -688,45 +695,45 @@ function CuentasPorPagarPage() {
               <Label className="text-xs">Proveedor</Label>
               <Input value={fProveedor} onChange={(e) => setFProveedor(e.target.value)} placeholder="Buscar por nombre…" />
             </div>
+            <ColumnasCxpMenu {...columnas} />
           </div>
         </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-auto max-h-[calc(100vh-260px)] min-h-[300px]">
-            <table className="w-full text-sm">
-              <thead className="sticky-table-header bg-muted/40 text-xs uppercase text-muted-foreground">
+        <CardContent className="cxp-tabla-contenido p-0">
+          <div className="cxp-tabla-zona" data-testid="cxp-tabla-zona">
+            <table className="cxp-tabla">
+              <thead className="sticky-table-header text-xs uppercase text-muted-foreground">
                 <tr>
-                  <th className="text-left px-3 py-2">Proveedor</th>
-                  <th className="text-left px-3 py-2">RNC</th>
-                  <th className="text-left px-3 py-2">No. Factura</th>
-                  <th className="text-left px-3 py-2">NCF</th>
-                  <th className="text-left px-3 py-2">Categoría</th>
-
-                  <th className="text-right px-3 py-2">Total</th>
-                  <th className="text-right px-3 py-2">Pagado</th>
-                  <th className="text-right px-3 py-2">Saldo</th>
-                  <th className="text-left px-3 py-2">Factura</th>
-                  <th className="text-left px-3 py-2">Vencimiento</th>
-                  <th className="text-left px-3 py-2">Estado</th>
-                  <th className="text-right px-3 py-2">Acciones</th>
+                  <th className="text-left">Proveedor</th>
+                  {ver.has("rnc") && <th className="text-left">RNC</th>}
+                  {ver.has("numero_factura") && <th className="text-left">No. factura</th>}
+                  {ver.has("ncf") && <th className="text-left">NCF</th>}
+                  {ver.has("categoria") && <th className="text-left">Categoría</th>}
+                  {ver.has("total") && <th className="text-right">Total</th>}
+                  {ver.has("pagado") && <th className="text-right">Pagado</th>}
+                  {ver.has("saldo") && <th className="text-right">Saldo</th>}
+                  {ver.has("fecha") && <th className="text-left" title="Fecha de factura">Factura</th>}
+                  {ver.has("vencimiento") && <th className="text-left">Vencimiento</th>}
+                  {ver.has("estado") && <th className="text-left">Estado</th>}
+                  <th className="cxp-col-acciones text-left">Acciones</th>
                 </tr>
               </thead>
               <tbody>
                 {isLoading && (
-                  <tr><td colSpan={12} className="text-center py-6 text-muted-foreground">Cargando…</td></tr>
+                  <tr><td colSpan={totalColumnas} className="cxp-vacio text-muted-foreground">Cargando…</td></tr>
                 )}
                 {!isLoading && rows.length === 0 && (
-                  <tr><td colSpan={12} className="text-center py-6 text-muted-foreground">Sin cuentas por pagar.</td></tr>
+                  <tr><td colSpan={totalColumnas} className="cxp-vacio text-muted-foreground">Sin cuentas por pagar.</td></tr>
                 )}
                 {!isLoading && agrupar === "ninguna" && rows.map((r) => renderRow(r))}
                 {!isLoading && agrupar !== "ninguna" && grupos.map((g) => {
                   const abierto = !colapsados[g.key];
                   return (
                     <Fragment key={g.key}>
-                      <tr className="border-t bg-muted/50">
-                        <td colSpan={12} className="px-3 py-2">
+                      <tr className="cxp-grupo">
+                        <td colSpan={totalColumnas}>
                           <button
                             type="button"
-                            className="flex w-full items-center justify-between gap-4 text-left"
+                            className="cxp-grupo-boton flex items-center justify-between gap-4 text-left"
                             onClick={() => setColapsados((c) => ({ ...c, [g.key]: !!abierto }))}
                           >
                             <span className="flex items-center gap-2 font-semibold">

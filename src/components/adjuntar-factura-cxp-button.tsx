@@ -98,7 +98,7 @@ export function AdjuntarFacturaCxpButton({
   return (
     <>
       {modo === "icono" ? (
-        <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)} title={etiqueta} aria-label={etiqueta} className="h-8 w-8 shrink-0 p-0">
+        <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)} title={etiqueta} aria-label={etiqueta} className="h-7 w-7 shrink-0 p-0">
           <FilePlus2 className="h-3.5 w-3.5" aria-hidden />
         </Button>
       ) : (
