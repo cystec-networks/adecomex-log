@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, Ship, Clock, FileWarning, TrendingUp, Bell, Truck, RefreshCw, Mail, Banknote, Paperclip } from "lucide-react";
 import { toast } from "sonner";
-import { useReminders, type Reminder, type ReminderKind } from "@/lib/reminders";
+import { leerTodasLasFilas, useReminders, type Reminder, type ReminderKind } from "@/lib/reminders";
 import { PLAZO_SIN_REGIMEN } from "@/lib/reminders-reglas";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -302,11 +302,9 @@ function useAlertasPanel() {
   const expedientes = useQuery({
     queryKey: ["expedientes-alertas-panel"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("expedientes")
+      return leerTodasLasFilas((desde, hasta) => supabase.from("expedientes")
         .select("id,numero,cliente_id,factura_ecf_id,estado,updated_at,fecha_compromiso,fecha_llegada_real,regimen_aduanero,plazo_presentar_override,fecha_presentacion_real,liq_siga_termino_at,liq_siga_fecha_pago,clientes(nombre)")
-        .is("eliminado_en", null);
-      if (error) throw error;
-      return data ?? [];
+        .is("eliminado_en", null).order("id").range(desde, hasta), "expedientes del Panel");
     },
     refetchInterval: 5 * 60_000,
   });
@@ -320,7 +318,7 @@ function useAlertasPanel() {
     ...compartidas.filter(r => !base.estaLeido(r)),
   ].filter(r => REMINDER_GROUPS.some(g => g.kinds.includes(r.kind)));
   return { reminders, dismiss: base.dismiss, isLoading: base.isLoading || expedientes.isLoading || evidencias.isLoading || plazos.isLoading,
-    isError: expedientes.isError || evidencias.isError || plazos.isError };
+    isError: base.isError || expedientes.isError || evidencias.isError || plazos.isError };
 }
 
 // Más urgente primero: atrasados, luego menos días restantes; sin plazo al final (orden estable).

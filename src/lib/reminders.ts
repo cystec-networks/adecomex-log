@@ -44,15 +44,14 @@ type Pagina<T> = PromiseLike<{ data: T[] | null; error: unknown }>;
 
 /**
  * Lee todas las filas de una consulta, página a página, sin tope: ningún aviso se pierde en silencio
- * cuando crecen los datos. Si una lectura falla, lo anota y sigue con lo ya leído (la campana no se cae).
+ * cuando crecen los datos. Si una lectura falla, no devuelve un contador parcial que parezca completo.
  */
 export async function leerTodasLasFilas<T>(pagina: (desde: number, hasta: number) => Pagina<T>, origen = "avisos"): Promise<T[]> {
   const filas: T[] = [];
   for (let desde = 0; ; desde += PAGINA) {
     const { data, error } = await pagina(desde, desde + PAGINA - 1);
     if (error) {
-      console.warn(`[avisos] lectura incompleta de ${origen}`, error);
-      return filas;
+      throw new Error(`No se pudieron leer todos los avisos de ${origen}. Intenta de nuevo.`);
     }
     filas.push(...(data ?? []));
     if ((data?.length ?? 0) < PAGINA) return filas;
@@ -130,7 +129,7 @@ export async function leerDatosRecordatorios(hoy: Date): Promise<DatosRecordator
     // Solo Expedientes abiertos: los cerrados (Despachado, Entregado, Facturado, Completado) no generan avisos operativos.
     leerTodasLasFilas<any>((a, b) => supabase.from("expedientes")
       .select("id,numero,estado,updated_at,fecha_compromiso,fecha_llegada_real,regimen_aduanero,plazo_presentar_override,fecha_presentacion_real,liq_siga_termino_at,liq_siga_fecha_pago, cliente:clientes(nombre)")
-      .is("eliminado_en", null).in("estado", ESTADOS_ABIERTOS as string[] as never[]).order("id").range(a, b), "expedientes"),
+      .is("eliminado_en", null).in("estado", ESTADOS_ABIERTOS as ("digitar" | "en_transito" | "manifestado" | "presentar" | "verificar")[]).order("id").range(a, b), "expedientes"),
     leerTodasLasFilas<any>((a, b) => supabase.from("permisos").select("id,numero,estado,fecha_vencimiento,expediente_id, expediente:expedientes(estado,eliminado_en)")
       .is("eliminado_en", null).in("estado", ["solicitado", "en_tramite", "pendiente_pago"]).not("fecha_vencimiento", "is", null)
       .lte("fecha_vencimiento", isoDay(masDias(cfg.permisoPorVencerDias))).order("id").range(a, b), "permisos"),
@@ -216,5 +215,5 @@ export function useReminders() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query.data, claves, isLoadingDismissed]);
 
-  return { all: query.data ?? [], visible, dismiss, clearAll, estaLeido: leido, isLoading };
+  return { all: query.data ?? [], visible, dismiss, clearAll, estaLeido: leido, isLoading, isError: query.isError };
 }

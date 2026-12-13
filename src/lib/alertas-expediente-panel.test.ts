@@ -28,3 +28,16 @@ test("sin evidencias no se inventan alertas; mora y recepción conservan sus cat
   const rows = recordatoriosAlertasExpedientes([exp], [], { c1: { facturas: [{ monto_total: 7000, fecha_vencimiento_pago: "2020-01-01", cxc_pagos: [] }] } });
   assert.deepEqual(rows.map(r => r.kind), ["expediente_mora"]);
 });
+
+test("los estados cerrados conservan mora pero no avisos de documentos ni de presentación", () => {
+  for (const estado of ["despachado", "entregado", "facturar", "completado"]) {
+    const e = { ...exp, estado, fecha_llegada_real: "2026-10-01", regimen_aduanero: "Consumo" };
+    const r = recordatoriosAlertasExpedientes([e], [{ codigo: "1", nombre: "Consumo", dias: 5 }], { [exp.id]: { documentos: [], facturas: [{ monto_total: 100, fecha_vencimiento_pago: "2020-01-01", cxc_pagos: [] }] } });
+    assert.deepEqual(r.map(x => x.kind), ["expediente_mora"]);
+  }
+});
+test("el PIN del Panel tiene los mismos umbrales que la campana", () => {
+  const ahora = new Date("2026-12-13T05:00:00Z").getTime();
+  const e = { ...exp, liq_siga_termino_at: "2026-12-16T05:00:00Z" };
+  assert.equal(recordatoriosAlertasExpedientes([e], [], { [exp.id]: {} }, ahora).find(x => x.kind === "expediente_pin")?.severity, "critica");
+});

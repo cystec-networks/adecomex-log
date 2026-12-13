@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Link } from "@tanstack/react-router";
 import { useReminders, type Reminder } from "@/lib/reminders";
 import { resumenGlobo } from "@/lib/globo-notificaciones";
+import { agruparNotificaciones, TITULOS_GRUPO, type GrupoAvisos } from "@/lib/notificaciones-grupos";
+import { useState } from "react";
 
 const KIND_ICON = {
   solicitud_sin_convertir: Inbox,
@@ -35,15 +37,16 @@ const SEV_STYLE = {
 } as const;
 
 export function NotificationsBell({ globoInterior = false }: { globoInterior?: boolean } = {}) {
-  const { visible, dismiss, clearAll, isLoading } = useReminders();
+  const { visible, dismiss, isLoading, isError } = useReminders();
   // Mientras cargan las alertas o los descartes (BD), no pintar ningún número:
   // evita el conteo transitorio incorrecto.
-  const count = isLoading ? null : visible.length;
+  const grupos = agruparNotificaciones(visible);
+  const count = isLoading || isError ? null : grupos.reduce((n,g) => n + g.filas.length, 0);
   // El globo suma solo críticos y altos sin leer; los medios siguen en la lista.
   const resumen = resumenGlobo(visible);
   const critical = isLoading ? 0 : resumen.criticos;
   const globo = isLoading ? 0 : resumen.contador;
-  const titulo = isLoading ? "Notificaciones" : `Notificaciones: ${resumen.desglose}`;
+  const titulo = isError ? "No se pudieron consultar todos los avisos" : isLoading ? "Notificaciones" : `Notificaciones: ${resumen.desglose}`;
 
   return (
     <Popover>
@@ -76,19 +79,41 @@ export function NotificationsBell({ globoInterior = false }: { globoInterior?: b
         <ScrollArea className="max-h-[420px]">
           {isLoading ? (
             <div className="p-8 text-center text-sm text-muted-foreground">Cargando alertas…</div>
+          ) : isError ? (
+            <div className="p-8 text-center text-sm text-destructive">No se pudieron consultar todos los avisos. Intenta de nuevo.</div>
           ) : count === 0 ? (
             <div className="p-8 text-center text-sm text-muted-foreground">Sin alertas pendientes 🎉</div>
           ) : (
             <ul className="divide-y">
-              {visible.map((r) => (
-                <ReminderRow key={r.id} r={r} onDismiss={() => dismiss(r)} />
-              ))}
+              {grupos.map((g) => <GrupoNotificaciones key={`${g.kind}:${g.severity}`} grupo={g} dismiss={dismiss} />)}
             </ul>
           )}
         </ScrollArea>
       </PopoverContent>
     </Popover>
   );
+}
+
+function GrupoNotificaciones({ grupo, dismiss }: { grupo: GrupoAvisos; dismiss: (r: Reminder) => void }) {
+  const [abierto, setAbierto] = useState(false);
+  const todos = grupo.filas.flatMap(f => [f.principal, ...f.adicionales]);
+  const soloExpedientes = grupo.filas.every(f => /^\/expedientes\/[0-9a-f-]{36}/.test(f.principal.href));
+  const titulo = `${grupo.filas.length} ${soloExpedientes ? "Expedientes con" : "avisos:"} ${TITULOS_GRUPO[grupo.kind]}`;
+  return <li>
+    <div className="flex items-center gap-2 p-3">
+      <Button variant="ghost" className={`h-auto min-w-0 flex-1 justify-start whitespace-normal text-left text-xs ${SEV_STYLE[grupo.severity]}`} aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
+        {abierto ? "▾" : "▸"} {titulo}
+      </Button>
+      <Button variant="ghost" size="sm" className="h-6 text-[11px] px-2" aria-label={`Visto: ${titulo}`} onClick={() => todos.forEach(dismiss)}>Visto</Button>
+    </div>
+    {abierto && <ul className="divide-y border-t">{grupo.filas.map(f => <li key={f.principal.id}>
+      <ul><ReminderRow r={f.principal} onDismiss={() => [f.principal, ...f.adicionales].forEach(dismiss)} /></ul>
+      {f.adicionales.length > 0 && <details className="px-4 pb-2 text-xs">
+        <summary className="cursor-pointer text-primary">+{f.adicionales.length} {f.adicionales.length === 1 ? "aviso" : "avisos"}</summary>
+        <ul>{f.adicionales.map(r => <ReminderRow key={r.id} r={r} onDismiss={() => dismiss(r)} />)}</ul>
+      </details>}
+    </li>)}</ul>}
+  </li>;
 }
 
 function ReminderRow({ r, onDismiss }: { r: Reminder; onDismiss: () => void }) {
