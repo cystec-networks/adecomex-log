@@ -110,6 +110,12 @@ describe("adjuntos del correo", () => {
   });
   it("el Certificado de Origen DGA solo va a un Expediente existente y nunca crea solicitud", () => {
     expect(TIPOS_SOLO_EXPEDIENTE_CORREO.includes("Certificado de Origen DGA")).toBe(true);
+    // Póliza de seguro: tipo propio que va a su casilla y por sí sola nunca crea solicitud.
+    expect(tipoAdjuntoCorreo("Póliza de seguro")).toBe("Póliza de seguro");
+    expect(tipoAdjuntoCorreo("Certificate of Insurance")).toBe("Póliza de seguro");
+    expect(tipoAdjuntoCorreo("Certificado de seguro")).toBe("Póliza de seguro");
+    expect(TIPOS_SOLO_EXPEDIENTE_CORREO.includes("Póliza de seguro")).toBe(true);
+    expect((TIPOS_ADJUNTO_CORREO as readonly string[]).includes("Póliza de seguro")).toBe(false);
     expect((TIPOS_ADJUNTO_CORREO as readonly string[]).includes("Certificado de Origen DGA")).toBe(false);
   });
 });

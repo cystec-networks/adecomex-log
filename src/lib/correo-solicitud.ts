@@ -176,7 +176,10 @@ export const TIPOS_PAGO_CORREO = ["Recibo Pago de Impuestos", "PIN de Pago de Im
  * pagos de impuestos y la constancia oficial «Certificado de Origen DGA» (se obtiene en SIGA
  * para un Expediente ya abierto; no es un embarque nuevo).
  */
-export const TIPOS_SOLO_EXPEDIENTE_CORREO: readonly string[] = [...TIPOS_PAGO_CORREO, TIPO_CERTIFICADO_DGA, TIPO_SEGUIMIENTO_SIGA];
+/** Póliza o certificado de seguro de la carga: va a su casilla, pero por sí sola nunca crea una solicitud. */
+export const TIPO_POLIZA_SEGURO = "Póliza de seguro";
+
+export const TIPOS_SOLO_EXPEDIENTE_CORREO: readonly string[] = [...TIPOS_PAGO_CORREO, TIPO_CERTIFICADO_DGA, TIPO_SEGUIMIENTO_SIGA, TIPO_POLIZA_SEGURO];
 
 /** Todo tipo que la lectura de un adjunto de correo puede reconocer (embarque + pagos + constancia DGA). */
 export const TIPOS_RECONOCIDOS_CORREO: readonly string[] = [...TIPOS_ADJUNTO_CORREO, ...TIPOS_SOLO_EXPEDIENTE_CORREO];
@@ -195,6 +198,7 @@ export function tipoAdjuntoCorreo(v: unknown): string {
   if (/DESADUANIZACION|SEGUIMIENTOSIGA/.test(n)) return TIPO_SEGUIMIENTO_SIGA;
   // Constancia oficial SIGA de origen (DGA) antes que el certificado comercial: nunca al revés.
   if (/PRUEBADEORIGEN|TRATAMIENTOARANCELARIO/.test(n) || (/ORIGIN|ORIGEN/.test(n) && /DGA|SIGA|ADUANA/.test(n))) return TIPO_CERTIFICADO_DGA;
+  if (/INSURANCE|SEGURO|POLIZA/.test(n)) return TIPO_POLIZA_SEGURO;
   if (/BILLOFLADING|^BL$|CONOCIMIENTO/.test(n)) return "Bill of Lading";
   if (/VUCE|PERMISOPREVIO|IMPORTPERMIT|PERMISODEIMPORTACION/.test(n)) return "Permiso VUCE previo";
   if (/AIRWAYBILL|AIRWAYBILL|AWB|GUIAAEREA/.test(n)) return "Guía aérea";

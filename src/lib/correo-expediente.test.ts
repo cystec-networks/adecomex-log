@@ -118,6 +118,13 @@ describe("solo PDF de importación crean solicitud", () => {
     expect(d.accion === "descartar" && d.categoria === "sin_documentos").toBe(true);
     expect(decidirCorreo({ pdfs: 2, documentos: 1, pagos: 1 }).accion).toBe("crear");
   });
+  it("una póliza de seguro sola nunca crea solicitud; con Expediente va a su casilla", () => {
+    // La póliza cuenta como documento «solo Expediente» (pagos), no como documento de importación.
+    const sola = decidirCorreo({ pdfs: 1, documentos: 0, pagos: 1 });
+    expect(sola.accion).toBe("descartar");
+    expect(sola.accion === "descartar" && sola.motivo.includes("póliza de seguro")).toBe(true);
+    expect(decidirCorreo({ pdfs: 1, documentos: 0, pagos: 1, expediente: "202612I464" }).accion).toBe("adjuntar");
+  });
   it("un PDF ilegible sin otros documentos se reintenta en vez de descartarse", () => {
     expect(decidirCorreo({ pdfs: 1, documentos: 0, ilegibles: ["BL.pdf"] }).accion).toBe("error");
   });
