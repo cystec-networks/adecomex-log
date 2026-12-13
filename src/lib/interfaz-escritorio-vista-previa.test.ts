@@ -7,10 +7,12 @@ describe("Vista previa de interfaz fija de escritorio", () => {
     expect(ANCHO_MINIMO_ESCRITORIO).toBe(1000);
   });
 
-  it("está disponible solo para Francisco", () => {
+  it("está disponible para el equipo con sesión y cada persona puede volver", () => {
     expect(puedeVerInterfazEscritorio(USUARIO_VISTA_PREVIA_BARRA)).toBe(true);
-    expect(puedeVerInterfazEscritorio("otro-usuario")).toBe(false);
-    expect(normalizarPreferenciasInterfaz("otro-usuario", null).activa).toBe(false);
+    expect(puedeVerInterfazEscritorio("otro-usuario")).toBe(true);
+    expect(puedeVerInterfazEscritorio(null)).toBe(false);
+    expect(normalizarPreferenciasInterfaz("otro-usuario", null).activa).toBe(true);
+    expect(normalizarPreferenciasInterfaz("otro-usuario", { activa: false }).activa).toBe(false);
   });
 
   it("inicia activa, Compacta y con el menú lateral cerrado para Francisco", () => {

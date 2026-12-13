@@ -3,10 +3,10 @@ import { enVersionAnterior, migrarPresentacionLocal, normalizarPresentacion, PRE
 import { elegirPreferenciaSincronizada } from "./preferencias-cuenta";
 
 describe("presentación nueva por persona", () => {
-  it("sigue sin activarse para el equipo", () => {
-    expect(PRESENTACION_NUEVA_PARA_EQUIPO).toBe(false);
+  it("está activada para todo el equipo, nunca sin sesión", () => {
+    expect(PRESENTACION_NUEVA_PARA_EQUIPO).toBe(true);
     expect(puedeVerPresentacionNueva(USUARIOS_PRESENTACION_NUEVA[0])).toBe(true);
-    expect(puedeVerPresentacionNueva("f608218e-9855-4f7f-93c0-d35a1a59f161")).toBe(false);
+    expect(puedeVerPresentacionNueva("f608218e-9855-4f7f-93c0-d35a1a59f161")).toBe(true);
     expect(puedeVerPresentacionNueva(null)).toBe(false);
   });
   it("sin elección guardada, todo lo nuevo queda encendido", () => {

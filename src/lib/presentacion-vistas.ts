@@ -4,7 +4,7 @@ import { esHostVistaPrevia } from "./sesion-inactividad";
  * Presentation rollout only; never grants permission to any operation.
  * Activation for the whole team is this single switch (plus publishing).
  */
-export const PRESENTACION_NUEVA_PARA_EQUIPO = false;
+export const PRESENTACION_NUEVA_PARA_EQUIPO = true;
 export const USUARIOS_PRESENTACION_NUEVA: readonly string[] = ["301fd236-8cc0-4307-a1d5-4597fda4004d"];
 /** Test-only switch honoured exclusively on preview/local hosts, never on the published app. */
 export const CLAVE_PRUEBA_PRESENTACION = "adecomex:presentacion-prueba";

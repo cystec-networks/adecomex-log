@@ -63,9 +63,10 @@ describe("Colección completa", () => {
 });
 
 describe("Vista reversible y compactación", () => {
-  it("solo Francisco tiene vista previa por defecto", () => {
+  it("el equipo con sesión usa el listado nuevo", () => {
     expect(listadoPrevioActivo(USUARIO_VISTA_PREVIA_BARRA, null)).toBe(true);
-    expect(listadoPrevioActivo("otro-usuario", "activa")).toBe(false);
+    expect(listadoPrevioActivo("otro-usuario", null)).toBe(true);
+    expect(listadoPrevioActivo("otro-usuario", "anterior")).toBe(false);
     expect(listadoPrevioActivo(null, null)).toBe(false);
   });
   it("permite volver al listado anterior", () => expect(listadoPrevioActivo(USUARIO_VISTA_PREVIA_BARRA, "anterior")).toBe(false));
