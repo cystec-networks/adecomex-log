@@ -25,10 +25,9 @@ const buscar = async (mod: Motor, imagen: ImageData): Promise<string[]> =>
  * primero a su tamaño real (escala 1), porque reducirla puede borrar un QR pequeño o torcido.
  */
 async function qrEnPdf(mod: Motor, file: File): Promise<string[]> {
-  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const workerUrl = (await import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url")).default;
-  // Trabajador propio y explícito: otra librería de lectura de PDF de la página deja un sustituto global
-  // de otra versión, y sin esto pdf.js lo tomaría y fallaría al abrir el archivo.
+  const { pdfjs, workerUrl, prepararPdfjs } = await import("./pdfjs-navegador");
+  prepararPdfjs();
+  // Trabajador propio y explícito para no ocupar el del visor mientras se pintan las páginas.
   const puerto = new Worker(workerUrl, { type: "module" });
   const trabajador = new pdfjs.PDFWorker({ port: puerto as unknown as null });
   const tarea = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), worker: trabajador });

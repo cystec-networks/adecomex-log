@@ -2,6 +2,8 @@
 // páginas y zoom, área de páginas (pdf.js por partes) y pie con «Descargar
 // original». Lo usan la «Base normativa» y los avisos PDF de «Novedades».
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { esDiscrepanciaVersionPdf } from "@/lib/pdfjs-version";
+import { recargarPorModuloDesactualizado } from "@/lib/modulos-dinamicos";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, Loader2, Maximize2, Printer, Search, X, ZoomIn, ZoomOut } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -101,6 +103,16 @@ export function VisorPdf({
   const [actual, setActual] = useState<number>(pagina ?? 1);
   const [paginaTexto, setPaginaTexto] = useState(String(pagina ?? 1));
   const [error, setError] = useState<string | null>(null);
+  // Visor y lector de PDF de versiones distintas: se recarga una vez antes de mostrar el error.
+  // Quien recibe `onError` (vista previa de documentos) decide la recarga para conservar el documento.
+  const alErrorMotor = (mensaje: string) => {
+    if (esDiscrepanciaVersionPdf(mensaje)) {
+      if (onError) { onError(mensaje); return; }
+      if (recargarPorModuloDesactualizado()) return;
+    }
+    setError(mensaje);
+    onError?.(mensaje);
+  };
   const [listo, setListo] = useState(false);
   const [busqueda, setBusqueda] = useState("");
   const [resultado, setResultado] = useState<{ estado: EstadoBusqueda; actual: number; total: number }>({
@@ -317,7 +329,7 @@ export function VisorPdf({
               {...(obtenerBytes ? { obtenerBytes } : {})}
               onPaginas={setTotal}
               onPagina={setActual}
-              onError={(mensaje) => { setError(mensaje); onError?.(mensaje); }}
+              onError={alErrorMotor}
               onListo={() => { setListo(true); onListo?.(); }}
               onFase={onFase}
             /> : <MotorPdf
@@ -337,7 +349,7 @@ export function VisorPdf({
               onPaginas={setTotal}
               onPagina={setActual}
               onBusqueda={(estado, a, t) => setResultado({ estado, actual: a, total: t })}
-              onError={(mensaje) => { setError(mensaje); onError?.(mensaje); }}
+              onError={alErrorMotor}
               onListo={() => { setListo(true); onListo?.(); }}
             />}
           </Suspense>

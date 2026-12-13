@@ -1,4 +1,5 @@
 /** Presentation-only policies shared by saved and in-memory document previews. */
+import { esDiscrepanciaVersionPdf, mensajeDiscrepanciaPdf } from "./pdfjs-version";
 export const ESPERA_VISTA_PREVIA_MS = 10_000;
 export const VIGENCIA_VISTA_PREVIA_S = 3600;
 export const UMBRAL_DESCARGA_COMPLETA_PDF = 25 * 1024 * 1024;
@@ -19,6 +20,7 @@ export function mensajeErrorPdf(error: unknown, fase?: FaseVisorPdf): string {
   const detalle = error instanceof Error ? error.message : String(error);
   let base: string;
   if (/^Enlace firmado:|^Descarga:|^Lectura del PDF:|^Pintado del PDF:/i.test(detalle)) base = detalle;
+  else if (esDiscrepanciaVersionPdf(detalle)) base = mensajeDiscrepanciaPdf(detalle);
   else if (/password/i.test(detalle)) base = "El PDF está protegido con contraseña.";
   else if (/Invalid PDF|invalid pdf/i.test(detalle)) base = "El archivo no tiene una estructura PDF válida.";
   else if (/AbortError|aborted/i.test(detalle)) base = "La lectura del PDF fue cancelada antes de terminar.";

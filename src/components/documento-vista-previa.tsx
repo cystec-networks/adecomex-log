@@ -17,6 +17,7 @@ import {
 } from "@/lib/documento-vista-previa";
 import { guardarDocumentoLocal } from "@/lib/visor-documento-local";
 import { esFalloModuloDinamico, recargarPorModuloDesactualizado } from "@/lib/modulos-dinamicos";
+import { esDiscrepanciaVersionPdf, mensajeDiscrepanciaPdf } from "@/lib/pdfjs-version";
 
 type Props = {
   obtenerUrl: (renovar: boolean) => Promise<string>;
@@ -98,7 +99,7 @@ export function DocumentoVistaPrevia({
     if (fase === "lectura" && pdfjs) armarLimiteLectura();
   }, [armarLimiteLectura, pdfjs]);
 
-  const recuperarModulo = useCallback(async () => {
+  const recuperarModulo = useCallback(async (motivoVersion?: unknown) => {
     if (recuperando) return;
     listoRef.current = true;
     limpiarTemporizador();
@@ -122,7 +123,9 @@ export function DocumentoVistaPrevia({
         }).href;
       }
       if (!recargarPorModuloDesactualizado(destino)) {
-        fallar("La actualización todavía no está disponible. Espera unos segundos y vuelve a abrir el documento.");
+        fallar(motivoVersion !== undefined
+          ? `Lectura del PDF: ${mensajeDiscrepanciaPdf(motivoVersion)}`
+          : "La actualización todavía no está disponible. Espera unos segundos y vuelve a abrir el documento.");
       }
     } catch (motivo) {
       fallar(`No se pudo reabrir el documento tras actualizar: ${motivo instanceof Error ? motivo.message : "error desconocido"}`);
@@ -132,6 +135,11 @@ export function DocumentoVistaPrevia({
   const procesarErrorVisor = useCallback((motivo: unknown) => {
     if (esFalloModuloDinamico(motivo)) {
       void recuperarModulo();
+      return;
+    }
+    // Visor y lector de versiones distintas: una recarga automática (conservando el documento) antes de avisar.
+    if (esDiscrepanciaVersionPdf(motivo)) {
+      void recuperarModulo(motivo);
       return;
     }
     fallar(typeof motivo === "string" ? motivo : `Lectura del PDF: ${motivo instanceof Error ? motivo.message : "error desconocido"}`);

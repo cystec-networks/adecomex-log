@@ -1,6 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
-import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
+import { pdfjs, prepararPdfjs, recursosPdfjs } from "@/lib/pdfjs-navegador";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { pedirArchivoVistaPrevia, mensajeErrorPdf, type FaseVisorPdf } from "@/lib/documento-vista-previa";
 import type { MotorPdfApi } from "./visor-pdf-motor";
@@ -50,19 +49,12 @@ export const MotorPdfSimple = forwardRef<MotorPdfApi, MotorPdfSimpleProps>(funct
     const abortar = new AbortController();
     (async () => {
       try {
-        pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
         const bytes = cb.current.obtenerBytes
           ? await cb.current.obtenerBytes()
           : new Uint8Array(await (await pedirArchivoVistaPrevia(cb.current.obtenerUrl, { signal: abortar.signal })).arrayBuffer());
         if (cancelado) return;
-        const comun = {
-          isEvalSupported: false,
-          wasmUrl: `${window.location.origin}/pdfjs/wasm/`,
-          standardFontDataUrl: `${window.location.origin}/pdfjs/standard_fonts/`,
-          cMapUrl: `${window.location.origin}/pdfjs/cmaps/`,
-          cMapPacked: true,
-          iccUrl: `${window.location.origin}/pdfjs/iccs/`,
-        };
+        prepararPdfjs();
+        const comun = recursosPdfjs();
         cb.current.onFase?.("lectura");
         tarea = pdfjs.getDocument({ ...comun, data: bytes });
         const documento = await tarea.promise;

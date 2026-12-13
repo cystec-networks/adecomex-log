@@ -1,8 +1,7 @@
 // Motor del visor PDF (solo navegador). Los documentos guardados de hasta 25 MB
 // se descargan completos con progreso; los mayores pueden usar rangos validados.
 import { useEffect, useImperativeHandle, useRef, useState, forwardRef } from "react";
-import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
-import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
+import { cargarVisorPdfjs, pdfjs, prepararPdfjs, recursosPdfjs, type ModuloVisorPdfjs } from "@/lib/pdfjs-navegador";
 import "./pdf-visor.css";
 
 import { BYTES_INICIALES_PDF, TAMANO_PARTE_PDF, UMBRAL_CARGA_POR_PARTES } from "@/lib/normativa-visor";
@@ -20,13 +19,11 @@ import { importarModuloConReintento } from "@/lib/modulos-dinamicos";
 import { abrirCachePdf, claveCachePdf, guardarPdfCache, leerPdfCache, puedeUsarCachePdf, versionArchivoPdf } from "@/lib/pdf-cache-navegador";
 import { supabase } from "@/integrations/supabase/client";
 
-type ViewerMod = typeof import("pdfjs-dist/legacy/web/pdf_viewer.mjs");
+type ViewerMod = ModuloVisorPdfjs;
 let modViewer: Promise<ViewerMod> | null = null;
 function cargarViewer(): Promise<ViewerMod> {
   if (!modViewer) {
-    pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-    (globalThis as unknown as { pdfjsLib: typeof pdfjs }).pdfjsLib = pdfjs;
-    modViewer = importarModuloConReintento(() => import("pdfjs-dist/legacy/web/pdf_viewer.mjs")).catch((error) => {
+    modViewer = importarModuloConReintento(() => cargarVisorPdfjs()).catch((error) => {
       modViewer = null;
       throw error;
     });
@@ -262,17 +259,9 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
         if (!cb.current.obtenerBytes && !cb.current.sinRangos && (!bytes || bytes <= 0)) {
           bytes = await tamanoArchivo(obtener, eventos).catch(() => null);
         }
-        const base = `${window.location.origin}/pdfjs`;
-        const comun = {
-          isEvalSupported: false,
-          disableAutoFetch: true,
-          rangeChunkSize: TAMANO_PARTE_PDF,
-          wasmUrl: `${base}/wasm/`,
-          standardFontDataUrl: `${base}/standard_fonts/`,
-          cMapUrl: `${base}/cmaps/`,
-          cMapPacked: true,
-          iccUrl: `${base}/iccs/`,
-        };
+        // Worker propio de la misma versión; se retira cualquier lector ajeno antes de abrir.
+        prepararPdfjs();
+        const comun = { ...recursosPdfjs(), disableAutoFetch: true, rangeChunkSize: TAMANO_PARTE_PDF };
 
         if (bytesCache) {
           if (cancelado) return;

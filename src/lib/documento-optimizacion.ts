@@ -250,14 +250,23 @@ async function optimizarPdf(bytes: Uint8Array, opciones: OpcionesOptimizacion = 
   if (out.length >= bytes.length) return bytes;
   const check = await PDFDocument.load(out, { updateMetadata: false });
   if (check.getPageCount() !== pdf.getPageCount()) throw new Error("Páginas distintas");
-  const { extractText, getDocumentProxy } = await import("unpdf");
-  const a = await getDocumentProxy(bytes.slice()), b = await getDocumentProxy(out.slice());
-  try {
-    const original = await extractText(a, { mergePages: false });
-    const candidate = await extractText(b, { mergePages: false });
-    if (JSON.stringify(original.text) !== JSON.stringify(candidate.text)) throw new Error("Texto distinto");
-  } finally { await a.cleanup(); await b.cleanup(); }
+  const original = await textoPorPagina(bytes.slice()), candidate = await textoPorPagina(out.slice());
+  if (JSON.stringify(original) !== JSON.stringify(candidate)) throw new Error("Texto distinto");
   return out;
+}
+
+/**
+ * Texto por página para comprobar que optimizar no perdió nada. En el navegador se usa el PDF.js único
+ * de la aplicación; `unpdf` (que trae otra copia de PDF.js) queda solo en el servidor: la condición es
+ * una constante de compilación y Vite elimina esa rama del paquete del navegador.
+ */
+async function textoPorPagina(bytes: Uint8Array): Promise<string[]> {
+  if (import.meta.env.SSR !== false) {
+    const { extractText, getDocumentProxy } = await import("unpdf");
+    const doc = await getDocumentProxy(bytes);
+    try { return (await extractText(doc, { mergePages: false })).text; } finally { await doc.cleanup(); }
+  }
+  return (await import("./pdfjs-navegador")).textoPorPaginaPdf(bytes);
 }
 
 /** Returns original bytes on any uncertainty, failure, lost text, signatures or absent savings. */
