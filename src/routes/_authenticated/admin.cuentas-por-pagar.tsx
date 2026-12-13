@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { NumericFormat } from "react-number-format";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -264,6 +265,14 @@ function CuentasPorPagarPage() {
       return data ?? [];
     },
   });
+
+  // Franja única del diálogo: hay estado de adjunto que mostrar o solo la indicación de escanear.
+  const tieneFranjaAdjunto = !!(factura || facturaQuitada || facturaGuardada || cuentaEditada);
+  // Texto completo del vínculo elegido, para la ayuda del selector cuando no cabe en media fila.
+  const gastoExpSel = (gastosExp as any[]).find((g) => g.id === form.gasto_id);
+  const etiquetaGastoExp = gastoExpSel ? `${fmtLocalDate(gastoExpSel.fecha)} · ${gastoExpSel.concepto} · ${fmtMoney(Number(gastoExpSel.monto), "DOP")}` : undefined;
+  const gastoOpSel = (gastosOp as any[]).find((g) => g.id === form.gasto_operativo_id);
+  const etiquetaGastoOp = gastoOpSel ? `${fmtLocalDate(gastoOpSel.fecha)} · ${gastoOpSel.concepto} · ${fmtMoney(Number(gastoOpSel.monto), gastoOpSel.moneda)}` : undefined;
 
   const resumen = useMemo(() => {
     const acc: Record<string, number> = {};
@@ -765,8 +774,8 @@ function CuentasPorPagarPage() {
 
       {/* Nueva / editar cuenta */}
       <Dialog open={openNew} onOpenChange={(o) => { setOpenNew(o); if (!o) { setEditingId(null); setForm(emptyForm); setFactura(null); setFacturaGuardada(null); setFacturaQuitada(null); } }}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
+        <DialogContent data-testid="cxp-dialogo-cuenta" className="flex max-h-[calc(100dvh-2rem)] max-w-2xl flex-col gap-0 p-0">
+          <DialogHeader className="shrink-0 border-b px-6 py-4 pr-12">
             <DialogTitle>{editingId ? "Editar cuenta por pagar" : "Nueva cuenta por pagar"}</DialogTitle>
             <DialogDescription>
               {editingId
@@ -774,11 +783,50 @@ function CuentasPorPagarPage() {
                 : "Registro manual de un pago pendiente a un proveedor."}
             </DialogDescription>
           </DialogHeader>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="col-span-2 flex items-center justify-between gap-2 rounded-md border bg-muted/20 px-3 py-2">
-              <span className="text-xs text-muted-foreground">
-                Escanea la factura del proveedor y edita los datos antes de guardar.
-              </span>
+          <div data-testid="cxp-dialogo-cuerpo" className="grid min-h-0 flex-1 grid-cols-2 content-start gap-3 overflow-y-auto px-6 py-4">
+            {/* Una sola franja: estado del adjunto (o la indicación de escanear) y el botón de escaneo. */}
+            <div className={`col-span-2 flex min-w-0 flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-xs ${!factura && facturaQuitada ? "border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200" : "bg-muted/20"}`}>
+              {tieneFranjaAdjunto ? (
+                <div data-testid="cxp-factura-adjunta" className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                <Paperclip className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                {factura ? (
+                  <>
+                    <span className="min-w-[15rem] flex-1 truncate" title={factura.archivo.name}>
+                      Se adjuntará la factura ({factura.archivo.name}) al guardar{facturaGuardada ? "; reemplaza a la actual" : ""}
+                    </span>
+                    <Button type="button" variant="link" size="sm" className="h-auto shrink-0 p-0 text-xs font-normal text-muted-foreground"
+                      onClick={() => { setFacturaQuitada(factura); setFactura(null); }}>Quitar adjunto</Button>
+                  </>
+                ) : facturaQuitada ? (
+                  <>
+                    <span className="min-w-0 flex-1" title={facturaQuitada.archivo.name}>
+                      Quitaste el adjunto: la cuenta se guardará sin la factura{facturaGuardada ? " nueva (queda la actual)" : ""}.
+                    </span>
+                    <Button type="button" variant="outline" size="sm" onClick={() => { setFactura(facturaQuitada); setFacturaQuitada(null); }}>Volver a adjuntar</Button>
+                  </>
+                ) : facturaGuardada ? (
+                  <>
+                    <span className="min-w-[15rem] flex-1 truncate" title={facturaGuardada.nombre ?? undefined}>Factura adjunta: {facturaGuardada.nombre ?? "archivo"}</span>
+                    <DocumentoPreviewButton path={facturaGuardada.path} nombreOriginal={facturaGuardada.nombre} tipoDocumento="Factura de proveedor" referencia={form.ncf_proveedor || form.proveedor_nombre} label="Ver" />
+                    {cuentaEditada && puedeAdjuntar && (
+                      <AdjuntarFacturaCxpButton cuenta={{ ...cuentaEditada, factura_archivo_path: facturaGuardada.path }}
+                        onAdjuntada={(a) => { setFacturaGuardada(a); qc.invalidateQueries({ queryKey: ["cxp"] }); }} />
+                    )}
+                  </>
+                ) : cuentaEditada ? (
+                  <>
+                    <span className="min-w-0 flex-1">Esta cuenta no tiene la factura adjunta.</span>
+                    {puedeAdjuntar
+                      ? <AdjuntarFacturaCxpButton cuenta={cuentaEditada} onAdjuntada={(a) => { setFacturaGuardada(a); qc.invalidateQueries({ queryKey: ["cxp"] }); }} />
+                      : <span className="text-muted-foreground">Tu rol no permite adjuntar archivos.</span>}
+                  </>
+                ) : null}
+                </div>
+              ) : (
+                <span className="min-w-0 flex-1 text-muted-foreground">
+                  Escanea la factura del proveedor y edita los datos antes de guardar.
+                </span>
+              )}
               <EscanearFacturaCxpButton
                 excluirId={editingId}
                 onExtracted={(d) => {
@@ -801,43 +849,6 @@ function CuentasPorPagarPage() {
                 }}
               />
             </div>
-            {(factura || facturaQuitada || facturaGuardada || cuentaEditada) && (
-              <div data-testid="cxp-factura-adjunta" className={`col-span-2 flex min-w-0 flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-xs ${!factura && facturaQuitada ? "border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200" : ""}`}>
-                <Paperclip className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-                {factura ? (
-                  <>
-                    <span className="min-w-0 flex-1 truncate" title={factura.archivo.name}>
-                      Se adjuntará la factura ({factura.archivo.name}) al guardar{facturaGuardada ? "; reemplaza a la actual" : ""}
-                    </span>
-                    <Button type="button" variant="link" size="sm" className="h-auto shrink-0 p-0 text-xs font-normal text-muted-foreground"
-                      onClick={() => { setFacturaQuitada(factura); setFactura(null); }}>Quitar adjunto</Button>
-                  </>
-                ) : facturaQuitada ? (
-                  <>
-                    <span className="min-w-0 flex-1" title={facturaQuitada.archivo.name}>
-                      Quitaste el adjunto: la cuenta se guardará sin la factura{facturaGuardada ? " nueva (queda la actual)" : ""}.
-                    </span>
-                    <Button type="button" variant="outline" size="sm" onClick={() => { setFactura(facturaQuitada); setFacturaQuitada(null); }}>Volver a adjuntar</Button>
-                  </>
-                ) : facturaGuardada ? (
-                  <>
-                    <span className="min-w-0 flex-1 truncate" title={facturaGuardada.nombre ?? undefined}>Factura adjunta: {facturaGuardada.nombre ?? "archivo"}</span>
-                    <DocumentoPreviewButton path={facturaGuardada.path} nombreOriginal={facturaGuardada.nombre} tipoDocumento="Factura de proveedor" referencia={form.ncf_proveedor || form.proveedor_nombre} label="Ver" />
-                    {cuentaEditada && puedeAdjuntar && (
-                      <AdjuntarFacturaCxpButton cuenta={{ ...cuentaEditada, factura_archivo_path: facturaGuardada.path }}
-                        onAdjuntada={(a) => { setFacturaGuardada(a); qc.invalidateQueries({ queryKey: ["cxp"] }); }} />
-                    )}
-                  </>
-                ) : cuentaEditada ? (
-                  <>
-                    <span className="min-w-0 flex-1">Esta cuenta no tiene la factura adjunta.</span>
-                    {puedeAdjuntar
-                      ? <AdjuntarFacturaCxpButton cuenta={cuentaEditada} onAdjuntada={(a) => { setFacturaGuardada(a); qc.invalidateQueries({ queryKey: ["cxp"] }); }} />
-                      : <span className="text-muted-foreground">Tu rol no permite adjuntar archivos.</span>}
-                  </>
-                ) : null}
-              </div>
-            )}
             <div className="col-span-2">
               <Label>Proveedor *</Label>
               <Input value={form.proveedor_nombre} onChange={(e) => setForm({ ...form, proveedor_nombre: e.target.value })} />
@@ -878,8 +889,12 @@ function CuentasPorPagarPage() {
               </Select>
             </div>
             <div>
-              <Label>Monto total *</Label>
-              <Input type="number" step="0.01" value={form.monto_total} onChange={(e) => setForm({ ...form, monto_total: e.target.value })} />
+              <Label htmlFor="cxp-monto-total">Monto total *</Label>
+              {/* Formato solo de pantalla: el borrador conserva dígitos y punto, sin comas. */}
+              <NumericFormat customInput={Input} id="cxp-monto-total" type="text" inputMode="decimal" className="tabular-nums"
+                value={form.monto_total} valueIsNumericString thousandSeparator="," decimalSeparator="."
+                decimalScale={2} fixedDecimalScale allowNegative={false}
+                onValueChange={(v, src) => { if (src.source === "event") setForm((f) => ({ ...f, monto_total: v.value })); }} />
             </div>
             <div>
               <Label>Fecha factura</Label>
@@ -889,10 +904,10 @@ function CuentasPorPagarPage() {
               <Label>Fecha vencimiento</Label>
               <Input type="date" value={form.fecha_vencimiento} onChange={(e) => setForm({ ...form, fecha_vencimiento: e.target.value })} />
             </div>
-            <div className="col-span-2">
+            <div className="min-w-0">
               <Label>Vincular a gasto de expediente (opcional)</Label>
               <Select value={form.gasto_id || "none"} onValueChange={(v) => setForm({ ...form, gasto_id: v === "none" ? "" : v })}>
-                <SelectTrigger><SelectValue placeholder="Sin vínculo" /></SelectTrigger>
+                <SelectTrigger className="w-full min-w-0 [&>span]:min-w-0 [&>span]:truncate [&>svg]:shrink-0" title={etiquetaGastoExp}><SelectValue placeholder="Sin vínculo" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Sin vínculo</SelectItem>
                   {gastosExp.map((g: any) => (
@@ -903,10 +918,10 @@ function CuentasPorPagarPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="col-span-2">
+            <div className="min-w-0">
               <Label>Vincular a gasto operativo (opcional)</Label>
               <Select value={form.gasto_operativo_id || "none"} onValueChange={(v) => setForm({ ...form, gasto_operativo_id: v === "none" ? "" : v })}>
-                <SelectTrigger><SelectValue placeholder="Sin vínculo" /></SelectTrigger>
+                <SelectTrigger className="w-full min-w-0 [&>span]:min-w-0 [&>span]:truncate [&>svg]:shrink-0" title={etiquetaGastoOp}><SelectValue placeholder="Sin vínculo" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Sin vínculo</SelectItem>
                   {gastosOp.map((g: any) => (
@@ -918,11 +933,11 @@ function CuentasPorPagarPage() {
               </Select>
             </div>
             <div className="col-span-2">
-              <Label>Notas</Label>
-              <Textarea rows={2} value={form.notas} onChange={(e) => setForm({ ...form, notas: e.target.value })} />
+              <Label htmlFor="cxp-notas">Notas</Label>
+              <Textarea id="cxp-notas" rows={3} className="min-h-0 resize-none overflow-y-auto" value={form.notas} onChange={(e) => setForm({ ...form, notas: e.target.value })} />
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="shrink-0 gap-2 border-t px-6 py-3 sm:space-x-0">
             <Button variant="outline" onClick={() => setOpenNew(false)}>Cancelar</Button>
             <Button onClick={() => void guardarCuenta()} disabled={createMut.isPending}>Guardar</Button>
           </DialogFooter>
