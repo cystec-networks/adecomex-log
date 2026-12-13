@@ -112,8 +112,8 @@ async def main():
 
         async def primer_detalle(listado):
             await ir(listado)
-            enlace = page.locator(f'a[href^="{listado}/"]').first
-            await expect(enlace).to_be_attached(timeout=15000)
+            # Espera a que el listado traiga registros reales (no basta el enlace «Nuevo» del menú).
+            await page.wait_for_function("""(l)=>[...document.querySelectorAll('a[href^="'+l+'/"]')].some(a=>/\\/[0-9a-f-]{36}$/.test(a.getAttribute('href')))""", arg=listado, timeout=30000)
             hrefs = await page.locator(f'a[href^="{listado}/"]').evaluate_all("es=>es.map(e=>e.getAttribute('href'))")
             hrefs = [h for h in hrefs if re.search(r"/[0-9a-f-]{36}$", h)]
             await ir(hrefs[0])
@@ -244,7 +244,9 @@ async def main():
 
         def bloque(opcion):
             async def abrir():
-                await ir("/admin/conciliacion-bancaria"); await menu("Acciones en bloque", opcion)
+                await ir("/admin/conciliacion-bancaria")
+                await expect(area.locator("tbody tr").first).to_be_visible(timeout=30000)  # movimientos ya cargados
+                await menu("Acciones en bloque", opcion)
             return abrir
 
         async def reglas_cuentas():
