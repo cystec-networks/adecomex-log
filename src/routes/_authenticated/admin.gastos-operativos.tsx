@@ -17,7 +17,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
+  Dialog, DialogContent, DialogHeader, DialogBody, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Pencil, Plus, Trash2, Copy, AlertTriangle, CreditCard } from "lucide-react";
@@ -511,9 +511,9 @@ function EditDialog({ row, onClose, onSaved }: { row: Row; onClose: () => void; 
 
   return (
     <Dialog open onOpenChange={onClose}>
-      <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+      <DialogContent fijo className="max-w-lg">
         <DialogHeader><DialogTitle>{row.id ? "Editar gasto operativo" : "Nuevo gasto operativo"}</DialogTitle></DialogHeader>
-        <div className="space-y-3">
+        <DialogBody className="space-y-3">
           <div>
             <Label>Concepto</Label>
             <Input list="conceptos-op" value={form.concepto} onChange={(e) => setForm({ ...form, concepto: e.target.value })} placeholder="Ej: Nómina, Alquiler…" />
@@ -719,7 +719,7 @@ function EditDialog({ row, onClose, onSaved }: { row: Row; onClose: () => void; 
               </div>
             </details>
           </fieldset>
-        </div>
+        </DialogBody>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancelar</Button>
           <Button onClick={() => save.mutate()} disabled={save.isPending}>Guardar</Button>

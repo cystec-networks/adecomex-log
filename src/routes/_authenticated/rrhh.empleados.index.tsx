@@ -12,7 +12,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
+  Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
 } from "@/components/ui/dialog";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -166,9 +166,10 @@ function Empleados() {
             <DialogTrigger asChild>
               <Button onClick={() => setForm(empty)}><Plus className="h-4 w-4 mr-1" />Nuevo empleado</Button>
             </DialogTrigger>
-            <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+            <DialogContent fijo className="max-w-3xl">
               <DialogHeader><DialogTitle>Nuevo empleado</DialogTitle></DialogHeader>
-              <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); save.mutate(form); }}>
+              <form className="flex min-h-0 flex-1 flex-col" onSubmit={(e) => { e.preventDefault(); save.mutate(form); }}>
+                <DialogBody className="grid content-start gap-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div className="grid gap-1.5"><Label>Nombre completo *</Label><Input required value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} /></div>
                   <div className="grid gap-1.5"><Label>Cédula</Label><Input value={form.cedula} onChange={(e) => setForm({ ...form, cedula: e.target.value })} /></div>
@@ -220,6 +221,7 @@ function Empleados() {
                   <div className="grid gap-1.5"><Label>ARS</Label><Input value={form.ars} onChange={(e) => setForm({ ...form, ars: e.target.value })} /></div>
                 </div>
                 <div className="grid gap-1.5"><Label>Notas</Label><Textarea value={form.notas} onChange={(e) => setForm({ ...form, notas: e.target.value })} /></div>
+                </DialogBody>
                 <DialogFooter>
                   <Button type="submit" disabled={save.isPending}>{save.isPending ? "Guardando..." : "Guardar"}</Button>
                 </DialogFooter>

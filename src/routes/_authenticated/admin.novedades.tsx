@@ -21,6 +21,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogBody,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -804,14 +805,16 @@ function NovedadesAdmin() {
       </Card>
 
       <Dialog open={!!historialDe} onOpenChange={(o) => !o && setHistorialDe(null)}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent fijo className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Historial de lectura</DialogTitle>
             <DialogDescription>{historialDe?.nombre}</DialogDescription>
           </DialogHeader>
+          <DialogBody>
           {historialDe && (
             <HistorialDetalle intentos={intentosPorFuente.get(historialDe.id) ?? []} />
           )}
+          </DialogBody>
           <DialogFooter>
             <Button variant="outline" onClick={() => setHistorialDe(null)}>
               Cerrar
@@ -897,13 +900,14 @@ function NovedadesAdmin() {
       </Dialog>
 
       <Dialog open={!!novedadEditando} onOpenChange={(o) => !o && setNovedadEditando(null)}>
-        <DialogContent className="max-w-xl">
+        <DialogContent fijo className="max-w-xl">
           <DialogHeader>
             <DialogTitle>{novedadEditando?.id ? "Editar novedad" : "Agregar novedad"}</DialogTitle>
             <DialogDescription>
               El asistente citará la fuente, la fecha y el enlace que indiques aquí.
             </DialogDescription>
           </DialogHeader>
+          <DialogBody>
           {novedadEditando && (
             <div className="space-y-3">
               <div className="space-y-1">
@@ -1056,6 +1060,7 @@ function NovedadesAdmin() {
               </div>
             </div>
           )}
+          </DialogBody>
           <DialogFooter>
             <Button variant="outline" onClick={() => setNovedadEditando(null)}>
               Cancelar

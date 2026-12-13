@@ -13,7 +13,7 @@ import { NumericFormat } from "react-number-format";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
+  Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -774,8 +774,8 @@ function CuentasPorPagarPage() {
 
       {/* Nueva / editar cuenta */}
       <Dialog open={openNew} onOpenChange={(o) => { setOpenNew(o); if (!o) { setEditingId(null); setForm(emptyForm); setFactura(null); setFacturaGuardada(null); setFacturaQuitada(null); } }}>
-        <DialogContent data-testid="cxp-dialogo-cuenta" className="flex max-h-[calc(100dvh-2rem)] max-w-2xl flex-col gap-0 p-0">
-          <DialogHeader className="shrink-0 border-b px-6 py-4 pr-12">
+        <DialogContent fijo data-testid="cxp-dialogo-cuenta" className="max-w-2xl">
+          <DialogHeader>
             <DialogTitle>{editingId ? "Editar cuenta por pagar" : "Nueva cuenta por pagar"}</DialogTitle>
             <DialogDescription>
               {editingId
@@ -783,7 +783,7 @@ function CuentasPorPagarPage() {
                 : "Registro manual de un pago pendiente a un proveedor."}
             </DialogDescription>
           </DialogHeader>
-          <div data-testid="cxp-dialogo-cuerpo" className="grid min-h-0 flex-1 grid-cols-2 content-start gap-3 overflow-y-auto px-6 py-4">
+          <DialogBody data-testid="cxp-dialogo-cuerpo" className="grid grid-cols-2 content-start gap-3">
             {/* Una sola franja: estado del adjunto (o la indicación de escanear) y el botón de escaneo. */}
             <div className={`col-span-2 flex min-w-0 flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-xs ${!factura && facturaQuitada ? "border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200" : "bg-muted/20"}`}>
               {tieneFranjaAdjunto ? (
@@ -936,8 +936,8 @@ function CuentasPorPagarPage() {
               <Label htmlFor="cxp-notas">Notas</Label>
               <Textarea id="cxp-notas" rows={3} className="min-h-0 resize-none overflow-y-auto" value={form.notas} onChange={(e) => setForm({ ...form, notas: e.target.value })} />
             </div>
-          </div>
-          <DialogFooter className="shrink-0 gap-2 border-t px-6 py-3 sm:space-x-0">
+          </DialogBody>
+          <DialogFooter>
             <Button variant="outline" onClick={() => setOpenNew(false)}>Cancelar</Button>
             <Button onClick={() => void guardarCuenta()} disabled={createMut.isPending}>Guardar</Button>
           </DialogFooter>

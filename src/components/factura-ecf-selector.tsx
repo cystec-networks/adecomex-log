@@ -4,7 +4,7 @@ import { optimizarArchivo } from "@/lib/documento-optimizacion";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -419,7 +419,7 @@ export function FacturaEcfFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[95vw] max-w-4xl max-h-[90vh] overflow-y-auto overflow-x-hidden [&>*]:min-w-0">
+      <DialogContent fijo className="w-[95vw] max-w-4xl">
         <DialogHeader>
           <DialogTitle>{dialogTitle}</DialogTitle>
           <DialogDescription>
@@ -427,6 +427,7 @@ export function FacturaEcfFormDialog({
           </DialogDescription>
         </DialogHeader>
 
+        <DialogBody className="grid content-start gap-4 overflow-x-hidden [&>*]:min-w-0">
         <div className="rounded-md bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800 flex gap-2">
           <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0" />
           <span>
@@ -622,6 +623,7 @@ export function FacturaEcfFormDialog({
           <Label>Notas</Label>
           <Textarea value={notas} onChange={(e) => setNotas(e.target.value)} rows={2} />
         </div>
+        </DialogBody>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>

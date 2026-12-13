@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Plus, DollarSign, ChevronDown, ChevronRight } from "lucide-react";
@@ -178,9 +178,10 @@ function Inscripciones() {
         </div>
         <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) resetForm(); }}>
           <DialogTrigger asChild><Button><Plus className="h-4 w-4 mr-1" />Nueva inscripción</Button></DialogTrigger>
-          <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+          <DialogContent fijo className="max-w-xl">
             <DialogHeader><DialogTitle>Nueva inscripción</DialogTitle></DialogHeader>
-            <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+            <form className="flex min-h-0 flex-1 flex-col" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+              <DialogBody className="grid content-start gap-3">
               <div className="grid gap-1.5">
                 <Label>Programa *</Label>
                 <Select value={form.programa_id} onValueChange={(v) => setForm({ ...form, programa_id: v })}>
@@ -265,6 +266,7 @@ function Inscripciones() {
               <p className="text-xs text-muted-foreground">Si dejas el monto en blanco, se usa el precio del programa {referidoActivo ? "menos el descuento por referido" : ""}. Las cuotas se generan automáticamente si el programa tiene plan de pago.</p>
 
               <div className="grid gap-1.5"><Label>Notas</Label><Textarea value={form.notas} onChange={(e) => setForm({ ...form, notas: e.target.value })} /></div>
+              </DialogBody>
               <DialogFooter><Button type="submit" disabled={save.isPending}>{save.isPending ? "Guardando..." : "Confirmar y guardar"}</Button></DialogFooter>
             </form>
           </DialogContent>

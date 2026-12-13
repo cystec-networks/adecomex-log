@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import {
-  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -226,10 +226,11 @@ function PlantillasDocumentosPage() {
       </Card>
 
       <Dialog open={!!editando} onOpenChange={(o) => !o && setEditando(null)}>
-        <DialogContent className="max-w-6xl w-[95vw] max-h-[92vh] overflow-y-auto">
+        <DialogContent fijo className="max-w-6xl w-[95vw]">
           <DialogHeader>
             <DialogTitle>{editando?.id ? "Editar plantilla" : "Nueva plantilla"}</DialogTitle>
           </DialogHeader>
+          <DialogBody>
           {editando && (
             <div className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-3">
@@ -271,6 +272,7 @@ function PlantillasDocumentosPage() {
               </p>
             </div>
           )}
+          </DialogBody>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditando(null)}>Cancelar</Button>
             <Button onClick={() => editando && guardar.mutate(editando)} disabled={guardar.isPending}>

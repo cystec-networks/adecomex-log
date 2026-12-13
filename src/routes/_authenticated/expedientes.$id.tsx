@@ -44,7 +44,7 @@ import { EndosoSection, useEndosoActivo } from "@/components/expediente-endoso";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { DialogBody, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ActualizadoBadge, HistorialDocumentoButton, useNombresUsuarios } from "@/components/documento-historial";
 import { describirAuditoria, fmtFechaHora, fueReemplazado } from "@/lib/documento-versiones";
@@ -5298,8 +5298,9 @@ function FacturasBlock({ expedienteId, facturas }: { expedienteId: string; factu
         <CardTitle className="text-base">Facturación (cobros)</CardTitle>
         <Dialog modal={false} open={open} onOpenChange={setOpen}>
           <Button size="sm" onClick={openNew}><Plus className="h-4 w-4 mr-1" />Agregar factura</Button>
-          <DialogContent>
+          <DialogContent fijo>
             <DialogHeader><DialogTitle>{editingId ? "Editar factura" : "Nueva factura"}</DialogTitle></DialogHeader>
+            <DialogBody className="grid content-start gap-4">
             {!editingId && prefillEcf && (
               <p className="text-xs text-muted-foreground bg-muted/40 rounded-md px-3 py-2">
                 Datos prellenados desde la e-CF vinculada <span className="font-medium">{prefillEcf.encf}</span>. Puedes ajustarlos antes de guardar.
@@ -5328,6 +5329,7 @@ function FacturasBlock({ expedienteId, facturas }: { expedienteId: string; factu
               <div className="grid gap-1.5"><Label>Referencia / N° factura</Label><Input value={f.referencia} onChange={(e) => setF({ ...f, referencia: e.target.value })} /></div>
               <div className="grid gap-1.5"><Label>Notas</Label><Textarea rows={2} value={f.notas} onChange={(e) => setF({ ...f, notas: e.target.value })} /></div>
             </div>
+            </DialogBody>
             <DialogFooter><Button onClick={() => save.mutate()} disabled={save.isPending}>Guardar</Button></DialogFooter>
           </DialogContent>
         </Dialog>
