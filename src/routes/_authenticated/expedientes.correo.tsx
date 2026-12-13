@@ -16,7 +16,7 @@ import { DocumentoPreviewButton } from "@/components/documento-preview-dialog";
 import { sugerirCotizacionCorreo, tipoDocumentoCompra } from "@/lib/correo-cotizacion";
 import { useMyRoles } from "@/lib/auth-hooks";
 import { extractSolicitudFromDocument } from '@/lib/ai-ocr.functions';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { z } from "zod";
 import { zodValidator, fallback } from "@tanstack/zod-adapter";
@@ -250,7 +250,7 @@ function BandejaCorreo() {
       </Card>
       <RegistroCorreos key={`${registro}|${correo}`} filtroInicial={registro || undefined} correoDestacado={correo || undefined} />
       <Dialog open={!!compra} onOpenChange={(open) => { if (!open && !convertir.isPending) setCompra(null); }}>
-        <DialogContent className="w-[95vw] max-w-xl max-h-[90vh] overflow-y-auto overflow-x-hidden [&>*]:min-w-0">
+        <DialogContent className="w-[95vw] max-w-xl overflow-x-hidden [&>*]:min-w-0">
           <DialogHeader><DialogTitle>Convertir en Cotización de Compra</DialogTitle></DialogHeader>
           <div className="space-y-3 text-[13px] min-w-0">
             {compra && <ClienteConversionCorreo solicitud={compra} clientes={clientesCatalogo} recordados={recordados} value={clienteElegido} onChange={elegirCliente} puedeCrear={puedeCrearCliente} disabled={convertir.isPending} />}
@@ -261,8 +261,8 @@ function BandejaCorreo() {
               <SelectContent><SelectItem value="nueva">Crear nueva Cotización de Compra</SelectItem>{cotizaciones.map(c => <SelectItem key={c.id} value={c.id}>Vincular a {c.numero} · {c.estado}</SelectItem>)}</SelectContent>
             </Select>
             {!clienteElegido && <div className="text-destructive">Elige o crea el cliente para poder crear la cotización.</div>}
-            <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" disabled={convertir.isPending} onClick={() => setCompra(null)}>Cancelar</Button><Button disabled={convertir.isPending || !clienteElegido} onClick={() => convertir.mutate()}>{destino === 'nueva' ? <FilePlus2 className="h-4 w-4 mr-1" /> : <Link2 className="h-4 w-4 mr-1" />}{convertir.isPending ? 'Procesando…' : destino === 'nueva' ? 'Crear Cotización de Compra' : 'Vincular a cotización'}</Button></div>
           </div>
+          <DialogFooter className="gap-2 sm:space-x-0"><Button variant="outline" disabled={convertir.isPending} onClick={() => setCompra(null)}>Cancelar</Button><Button disabled={convertir.isPending || !clienteElegido} onClick={() => convertir.mutate()}>{destino === 'nueva' ? <FilePlus2 className="h-4 w-4 mr-1" /> : <Link2 className="h-4 w-4 mr-1" />}{convertir.isPending ? 'Procesando…' : destino === 'nueva' ? 'Crear Cotización de Compra' : 'Vincular a cotización'}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

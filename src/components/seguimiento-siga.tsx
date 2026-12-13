@@ -113,7 +113,7 @@ export function RevisionSeguimientoSiga({ expedienteId, lectura, onClose }: { ex
   const ok = !!ev?.validacion.ok;
   return (
     <Dialog open={!!lectura} onOpenChange={(o) => { if (!o && !guardando) void (ok ? dejarPendiente() : aplicar()); }}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>Seguimiento SIGA · vista previa</DialogTitle>
           <DialogDescription>

@@ -135,7 +135,7 @@ export function CalcularEstimadoButton({ cotizacionId, readOnly }: { cotizacionI
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-5xl w-[95vw] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-5xl w-[95vw]">
           <DialogHeader>
             <DialogTitle className="text-base">Pre-Liquidación estimada de impuestos</DialogTitle>
           </DialogHeader>

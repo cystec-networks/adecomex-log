@@ -191,7 +191,7 @@ export function TabRecepcion({ expedienteId }: { expedienteId: string }) {
               <Plus className="h-4 w-4 mr-1" />Registrar Recepción
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
+          <DialogContent className="max-w-4xl">
             <DialogHeader><DialogTitle>Registrar recepción</DialogTitle></DialogHeader>
             <p className="text-xs text-muted-foreground">
               Compara lo recibido físicamente contra lo esperado. Cantidad y peso son medidas independientes: puede haber diferencia en una sin que la haya en la otra.

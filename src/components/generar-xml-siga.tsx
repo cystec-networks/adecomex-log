@@ -155,7 +155,7 @@ export function GenerarXmlSigaButton({ expedienteId }: { expedienteId: string })
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
+        <DialogContent className="max-w-4xl flex flex-col">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <FileCode2 className="h-5 w-5" /> XML SIGA · ImportDUA
@@ -233,7 +233,7 @@ export function GenerarXmlSigaButton({ expedienteId }: { expedienteId: string })
       </Dialog>
 
       <Dialog open={cfgOpen} onOpenChange={setCfgOpen}>
-        <DialogContent className="max-w-md max-h-[85vh] overflow-auto">
+        <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Configuración de la agencia</DialogTitle>
             <DialogDescription>Datos de ADECOMEX usados en todos los XML SIGA. Se guardan localmente en este navegador.</DialogDescription>

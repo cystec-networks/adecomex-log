@@ -489,7 +489,7 @@ function CuentasPorCobrarPage() {
       </Card>
 
       <Dialog open={aplicarOpen} onOpenChange={(o) => setAplicarOpen(o)}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-3xl">
           <DialogHeader>
             <DialogTitle>Aplicar pago</DialogTitle>
             <DialogDescription>

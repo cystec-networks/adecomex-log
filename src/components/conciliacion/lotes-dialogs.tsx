@@ -81,7 +81,7 @@ export function AnterioresDiarioDialog({ open, onClose, movimientos, inicio }: {
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>No aplica (anterior al Diario)</DialogTitle>
           <DialogDescription>
@@ -141,7 +141,7 @@ export function ComisionesLoteDialog({ open, onClose, movimientos }: { open: boo
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>Vincular comisiones con su pago</DialogTitle>
           <DialogDescription>Cada comisión queda unida al pago de su misma referencia; no se crea ningún TF.</DialogDescription>
@@ -248,7 +248,7 @@ export function EntradasLoteDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-4xl">
         <DialogHeader>
           <DialogTitle>Crear entradas por lote</DialogTitle>
           <DialogDescription>
@@ -502,7 +502,7 @@ export function ExactasLoteDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-5xl">
         <DialogHeader>
           <DialogTitle>Conciliar sugerencias exactas</DialogTitle>
           <DialogDescription>

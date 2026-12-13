@@ -2085,7 +2085,7 @@ function DetalleExpediente() {
       </Tabs>
       </ImpuestosSuspCtx.Provider>
       <Dialog open={!!despachoDialog} onOpenChange={(open) => { if (!open) cerrarDespachoDialog(null); }}>
-        <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto">
+        <DialogContent className="w-[calc(100%-2rem)]">
           <DialogHeader>
             <DialogTitle>{despachoDialog?.titulo ?? "No se puede cambiar el estado"}</DialogTitle>
             <DialogDescription>Faltan los siguientes requisitos del Expediente:</DialogDescription>
@@ -5589,12 +5589,12 @@ function GastosBlock({ expedienteId, gastos }: { expedienteId: string; gastos: a
         <ReembolsoEstadoControl expedienteId={expedienteId} />
         <Dialog modal={false} open={open} onOpenChange={setOpen}>
           <Button size="sm" onClick={openNew}><Plus className="h-4 w-4 mr-1" />Agregar gasto</Button>
-          <DialogContent className="max-h-[85vh] flex flex-col gap-0 p-0 overflow-hidden">
-            <DialogHeader className="flex-row items-center justify-between gap-3 space-y-0 border-b px-6 py-3 pr-12">
+          <DialogContent fijo>
+            <DialogHeader className="flex-row items-center justify-between gap-3 space-y-0">
               <DialogTitle>{editingId ? "Editar gasto" : "Nuevo gasto"}</DialogTitle>
               <Button size="sm" onClick={guardarGasto} disabled={save.isPending}>{save.isPending ? "Guardando…" : "Guardar"}</Button>
             </DialogHeader>
-            <div className="grid gap-3 flex-1 min-h-0 overflow-y-auto px-6 py-4">
+            <DialogBody className="grid gap-3">
               <div className="grid gap-1.5"><Label>Concepto</Label>
                 <Select
                   value={(conceptoOtro || (!!f.concepto && conceptos.length > 0 && !conceptos.includes(f.concepto))) ? "__otro__" : (f.concepto || "")}
@@ -5764,8 +5764,8 @@ function GastosBlock({ expedienteId, gastos }: { expedienteId: string; gastos: a
               </Collapsible>
               <div className="grid gap-1.5"><Label>Adjunto</Label><Input type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>
               <div className="grid gap-1.5"><Label>Notas</Label><Textarea rows={2} value={f.notas} onChange={(e) => setF({ ...f, notas: e.target.value })} /></div>
-            </div>
-            <DialogFooter className="border-t px-6 py-3 gap-2 sm:gap-0">
+            </DialogBody>
+            <DialogFooter className="gap-2 sm:gap-0">
               <Button variant="outline" onClick={descartarGasto} disabled={save.isPending}>Cancelar</Button>
               <Button onClick={guardarGasto} disabled={save.isPending}>{save.isPending ? "Guardando…" : "Guardar"}</Button>
             </DialogFooter>
@@ -6429,7 +6429,7 @@ function MercanciaItemsBlock({
       </p>
 
       <Dialog modal={false} open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl">
           <DialogHeader><DialogTitle>{editingId ? "Editar ítem" : "Nuevo ítem"}</DialogTitle></DialogHeader>
           <div className="rounded-md border bg-muted/30 p-3">
             <DgaProductoSearch

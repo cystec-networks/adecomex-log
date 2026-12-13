@@ -268,7 +268,7 @@ function CatalogoProductosDgaPage() {
       </Card>
 
       <Dialog open={!!editar} onOpenChange={(v) => !v && setEditar(null)}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Editar producto del catálogo DGA</DialogTitle>
             <DialogDescription className="font-mono text-xs">{editar?.codigo_producto}</DialogDescription>

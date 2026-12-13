@@ -83,7 +83,7 @@ export function ManifiestoConsolidadoXmlDialog({ operacionId, open, onOpenChange
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
+      <DialogContent className="max-w-4xl flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileCode2 className="h-5 w-5" /> XML SIGA · Manifiesto Consolidado

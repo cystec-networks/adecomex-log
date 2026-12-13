@@ -74,7 +74,7 @@ export function RemitentesIgnorados() {
             </Button>
           </form>
         ) : <p className="text-[12px] text-muted-foreground">Solo un administrador puede modificar el catálogo.</p>}
-        <div className="max-h-[50vh] overflow-auto border rounded-md divide-y">
+        <div className="border rounded-md divide-y">
           {isLoading ? <p className="p-3 text-[12px] text-muted-foreground">Cargando…</p> : data.length === 0 ? <p className="p-3 text-[12px] text-muted-foreground">Sin remitentes ignorados.</p> : data.map((r) => (
             <div key={r.id} className="flex items-center gap-2 px-3 py-2 text-[13px]">
               <div className="min-w-0 flex-1">

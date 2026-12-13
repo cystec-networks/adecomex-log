@@ -149,7 +149,7 @@ export function RevisionAutocompletado({ expedienteId, lectura, onClose }: {
 
   return (
     <Dialog open={!!lectura} onOpenChange={(o) => { if (!o && !guardando) void (ok ? dejarPendiente() : aplicar()); }}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>Datos detectados · {nombreDocumento}</DialogTitle>
           <DialogDescription>

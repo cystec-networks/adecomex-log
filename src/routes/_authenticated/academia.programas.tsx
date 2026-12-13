@@ -186,7 +186,7 @@ function Programas() {
           <DialogTrigger asChild>
             <Button><Plus className="h-4 w-4 mr-1" />Nuevo programa</Button>
           </DialogTrigger>
-          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogContent className="max-w-3xl">
             <DialogHeader>
               <DialogTitle>{editing ? "Editar programa" : "Nuevo programa"}</DialogTitle>
             </DialogHeader>
@@ -396,7 +396,7 @@ function Programas() {
 
       {/* Detalle */}
       <Dialog open={!!detalle} onOpenChange={(o) => { if (!o) setDetalle(null); }}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl">
           {detalle && (
             <>
               <DialogHeader>

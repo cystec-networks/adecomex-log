@@ -1130,7 +1130,7 @@ function ConvertirGastoDialog({ row, onClose, onDone }: { row: Row; onClose: () 
 
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>Convertir a Gasto Operativo</DialogTitle>
           <DialogDescription>

@@ -236,7 +236,7 @@ export function PendientesAutomaticaDialog({ open, onClose, movimientos, onResul
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) cerrar(); }}>
-      <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto">
+      <DialogContent className="max-w-4xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /> Ejecutar conciliación automática sobre pendientes existentes</DialogTitle>
           <DialogDescription>

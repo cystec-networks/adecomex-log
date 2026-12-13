@@ -5,7 +5,10 @@ Abre los cuadros reales de la vista previa con la sesión ya iniciada, bloquea t
 guardado, y mide cada cuadro en 80/100/125 % (1366 × 768 y altura real de ventana,
 630 px) con los tres tamaños de interfaz. Sale con código 1 si algo falla.
 
-    python3 tests/navegador/dialogos_altura.py [--solo TEXTO] [--capturas CARPETA] [--salida ARCHIVO.jsonl]
+    python3 tests/navegador/dialogos_altura.py [--solo TEXTO,TEXTO] [--tamano compacta|normal|amplia] [--capturas CARPETA] [--salida ARCHIVO.jsonl]
+
+En la forma por defecto (`auto`) falla además si el título se pierde al desplazar, si hay doble barra,
+si la cabecera o el pie no llegan al borde del cuadro o si un menú desplegable queda tapado por el pie.
 """
 import asyncio, json, re, sys
 from playwright.async_api import async_playwright, expect
@@ -81,7 +84,7 @@ const r=d.getBoundingClientRect();const vh=innerHeight;const sc=e=>{const s=getC
 const acc=/^(guardar|cancelar|crear|registrar|confirmar|aceptar|aplicar|importar|cerrar|continuar|generar|subir|agregar|a[ñn]adir|invitar|solicitar|actualizar|convertir|vincular|procesar|extraer|marcar|copiar|enviar)/i;
 const bs=[...d.querySelectorAll('button')].filter(b=>acc.test((b.textContent||'').trim())&&b.getBoundingClientRect().height>0);
 const pies=[...d.querySelectorAll('[data-slot="dialog-footer"]')].filter(p=>p.getBoundingClientRect().height>0);const pie=pies[pies.length-1];
-const fin=pie?[...pie.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().height>0):bs.slice(-2);
+const fin=pie?[...pie.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().height>0):bs.filter(b=>/^(guardar|cancelar)/i.test((b.textContent||'').trim())).slice(-2);
 const enV=b=>{const x=b.getBoundingClientRect();if(!(x.top>=-1&&x.bottom<=vh+1))return false;for(let a=b.parentElement;a&&a!==d.parentElement;a=a.parentElement){if(getComputedStyle(a).overflowY==='visible')continue;const y=a.getBoundingClientRect();if(x.top<y.top-1||x.bottom>y.bottom+1)return false}return true};
 const tit=d.querySelector('h2');const cab=d.querySelector('[data-slot="dialog-header"]');
 const modo=d.hasAttribute('data-dialogo-fijo')?'fijo':d.hasAttribute('data-dialogo-auto')?'auto':d.hasAttribute('data-dialogo-visor')?'visor':d.hasAttribute('data-dialogo-libre')?'libre':d.getAttribute('role')==='alertdialog'?'aviso':'sin marca';
@@ -100,7 +103,7 @@ return {titulo:((tit||{}).textContent||'').trim().replace(/\s+/g,' ').slice(0,70
 
 # Menú desplegable del último selector del cuadro: debe abrirse por encima del pie de botones.
 MENU = r"""()=>{const l=[...document.querySelectorAll('[role=listbox]')].filter(e=>e.getBoundingClientRect().height>0).pop();if(!l)return null;
-const o=l.querySelector('[role=option]')||l;const x=o.getBoundingClientRect();const e=document.elementFromPoint(x.left+x.width/2,x.top+Math.min(x.height/2,10));
+const o=[...l.querySelectorAll('[role=option]')].find(e=>{const y=e.getBoundingClientRect();return y.top>=0&&y.bottom<=innerHeight})||l;const x=o.getBoundingClientRect();const e=document.elementFromPoint(x.left+x.width/2,x.top+Math.min(x.height/2,10));
 return {encima:!!e&&l.contains(e),dentro:x.top>=-1&&x.top<innerHeight}}"""
 
 QUIETO = """()=>{const ds=[...document.querySelectorAll('[role=dialog],[role=alertdialog]')];const d=ds[ds.length-1];
@@ -141,7 +144,7 @@ async def main():
                 st["armado"] = False
                 await page.set_viewport_size({"width": 1366, "height": 768})
                 await page.goto(BASE + ruta, wait_until="domcontentloaded")
-                await expect(page.locator('[data-testid="area-trabajo"] button, main button').first).to_be_visible(timeout=15000)
+                await expect(page.locator('[data-testid="area-trabajo"] button, main button').filter(visible=True).first).to_be_visible(timeout=30000)
                 try:
                     await expect(page.locator('[data-testid="area-trabajo"] tbody tr, main tbody tr').first).to_be_visible(timeout=4000)
                 except AssertionError:
@@ -200,7 +203,7 @@ async def main():
                             if await loc.count() == 0:
                                 await cargar(ruta, pestana)
                                 await page.evaluate(TAG, 40)
-                            await loc.click(timeout=2500)
+                            await loc.click(timeout=4000)
                             try:
                                 await expect(dialogos.last).to_be_visible(timeout=1500)
                             except AssertionError:

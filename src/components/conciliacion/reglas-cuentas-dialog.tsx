@@ -23,7 +23,7 @@ type DatosCuentas = { movimientos: MovimientoBanco[]; entradas: EntradaDiario[] 
 export function ReglasCuentasDialog({ open, onOpenChange, movimientos, entradas }: { open: boolean; onOpenChange: (o: boolean) => void } & DatosCuentas) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-6xl">
         <DialogHeader>
           <DialogTitle>Reglas y cuentas de beneficiarios</DialogTitle>
           <DialogDescription>Sirven para sugerir y prellenar; nunca concilian por sí solas.</DialogDescription>

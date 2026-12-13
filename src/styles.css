@@ -609,6 +609,39 @@
   padding: 0.75rem 1.5rem;
 }
 
+/* Forma por defecto de todo cuadro (DialogContent sin `fijo`, sin altura ni relleno propios):
+   la cabecera y el pie comunes quedan pegados arriba y abajo; lo demás se desplaza dentro del cuadro. */
+[data-dialogo-auto] {
+  scroll-padding-block: 4.5rem;
+}
+[data-dialogo-auto] [data-slot="dialog-header"] {
+  position: sticky;
+  top: -1.5rem; /* el borde de pegado se mide desde el relleno del cuadro */
+  z-index: 10;
+  margin: -1.5rem -1.5rem 0;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-background);
+  padding: 1rem 3rem 1rem 1.5rem;
+}
+[data-dialogo-auto] [data-slot="dialog-footer"] {
+  position: sticky;
+  bottom: -1.5rem;
+  z-index: 10;
+  margin: 0 -1.5rem -1.5rem;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-background);
+  padding: 0.75rem 1.5rem;
+}
+[data-dialogo-auto]:has([data-slot="dialog-close-visible"]) > [data-slot="dialog-close"] {
+  opacity: 0;
+  pointer-events: none;
+}
+[data-dialogo-auto]:has(> [data-slot="dialog-close"]:focus-visible) [data-slot="dialog-close-visible"] {
+  opacity: 1;
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
 @media print {
   .print-ficha-generales body * {
     visibility: hidden;

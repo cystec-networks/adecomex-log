@@ -138,7 +138,7 @@ export function EscanearFacturaCxpButton({
           if (!v) reset();
         }}
       >
-        <DialogContent className="flex max-h-[90vh] max-w-3xl flex-col">
+        <DialogContent className="flex max-w-3xl flex-col">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-accent" /> Escanear factura de proveedor

@@ -108,7 +108,7 @@ export function AdjuntarFacturaCxpButton({
       )}
 
       <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setRevision(null); revisar.reset(); } }}>
-        <DialogContent className="flex max-h-[90vh] max-w-xl flex-col">
+        <DialogContent className="flex max-w-xl flex-col">
           <DialogHeader>
             <DialogTitle>{etiqueta}</DialogTitle>
             <DialogDescription>

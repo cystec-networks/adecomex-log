@@ -565,7 +565,7 @@ function SolicitudesPagoTransportePage() {
       </Card>
 
       <Dialog open={!!editing && !soloFinanzas} onOpenChange={(o) => !o && setEditing(null)}>
-        <DialogContent className="max-h-[90vh] w-[calc(100vw-2rem)] max-w-6xl overflow-y-auto">
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-6xl">
           <DialogHeader>
             <DialogTitle>{editing === "new" ? "Nueva solicitud de pago" : `Editar solicitud ${editing?.numero_control}`}</DialogTitle>
             <DialogDescription>{editing === "new" ? "Registra manualmente una solicitud de pago de transporte." : "Actualiza los datos enviados por el transportista."}</DialogDescription>
@@ -744,7 +744,7 @@ function SolicitudesPagoTransportePage() {
       </Dialog>
 
       <Dialog open={!!editing && soloFinanzas} onOpenChange={(o) => { if (!o) { setEditing(null); setSoloFinanzas(false); } }}>
-        <DialogContent className="max-h-[90vh] w-[calc(100vw-2rem)] max-w-3xl overflow-y-auto">
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-3xl">
           <DialogHeader>
             <DialogTitle>Corregir cifras · {editing !== "new" ? editing?.numero_control : ""}</DialogTitle>
             <DialogDescription>

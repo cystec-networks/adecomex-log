@@ -38,7 +38,7 @@ export function DebitoDialog({
 
   return (
     <Dialog open={!!mov} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>Conciliar débito</DialogTitle>
           <DialogDescription>

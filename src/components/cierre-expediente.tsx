@@ -365,7 +365,7 @@ function CierreLoteDialog({ onClose, esAdmin }: { onClose: () => void; esAdmin: 
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="flex max-h-[90vh] max-w-4xl flex-col">
+      <DialogContent className="flex max-w-4xl flex-col">
         <DialogHeader>
           <DialogTitle>Completar Facturados en lote</DialogTitle>
           <DialogDescription>

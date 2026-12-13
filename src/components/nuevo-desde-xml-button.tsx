@@ -188,7 +188,7 @@ export function NuevoDesdeXmlButton({ onAplicar }: { onAplicar: (d: XmlAplicado)
         Nuevo desde XML
       </Button>
       <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) reset(); }}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <FileCode2 className="h-5 w-5 text-accent" /> Nuevo expediente desde XML (DUA / SIGA)

@@ -308,7 +308,7 @@ function DocumentosLegales() {
       </Card>
 
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) { setEditing(null); setForm(empty); setFile(null); } }}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl">
           <DialogHeader><DialogTitle>{editing ? "Editar documento" : "Nuevo documento"}</DialogTitle></DialogHeader>
           <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
             <div className="grid gap-1.5">
