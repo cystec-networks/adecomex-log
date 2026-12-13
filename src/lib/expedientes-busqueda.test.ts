@@ -19,7 +19,25 @@ describe("Búsqueda explícita del listado", () => {
   it("excluye endoso inactivo", () => expect(indiceBusquedaExpediente(expediente)).not.toContain("endosado anterior"));
   it("excluye valores y claves técnicos", () => {
     const indice = indiceBusquedaExpediente(expediente);
-    for (const texto of ["uuid-tecnico", "texto privado no buscable", "digitar", "deleted_at", "clientes"]) expect(indice).not.toContain(texto);
+    for (const texto of ["uuid-tecnico", "deleted_at", "clientes", "hito-codigo-tecnico", "2026-12-13t03"]) expect(indice).not.toContain(texto);
+  });
+  describe("mismos campos que el listado anterior", () => {
+    const completo = {
+      ...expediente, estado: "manifestado", naviera: "Maersk Line", clientes: { nombre: "José Cliente", email: "compras@gmail.com", telefono: "809-555-0101" },
+      factura_comercial: "FC-7781", numero_certificado_origen: "CEO-22", liq_siga_numero: "LIQ-9001", suplidor: "Berkshire Foods",
+      tipo_operacion: "Importación", solicitudes: { tipo_operacion: "Consolidada" }, tipo_carga: "FCL", regimen_aduanero: "Consumo", medio_transporte: "Marítimo", incoterm: "CIF",
+      pais_origen: "Canadá", pais_procedencia: "Panamá", puerto_salida: "Vancouver", puerto_arribo: "Caucedo", puerto_arribo_codigo: "DOCAU",
+      observaciones: "Entregar en almacén norte", fecha_compromiso: "2026-12-20", fecha_llegada_real: "2026-12-18", fecha_presentacion_real: "2026-12-19",
+      liq_siga_termino_at: "2026-12-21T14:00:00Z", liq_siga_fecha_pago: "2026-12-22", total_fob: 15230.5, total_cif: 16900,
+      created_at: "2026-12-13T03:00:00Z", expediente_hitos: [{ hito_codigo: "hito-codigo-tecnico", fecha_programada: "2026-12-24", fecha_cumplimiento: null }],
+    };
+    const indice = indiceBusquedaExpediente(completo);
+    for (const texto of ["manifestado", "maersk", "gmail", "809-555", "fc-7781", "ceo-22", "liq-9001", "berkshire", "importacion", "consolidada", "fcl", "consumo", "maritimo", "cif",
+      "canada", "panama", "vancouver", "caucedo", "docau", "almacen norte", "2026-12-20", "2026-12-18", "2026-12-19", "2026-12-21", "2026-12-22", "2026-12-24", "15230.5", "16900"]) {
+      it(`incluye ${texto}`, () => expect(indice).toContain(texto));
+    }
+    it("encuentra el estado también por su nombre visible", () => expect(indiceBusquedaExpediente({ estado: "facturar" })).toContain("facturado"));
+    it("no mezcla sellos técnicos de hora", () => expect(indice).not.toContain("t14:00"));
   });
   it("no incorpora permisos vinculados", () => expect(indiceBusquedaExpediente({ ...expediente, permisos: [{ numero: "PER-VINCULADO" }] } as typeof expediente)).not.toContain("per-vinculado"));
 });

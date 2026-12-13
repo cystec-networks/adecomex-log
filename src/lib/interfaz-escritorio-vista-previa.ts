@@ -1,4 +1,4 @@
-import { puedeVerPresentacionNueva } from "./presentacion-vistas";
+import { puedeVerPresentacionNueva, USUARIOS_PRESENTACION_NUEVA } from "./presentacion-vistas";
 
 export const ANCHO_MINIMO_ESCRITORIO = 1000;
 /** Below this window width the sidebar shows icons only and opens over the content. */
@@ -30,17 +30,28 @@ export function claveInterfazEscritorio(usuarioId: string) {
   return `adecomex:interfaz-escritorio:v1:${usuarioId}`;
 }
 
-export function normalizarTamanoInterfaz(valor: unknown): TamanoInterfaz {
-  return TAMANOS_INTERFAZ.includes(valor as TamanoInterfaz) ? valor as TamanoInterfaz : "compacta";
+/**
+ * Starting point for whoever never chose: Normal with the sidebar open.
+ * The original preview accounts keep the Compacta/closed start they were given.
+ */
+export function inicialesInterfaz(usuarioId: string | null | undefined): { tamano: TamanoInterfaz; menuAbierto: boolean } {
+  return usuarioId && USUARIOS_PRESENTACION_NUEVA.includes(usuarioId)
+    ? { tamano: "compacta", menuAbierto: false }
+    : { tamano: "normal", menuAbierto: true };
+}
+
+export function normalizarTamanoInterfaz(valor: unknown, inicial: TamanoInterfaz = "normal"): TamanoInterfaz {
+  return TAMANOS_INTERFAZ.includes(valor as TamanoInterfaz) ? valor as TamanoInterfaz : inicial;
 }
 
 export function normalizarPreferenciasInterfaz(usuarioId: string | null | undefined, valor: unknown): PreferenciasInterfazEscritorio {
   const disponible = puedeVerInterfazEscritorio(usuarioId);
   const registro = valor && typeof valor === "object" ? valor as Record<string, unknown> : {};
+  const inicial = inicialesInterfaz(usuarioId);
   return {
     activa: disponible && registro.activa !== false,
-    tamano: normalizarTamanoInterfaz(registro.tamano),
-    menuAbierto: typeof registro.menuAbierto === "boolean" ? registro.menuAbierto : false,
+    tamano: normalizarTamanoInterfaz(registro.tamano, inicial.tamano),
+    menuAbierto: typeof registro.menuAbierto === "boolean" ? registro.menuAbierto : inicial.menuAbierto,
     menuFlotante: typeof registro.menuFlotante === "boolean" ? registro.menuFlotante : true,
     ...(typeof registro.actualizadoEn === "string" ? { actualizadoEn: registro.actualizadoEn } : {}),
   };
