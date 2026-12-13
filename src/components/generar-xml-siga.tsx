@@ -213,7 +213,7 @@ export function GenerarXmlSigaButton({ expedienteId }: { expedienteId: string })
 
             <div>
               <Label className="text-xs text-muted-foreground">Vista previa XML</Label>
-              <pre className="mt-1 p-3 rounded-md border bg-muted/40 text-xs overflow-auto max-h-[45vh] font-mono">
+              <pre className="mt-1 p-3 rounded-md border bg-muted/40 text-xs overflow-x-auto font-mono">
                 {xml || "—"}
               </pre>
             </div>

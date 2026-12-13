@@ -102,7 +102,7 @@ const modo=d.hasAttribute('data-dialogo-fijo')?'fijo':d.hasAttribute('data-dialo
 const desp=sc(d);const max=d.scrollHeight-d.clientHeight;
 const en=()=>({titulo:tit?enV(tit):null,botones:fin.every(enV)});
 const ini=en();let mitad=null,final=null;if(desp){d.scrollTop=max/2;mitad=en();d.scrollTop=max;final=en();d.scrollTop=0}
-const anid=desp?[...d.querySelectorAll('*')].filter(e=>e.tagName!=='TEXTAREA'&&e.clientHeight>40&&sc(e)).map(e=>(e.className||e.tagName).toString().slice(0,60)):[];
+const anid=[...d.querySelectorAll('*')].filter(e=>{if(e.tagName==='TEXTAREA'||e.clientHeight<=40||!sc(e))return false;for(let a=e.parentElement;a&&a!==d.parentElement;a=a.parentElement)if(sc(a))return true;return false}).map(e=>(e.className||e.tagName).toString().slice(0,60));
 const pr=pie&&pie.getBoundingClientRect(),cr=cab&&cab.getBoundingClientRect();
 return {titulo:((tit||{}).textContent||'').trim().replace(/\s+/g,' ').slice(0,70),rol:d.getAttribute('role'),modo,fijo:modo==='fijo',
  alto:Math.round(r.height),vh,fuera:Math.max(0,Math.round(r.bottom-vh),Math.round(-r.top)),despPropio:desp,contenido:d.scrollHeight,
