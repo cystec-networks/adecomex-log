@@ -67,7 +67,7 @@ export function NotificationsBell({ globoInterior = false }: { globoInterior?: b
           <div className="flex items-center gap-2">
             {count !== null && <Badge variant="outline" className="text-xs">{count} activos</Badge>}
             {count !== null && count > 0 && (
-              <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => visible.forEach((r) => dismiss(r.id))}>
+              <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => visible.forEach((r) => dismiss(r))}>
                 Marcar todas como leídas
               </Button>
             )}
@@ -81,7 +81,7 @@ export function NotificationsBell({ globoInterior = false }: { globoInterior?: b
           ) : (
             <ul className="divide-y">
               {visible.map((r) => (
-                <ReminderRow key={r.id} r={r} onDismiss={() => dismiss(r.id)} />
+                <ReminderRow key={r.id} r={r} onDismiss={() => dismiss(r)} />
               ))}
             </ul>
           )}

@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, Ship, Clock, FileWarning, TrendingUp, Bell, Truck, RefreshCw, Mail, Banknote, Paperclip } from "lucide-react";
 import { toast } from "sonner";
 import { useReminders, type Reminder, type ReminderKind } from "@/lib/reminders";
+import { PLAZO_SIN_REGIMEN } from "@/lib/reminders-reglas";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { daysFromToday } from "@/lib/dates";
@@ -314,8 +315,9 @@ function useAlertasPanel() {
   const compartidas = recordatoriosAlertasExpedientes(expedientes.data ?? [], plazos.data, evidencias.data ?? {});
   // La etapa y la presentación del panel sustituyen los cálculos antiguos por los del listado.
   const reminders = [
-    ...base.visible.filter(r => r.kind !== "expediente_inactivo" && r.kind !== "plazo_presentacion"),
-    ...compartidas.filter(r => !base.dismissed.has(r.id)),
+    // Inactividad, plazo y PIN salen del evaluador del listado; el plazo sin régimen solo lo calcula la campana.
+    ...base.visible.filter(r => r.kind !== "expediente_inactivo" && r.kind !== "expediente_pin" && (r.kind !== "plazo_presentacion" || r.id.startsWith(PLAZO_SIN_REGIMEN))),
+    ...compartidas.filter(r => !base.estaLeido(r)),
   ].filter(r => REMINDER_GROUPS.some(g => g.kinds.includes(r.kind)));
   return { reminders, dismiss: base.dismiss, isLoading: base.isLoading || expedientes.isLoading || evidencias.isLoading || plazos.isLoading,
     isError: expedientes.isError || evidencias.isError || plazos.isError };
@@ -636,7 +638,7 @@ function RemindersPanel() {
                             variant="ghost"
                             size="sm"
                             className="h-6 text-[11px] px-1 w-[44px] justify-center shrink-0"
-                            onClick={() => dismiss(r.id)}
+                            onClick={() => dismiss(r)}
                           >
                             Visto
                           </Button>
@@ -665,7 +667,7 @@ function RemindersPanel() {
               size="sm"
               className="h-7 text-xs"
               onClick={() => {
-                reminders.forEach((r) => dismiss(r.id));
+                reminders.forEach((r) => dismiss(r));
                 void novedadesPanel.marcarVistas(novedadesPanel.novedades.map((n) => n.id));
                 void alertasCorreo.marcarVistas([...alertasCorreo.errores, ...alertasCorreo.documentos].map((c) => c.id));
               }}

@@ -1,6 +1,6 @@
 import { alertasExpedienteCompartidas, type AlertaExpediente, type DatosAlertasCompartidas, type ExpedienteAlertas } from "./alertas-expediente-compartidas";
 import type { PlazoRegimen } from "./plazo-presentacion";
-import type { Reminder, ReminderKind } from "./reminders";
+import { esEstadoAbierto, severidadPinDga, severidadPlazoPresentacion, type Reminder, type ReminderKind, type ReminderSeverity } from "./reminders-reglas";
 
 export type ExpedientePanel = ExpedienteAlertas & {
   id: string; numero: string; updated_at: string;
@@ -21,24 +21,40 @@ function categoria(alerta: AlertaExpediente): ReminderKind | null {
   return null;
 }
 
+const RANGO: Record<ReminderSeverity, number> = { media: 0, alta: 1, critica: 2 };
+const porTono = (a: AlertaExpediente): ReminderSeverity => a.tone === "danger" ? "critica" : a.tone === "warning" ? "alta" : "media";
+
+/** Gravedad con las mismas reglas de la campana para PIN y plazo; el resto conserva el tono del listado. */
+function gravedad(kind: ReminderKind, alerta: AlertaExpediente, exp: ExpedientePanel): ReminderSeverity {
+  if (kind === "expediente_pin" && alerta.diasRestantes !== undefined) return severidadPinDga(alerta.diasRestantes);
+  if (kind === "plazo_presentacion" && alerta.id === "presentacion") {
+    // Ya presentado fuera de plazo: es un hecho, no una acción pendiente.
+    if (exp.fecha_presentacion_real) return "media";
+    if (alerta.diasRestantes !== undefined) return severidadPlazoPresentacion(alerta.diasRestantes);
+  }
+  return porTono(alerta);
+}
+
 export function recordatoriosAlertasExpedientes(expedientes: ExpedientePanel[], plazos: PlazoRegimen[] | undefined, evidencias: Record<string, DatosAlertasCompartidas>, ahora = Date.now()): Reminder[] {
   return expedientes.flatMap(exp => {
     const datos = evidencias[exp.id];
     // No presentar documentos/permisos como ausentes mientras sus evidencias no han llegado.
     if (!datos) return [];
+    // Expediente cerrado (Despachado, Entregado, Facturado, Completado): sin avisos operativos; la mora de cobro sí sigue.
+    const cerrado = !esEstadoAbierto(exp.estado);
     const grupos = new Map<ReminderKind, AlertaExpediente[]>();
     for (const alerta of alertasExpedienteCompartidas(exp, plazos, datos, ahora)) {
       const kind = categoria(alerta);
-      if (kind) grupos.set(kind, [...(grupos.get(kind) ?? []), alerta]);
+      if (!kind || (cerrado && kind !== "expediente_mora")) continue;
+      grupos.set(kind, [...(grupos.get(kind) ?? []), alerta]);
     }
     return [...grupos].map(([kind, alertas]): Reminder => ({
       id: `panel-expediente:${kind}:${exp.id}`, kind,
-      severity: alertas.some(a => a.tone === "danger") ? "critica" : alertas.some(a => a.tone === "warning") ? "alta" : "media",
+      severity: alertas.map(a => gravedad(kind, a, exp)).reduce((mayor, s) => RANGO[s] > RANGO[mayor] ? s : mayor, "media" as ReminderSeverity),
       title: `Expediente ${exp.numero}`,
       detail: `${exp.clientes?.nombre ?? "Sin cliente"} · ${alertas.map(a => a.larga).join(" · ")}`,
       href: `/expedientes/${exp.id}`, createdAt: exp.updated_at, estado: exp.estado,
-      diasRestantes: alertas.some(a => a.diasRestantes !== undefined)
-        ? Math.min(...alertas.map(a => a.diasRestantes ?? Infinity)) : undefined,
+      ...(alertas.some(a => a.diasRestantes !== undefined) ? { diasRestantes: Math.min(...alertas.map(a => a.diasRestantes ?? Infinity)) } : {}),
     }));
   });
 }
