@@ -1,9 +1,9 @@
 import { PDFDocument } from "@cantoo/pdf-lib";
 import {
-  detectarTipoPagina, segmentarPaginas, nombreSegmento, MAX_PAGINAS_COMBINADO, AVISO_PROCESANDO_COMBINADO, esTimeoutGateway, type TipoPagina,
+  tipoPaginaCorreo, ETIQUETA_CERTIFICADO_REGISTRO, segmentarPaginas, nombreSegmento, MAX_PAGINAS_COMBINADO, AVISO_PROCESANDO_COMBINADO, esTimeoutGateway, type TipoPagina,
 } from "@/lib/correo-documento-combinado";
 import { tipoAdjuntoCorreo } from "@/lib/correo-solicitud";
-import { bytesABase64, clasificarPaginaEscaneada, leerArchivoCorreo, type AdjuntoProcesado } from "@/lib/correo-adjunto-lectura.server";
+import { bytesABase64, clasificarPaginaEscaneada, leerArchivoCorreo, PAGINA_CERTIFICADO_REGISTRO, type AdjuntoProcesado } from "@/lib/correo-adjunto-lectura.server";
 import { prefijoSiga, nombreDocumentoSiga } from "@/lib/codigo-siga";
 
 import { nombreArchivoStorage } from "./nombre-archivo-storage";
@@ -28,7 +28,7 @@ async function siguienteCodigo(db: Db, expedienteId: string, prefijo: string) {
 }
 
 /** Divide y lee el PDF; un segmento que falla queda como «Otro» sin detener los demás. */
-async function segmentarYLeer(job: Job, bytes: Uint8Array): Promise<AdjuntoProcesado[]> {
+export async function segmentarYLeer(job: Pick<Job, "nombre">, bytes: Uint8Array): Promise<AdjuntoProcesado[]> {
   const src = await PDFDocument.load(bytes, { password: "" } as any);
   const total = Math.min(src.getPageCount(), MAX_PAGINAS_COMBINADO);
   let textos: string[] = [];
@@ -46,12 +46,13 @@ async function segmentarYLeer(job: Job, bytes: Uint8Array): Promise<AdjuntoProce
   const tipos: TipoPagina[] = [];
   for (let i = 0; i < total; i++) {
     const t = textos[i] ?? "";
-    if (t.replace(/\s/g, "").length >= 30) { tipos.push(detectarTipoPagina(t)); continue; }
+    if (t.replace(/\s/g, "").length >= 30) { tipos.push(tipoPaginaCorreo(t)); continue; }
     // Página escaneada: clasificación corta de esa sola página.
     try {
-      const r = await clasificarPaginaEscaneada(`${job.nombre} p${i + 1}`, bytesABase64(await subPdf([i])));
+      const r = await clasificarPaginaEscaneada(`${job.nombre} p${i + 1}`, bytesABase64(await subPdf([i])), false, true);
       if (/continuaci/i.test(r)) tipos.push(null);
       else if (/producci/i.test(r)) tipos.push({ tipo: "Otro", etiqueta: "Certificate of Production" });
+      else if (r.trim().toLowerCase() === PAGINA_CERTIFICADO_REGISTRO.toLowerCase()) tipos.push({ tipo: "Otro", etiqueta: ETIQUETA_CERTIFICADO_REGISTRO });
       else { const tipo = tipoAdjuntoCorreo(r); tipos.push(tipo === "Otro" ? null : { tipo, etiqueta: tipo }); }
     } catch { tipos.push(null); }
   }

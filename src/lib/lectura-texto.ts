@@ -67,16 +67,59 @@ export function tituloFacturaDudoso(texto: string): boolean {
   return partesTitulo(texto).celdas.some((c) => /^((TAX\s+)?INVOICE|FACTURA)$/.test(c));
 }
 
-export type MotivoOtroSeguro = "liquidacion_venta" | "carta_ministerio";
+/** Texto sin acentos y en mayúsculas de la página 1 completa (sirve aunque el OCR desordene los renglones). */
+function pagina1Normal(texto: string): string {
+  const pagina1 = texto.replace(/^--- Página 1 ---\n/, "").split(/\n--- Página \d+ ---\n/)[0] ?? "";
+  return pagina1.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+}
+
+/**
+ * «Sales Settlement Sheet» (liquidación de venta de un proveedor de granos): es la factura del proveedor
+ * solo cuando la propia hoja trae las tres cosas: mercancía, precio con importe y comprador. Si falta
+ * alguna es «otro». null = el documento no es una liquidación de venta. Regla fija, sin IA.
+ */
+export function liquidacionVenta(texto: string): "factura" | "otro" | null {
+  const { celdas } = partesTitulo(texto);
+  if (!celdas.includes("SALES SETTLEMENT SHEET")) return null;
+  const renglones = pagina1Normal(texto).split("\n");
+  // Valor en el mismo renglón que su etiqueta: «Commodity: | BK | BLACK BEAN», «Sold To: | Cliente SRL».
+  const conValor = (etiqueta: RegExp) => renglones.some((r) => {
+    const m = etiqueta.exec(r);
+    return !!m && /[A-Z]{3,}/.test(r.slice(m.index + m[0].length).replace(/[|:]/g, " "));
+  });
+  const mercancia = conValor(/\b(COMMODITY|PRODUCT|DESCRIPTION OF GOODS)\b\s*:?/);
+  const comprador = conValor(/\b(SOLD TO|BUYER|BILL TO)\b\s*:?/);
+  const precio = renglones.some((r) => /\bPRICE\b/.test(r)) && renglones.some((r) => /\b\d{1,3}(,\d{3})*\.\d{2}\b/.test(r) && !/^0+\.00$/.test(r.trim()));
+  return mercancia && comprador && precio ? "factura" : "otro";
+}
+
+/**
+ * Certificado de registro de un producto (plaguicida, fertilizante o veterinario) emitido por la autoridad:
+ * es un documento del producto, no un permiso ni un certificado del embarque. Se reconoce por el título
+ * exacto o, cuando el OCR desordena el texto, por sus palabras propias (registrante, fabricante o formulador,
+ * vigencia). Un certificado de no objeción o un trámite VUCE nunca cuentan.
+ */
+export function certificadoRegistroProducto(texto: string): boolean {
+  const { celdas } = partesTitulo(texto);
+  if (celdas.some((c) => /^CERTIFICADOS? DE REGISTRO( DE (PLAGUICIDAS?|AGROQUIMICOS?|FERTILIZANTES?|PRODUCTOS? (AGRO)?QUIMICOS?|PRODUCTOS? VETERINARIOS?))?$/.test(c))) return true;
+  const t = pagina1Normal(texto);
+  if (/NO\s*OBJECION|VUCE|VENTANILLA\s+UNICA/.test(t)) return false;
+  return /REGISTRANTE/.test(t) && /FORMULADOR|FABRICANTE/.test(t) && /REGISTRO/.test(t) && /CERTIFIC(ADO|O)/.test(t)
+    && /PLAGUICIDA|FERTILIZANTE|AGROQUIMIC|VETERINARI/.test(t) && /VIGENCIA|VENCIMIENTO|RENOVACION/.test(t);
+}
+
+export type MotivoOtroSeguro = "liquidacion_venta" | "carta_ministerio" | "certificado_registro";
 
 /**
  * Documentos que siempre son «Otro» por su texto, sin IA, para que el mismo documento dé siempre el
- * mismo resultado: «Sales Settlement Sheet» (no es factura por ahora) y cartas dirigidas a un Ministerio
- * (autorización, compromiso, solicitud de permiso), que nunca son el «Permiso VUCE previo».
+ * mismo resultado: «Sales Settlement Sheet» sin mercancía, precio o comprador; certificados de registro
+ * de productos (plaguicidas) y cartas dirigidas a un Ministerio (autorización, compromiso, solicitud de
+ * permiso), que nunca son el «Permiso VUCE previo».
  */
 export function otroSeguroPorTexto(texto: string): MotivoOtroSeguro | null {
-  const { renglones, celdas } = partesTitulo(texto);
-  if (celdas.includes("SALES SETTLEMENT SHEET")) return "liquidacion_venta";
+  const { renglones } = partesTitulo(texto);
+  if (liquidacionVenta(texto) === "otro") return "liquidacion_venta";
+  if (certificadoRegistroProducto(texto)) return "certificado_registro";
   // Carta dirigida a un Ministerio: saludo «Señores:» con el Ministerio como destinatario (debajo del saludo, o en el
   // bloque de dirección previo cuando el membrete no es del propio Ministerio: un permiso emitido por él no es una carta a él).
   const saludo = /^((DISTINGUIDOS|ESTIMADOS)\s+)?(SENORES|SRES)\s*[:.]?$/;

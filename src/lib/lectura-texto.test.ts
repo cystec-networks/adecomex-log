@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { otroSeguroPorTexto, pistaNombreArchivo, textoDigitalSuficiente, tipoPorEncabezado, tituloFacturaDudoso } from "./lectura-texto";
+import { certificadoRegistroProducto, liquidacionVenta, otroSeguroPorTexto, pistaNombreArchivo, textoDigitalSuficiente, tipoPorEncabezado, tituloFacturaDudoso } from "./lectura-texto";
 import { costoEstimadoIa, modeloCatalogo, presupuestoBajo, topeAlcanzado } from "./ia-consumo";
 
 describe("texto digital antes que imagen", () => {
@@ -57,7 +57,34 @@ describe("menos archivos en «Otros» (decisiones del 13/12/2026)", () => {
     assert.equal(tituloFacturaDudoso("ACME\nCOMMERCIAL INVOICE\nNo. 1"), false);
     assert.equal(tituloFacturaDudoso("ACME\nPACKING LIST\nInvoice ref 1"), false);
   });
-  it("«Sales Settlement Sheet» y las cartas a un Ministerio son siempre «Otro»", () => {
+  // Texto real (abreviado) de la factura de Bayside del 202612I464.
+  const LIQUIDACION = "--- Página 1 ---\nSales Settlement Sheet\nId.: PROCGRANOS Procesadora De Granos Maguana SRL | Commodity: | BK | BLACK BEAN\nKM 22 Autopista Duarte | Date: | 11/24/2026\nPenetracion No 1, RNC 130-136386 | Settlement No.: 11233\nSold To: | Procesadora De Granos Maguana SRL\nDominican Republic\nContract / Ticket Summary\nNo. | Type | Date | Price Shipment Basis | Priced | Settled | Remaining | Gross - Discounts + Charges Settlement\n25600 FLAT 10/22/2026 | 66.75000 2026 | CIF Rio Haina | 4,700.000 | 3,760.000 940.000 | 250,980.00 250,980.00";
+  it("«Sales Settlement Sheet» es Factura comercial solo con mercancía, precio y comprador", () => {
+    assert.equal(liquidacionVenta(LIQUIDACION), "factura");
+    assert.equal(otroSeguroPorTexto(LIQUIDACION), null);
+    // Falta el comprador.
+    assert.equal(liquidacionVenta(LIQUIDACION.replace("Sold To: | Procesadora De Granos Maguana SRL\n", "")), "otro");
+    assert.equal(liquidacionVenta(LIQUIDACION.replace("Sold To: | Procesadora De Granos Maguana SRL", "Sold To:")), "otro");
+    // Falta la mercancía (etiqueta vacía).
+    assert.equal(liquidacionVenta(LIQUIDACION.replace("Commodity: | BK | BLACK BEAN", "Commodity:")), "otro");
+    // Falta el precio con importe.
+    assert.equal(liquidacionVenta(LIQUIDACION.split("\nContract / Ticket Summary")[0]!), "otro");
+    assert.equal(otroSeguroPorTexto(LIQUIDACION.split("\nContract / Ticket Summary")[0]!), "liquidacion_venta");
+    // Otro documento no es una liquidación.
+    assert.equal(liquidacionVenta("ACME\nCOMMERCIAL INVOICE\nSold To: | Cliente SRL"), null);
+  });
+  it("los certificados de registro de plaguicidas son siempre «Otro»", () => {
+    assert.equal(otroSeguroPorTexto("MINISTERIO DE AGRICULTURA\nDEPARTAMENTO DE SANIDAD VEGETAL\nCERTIFICADO DE REGISTRO\nNo. 2624"), "certificado_registro");
+    assert.equal(certificadoRegistroProducto("República Dominicana\nCERTIFICADO DE REGISTRO DE PLAGUICIDAS\nRegistro 2624"), true);
+    // OCR desordenado de un certificado real (palabras pegadas y fuera de orden).
+    assert.equal(certificadoRegistroProducto("PLAGUICIDAS\nde | o | Vencimiento\nVEGETAL | mes\nE | vigenciaproductoFecha\nAGRICULTURA\nSANIDAD | de\nREGISTRO\nBAYER,S.\nDELTAMETRINA | de\nRENOVACION\ncomo | registrante, | de\nCERTIFICADOCERTIFICO:Bajo | FormuladorExportadorha por de | Fecha | Por\nUsadoFabricante | El legal | En"), true);
+    // Un certificado de no objeción, un trámite VUCE o un permiso no son un certificado de registro.
+    assert.equal(certificadoRegistroProducto("MINISTERIO DE AGRICULTURA\nCERTIFICADO DE NO OBJECION\nDivisión de Registro de Plaguicidas\nregistrante BAYER fabricante BAYER AG vigencia 30 días"), false);
+    assert.equal(certificadoRegistroProducto("VUCE Detalle Solicitud CER-1226-2626046\nRegistrante | Fabricante | Registro | Certificado | Plaguicida | Vencimiento"), false);
+    assert.equal(certificadoRegistroProducto("ACME\nPHYTOSANITARY CERTIFICATE\nNo. 1"), false);
+    assert.equal(otroSeguroPorTexto("ACME\nCERTIFICATE OF ANALYSIS\nRegistro sanitario 123\nFabricante ACME"), null);
+  });
+  it("«Sales Settlement Sheet» incompleto y las cartas a un Ministerio son siempre «Otro»", () => {
     assert.equal(otroSeguroPorTexto("--- Página 1 ---\nSales Settlement Sheet\nId.: PROCGRANOS | Commodity: | BK"), "liquidacion_venta");
     assert.equal(tipoPorEncabezado("Sales Settlement Sheet\nId.: PROCGRANOS"), null);
     assert.equal(otroSeguroPorTexto("Syngenta Crop Protection S.A.\n26 Noviembre del 2026\nSeñores:\nMinisterio de Agricultura\nDepartamento de Sanidad Vegetal\nAsunto: Solicitud Expedición Permiso Aduanal"), "carta_ministerio");

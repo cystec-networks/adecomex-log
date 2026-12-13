@@ -1,5 +1,9 @@
 /** Documentos combinados (varios tipos en un solo PDF): detección y segmentación sin IA. */
 
+import { certificadoRegistroProducto } from "./lectura-texto";
+
+export const ETIQUETA_CERTIFICADO_REGISTRO = "Certificado de registro";
+
 /** Más páginas que esto se procesa en segundo plano, nunca en la llamada del webhook. */
 export const UMBRAL_PAGINAS_COMBINADO = 4;
 export const MAX_PAGINAS_COMBINADO = 40;
@@ -32,6 +36,14 @@ export function detectarTipoPagina(texto: string): TipoPagina {
     if (m && (!mejor || m.index < mejor.pos)) mejor = { e, pos: m.index };
   }
   return mejor ? { tipo: mejor.e.tipo, etiqueta: mejor.e.etiqueta } : null;
+}
+
+/**
+ * Página de un correo: el certificado de registro de un producto (plaguicidas) es siempre «Otro» y forma su
+ * propio grupo; lo demás usa el detector de encabezados compartido con los juegos subidos a mano.
+ */
+export function tipoPaginaCorreo(texto: string): TipoPagina {
+  return certificadoRegistroProducto(texto) ? { tipo: "Otro", etiqueta: ETIQUETA_CERTIFICADO_REGISTRO } : detectarTipoPagina(texto);
 }
 
 export type Segmento = { tipo: string | null; etiqueta: string | null; paginas: number[] };
