@@ -38,7 +38,9 @@ describe('Numeración: sufijos con letra y borrado del último', () => {
   });
   beforeEach(async () => {
     await db.exec('TRUNCATE public.expedientes, public.ordenes, public.cotizaciones, public.numeracion_expedientes_referencia;');
-    await db.exec("INSERT INTO public.expedientes(numero) VALUES('202611I443'); INSERT INTO public.expedientes(numero) VALUES('202612I453'); INSERT INTO public.expedientes(numero) VALUES('202612I454');");
+    // Fechas de creación explícitas y distintas: el reloj de esta base de prueba solo distingue milisegundos y,
+    // con tres altas en el mismo instante, «el último creado» quedaba al azar (la prueba fallaba a veces).
+    await db.exec("INSERT INTO public.expedientes(numero, created_at) VALUES('202611I443', now() - interval '3 minutes'); INSERT INTO public.expedientes(numero, created_at) VALUES('202612I453', now() - interval '2 minutes'); INSERT INTO public.expedientes(numero, created_at) VALUES('202612I454', now() - interval '1 minute');");
   });
   afterAll(async () => { await db.close(); });
   const create = async (numero: string | null = null) => {
