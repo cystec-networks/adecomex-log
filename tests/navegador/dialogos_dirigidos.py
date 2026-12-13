@@ -39,6 +39,15 @@ def _cxp_convertible(filas):
             break
 
 
+def _muchas_partidas(filas):
+    # Repite la mercancía real hasta 14 filas (solo en lo que el navegador recibe) para probar la lista larga.
+    if filas and "item_no" in filas[0] and len(filas) < 14:
+        base = list(filas)
+        for i in range(len(base), 14):
+            f = dict(base[i % len(base)]); f["id"] = f"00000000-0000-4000-8000-{i:012d}"; f["item_no"] = i + 1
+            filas.append(f)
+
+
 def _solicitud_pendiente(filas):
     for d in filas:
         if "estado" in d:
@@ -49,12 +58,20 @@ def _solicitud_pendiente(filas):
 SIMULA = {
     "lecturas": ("documentos", _lecturas_pendientes),
     "estado": ("expedientes", _estado_verificado),
+    "partidas": ("mercancia_items", _muchas_partidas),
     "cxp": ("cuentas_por_pagar", _cxp_convertible),
     "correo": ("solicitudes_correo", _solicitud_pendiente,
                lambda u: u.replace("estado=eq.pendiente", "estado=eq.confirmada") + ("&limit=2" if "offset=0" in u or "offset" not in u else "&limit=0")),
 }
 XML_PRUEBA = """<?xml version="1.0" encoding="UTF-8"?><ImportDUA><ImpDeclaration><Remark>PRUEBA DE MEDICION</Remark></ImpDeclaration></ImportDUA>"""
 PDF_PRUEBA = b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
+
+
+ALCANZA = r"""()=>{const ds=[...document.querySelectorAll('[role=dialog]')].filter(d=>!d.closest('[data-radix-popper-content-wrapper]'));const d=ds[ds.length-1];if(!d)return null;
+const cs=[...d.querySelectorAll('input:not([type=hidden]):not([type=file]),textarea,[role=checkbox],[role=combobox],li,tbody tr')].filter(e=>!e.closest('[data-slot="dialog-footer"]')&&e.getBoundingClientRect().height>0);const e=cs[cs.length-1];if(!e)return null;
+const s0=d.scrollTop;e.scrollIntoView({block:'center'});const x=e.getBoundingClientRect();let ok=x.top>=-1&&x.bottom<=innerHeight+1;
+for(let a=e.parentElement;ok&&a&&a!==d.parentElement;a=a.parentElement){if(getComputedStyle(a).overflowY==='visible')continue;const y=a.getBoundingClientRect();if(x.top<y.top-1||x.bottom>y.bottom+1)ok=false}
+d.querySelectorAll('*').forEach(n=>{if(n.scrollTop)n.scrollTop=0});d.scrollTop=s0;return ok}"""
 
 
 async def main():
@@ -83,7 +100,7 @@ async def main():
                         datos = json.loads(await resp.text())
                         filas = [d for d in (datos if isinstance(datos, list) else [datos]) if isinstance(d, dict)]
                         SIMULA[st["simular"]][1](filas)
-                        await route.fulfill(status=200, headers={**resp.headers, "content-range": f"0-{max(len(filas) - 1, 0)}/{len(filas)}"} if isinstance(datos, list) else resp.headers, body=json.dumps(datos))
+                        await route.fulfill(status=200, headers={**resp.headers, "content-range": f"0-{max(len(filas) - 1, 0)}/{len(filas)}"} if isinstance(datos, list) else resp.headers, body=json.dumps(filas if isinstance(datos, list) else datos))
                     except ValueError:
                         await route.fulfill(response=resp)
                 else:
@@ -166,6 +183,15 @@ async def main():
             if await bt.is_disabled():
                 await page.get_by_placeholder("CO-2026-00123").fill("PRUEBA-MEDICION")
             await bt.click()
+
+        async def certificado_partidas_larga():
+            await ir(EXPEDIENTE, simular="partidas"); await editar(); await seccion("3. Declaración")
+            bt = page.get_by_role("button", name="Aplicar a partidas")
+            await expect(bt).to_be_visible()
+            if await bt.is_disabled():
+                await page.get_by_placeholder("CO-2026-00123").fill("PRUEBA-MEDICION")
+            await bt.click()
+            await expect(dialogos.last.get_by_text("/14)")).to_be_visible()
 
         async def xml_certificado():
             await ir(EXPEDIENTE); await menu("Generar", "Generar XML Certificado de Origen", True)
@@ -283,6 +309,11 @@ return {titulo:((d.querySelector('h2')||{}).textContent||'').trim().slice(0,70),
                 pass
             d = dialogos.last
             r = {"cuadro": nombre, **(await page.evaluate(PREP))}
+            # Botón principal fuera del pie común (el pie solo trae «Cancelar»).
+            otro = {"Cuentas por Pagar · Escanear factura de proveedor (archivo elegido)": "Extraer datos"}.get(nombre)
+            if otro:
+                await d.get_by_role("button", name=otro).evaluate("b=>{document.querySelectorAll('[data-envio]').forEach(e=>e.removeAttribute('data-envio'));b.setAttribute('data-envio','1')}")
+                r["boton"], r["botonFueraDelPie"] = otro, True
             ins = d.locator("input:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=hidden]):not([disabled]):not([readonly]), textarea:not([disabled]):not([readonly])")
             rellenos = []
             for i in range(await ins.count()):
@@ -297,7 +328,11 @@ return {titulo:((d.querySelector('h2')||{}).textContent||'').trim().slice(0,70),
                 except Exception:
                     pass
             r["rellenos"] = len(rellenos)
-            r.update(await page.evaluate("()=>{const b=document.querySelector('[data-envio]');return b?{deshabilitado:b.disabled}:{}}"))
+            try:  # el botón se habilita cuando el cuadro termina de evaluar lo que leyó
+                await page.wait_for_function("()=>{const b=document.querySelector('[data-envio]');return !b||!b.disabled}", timeout=8000)
+            except Exception:
+                pass
+            r.update(await page.evaluate("()=>{const b=document.querySelector('[data-envio]');return b?{deshabilitado:b.disabled,boton:(b.textContent||'').trim().replace(/\\s+/g,' ')}:{}}"))
             bt = page.locator('[data-envio="1"]')
             if not r.get("boton") or not await bt.count():
                 r["resultado"] = "sin botón de acción (cuadro informativo)"; return r
@@ -333,6 +368,7 @@ return {titulo:((d.querySelector('h2')||{}).textContent||'').trim().slice(0,70),
             ("Expediente · Nuevo ítem", item_nuevo), ("Expediente · Editar ítem", item_editar),
             ("Expediente · Registrar recepción", recepcion), ("Expediente · Datos detectados", datos_detectados),
             ("Expediente · Aplicar certificado de origen a partidas", certificado_partidas),
+            ("Expediente · Certificado de origen con lista larga (14 partidas simuladas)", certificado_partidas_larga),
             ("Expediente · XML Certificado de Origen", xml_certificado),
             ("Expediente · Configuración de la agencia", config_agencia),
             ("Nuevo Expediente · Nuevo desde XML (vacío)", nuevo_xml), ("Nuevo Expediente · Nuevo desde XML (archivo leído)", nuevo_xml_leido),
@@ -403,6 +439,11 @@ return {titulo:((d.querySelector('h2')||{}).textContent||'').trim().slice(0,70),
                             fallos.append(f'{donde}: doble barra de desplazamiento ({m["dobleBarra"][0]})')
                         if m["pieAlBorde"] is False or m["cabAlBorde"] is False:
                             fallos.append(f"{donde}: cabecera o pie no llegan al borde del cuadro")
+                    # El último control del cuerpo debe poder traerse a la vista (nada recortado sin barra).
+                    alc = await page.evaluate(ALCANZA)
+                    if alc is False:
+                        fallos.append(f"{donde}: el último control del cuadro queda recortado y no se puede alcanzar")
+                    m["ultimoControlAlcanzable"] = alc
                     if tamano == "compacta" and etq == "100%·630 real":
                         if capturas:
                             await page.screenshot(path=f'{capturas}/{re.sub("[^a-z0-9]+", "-", nombre.lower())[:70]}.png')

@@ -5,7 +5,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
@@ -153,7 +152,8 @@ export function AplicarCertificadoPartidas({ expedienteId, numeroCertificado, pr
                 Todas las partidas ({marcados}/{total})
               </Label>
             </div>
-            <ScrollArea className="max-h-72 pr-2">
+            {/* Sin tope propio: la lista se desplaza con el cuerpo del cuadro (una sola barra, pie siempre a la vista). */}
+            <div>
               <div className="space-y-2 py-1">
                 {(lista as any[]).map((it) => (
                   <div key={it.id} className="flex items-start gap-2 rounded-md border p-2">
@@ -185,7 +185,7 @@ export function AplicarCertificadoPartidas({ expedienteId, numeroCertificado, pr
                   </div>
                 ))}
               </div>
-            </ScrollArea>
+            </div>
           </>
         )}
 
