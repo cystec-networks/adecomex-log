@@ -328,10 +328,44 @@ return {titulo:((d.querySelector('h2')||{}).textContent||'').trim().slice(0,70),
                 except Exception:
                     pass
             r["rellenos"] = len(rellenos)
-            try:  # el botón se habilita cuando el cuadro termina de evaluar lo que leyó
-                await page.wait_for_function("()=>{const b=document.querySelector('[data-envio]');return !b||!b.disabled}", timeout=8000)
-            except Exception:
-                pass
+            async def habilitado(ms):
+                try:  # el botón se habilita cuando el cuadro termina de evaluar lo que leyó
+                    await page.wait_for_function("()=>{const b=document.querySelector('[data-envio]');return !b||!b.disabled}", timeout=ms)
+                    return True
+                except Exception:
+                    return False
+            if not await habilitado(8000):
+                # Falta elegir algo: marca la primera casilla y elige la primera opción de cada selector vacío.
+                elegidos = []
+                casilla = d.locator('[role=checkbox][data-state=unchecked]:not([disabled]), input[type=checkbox]:not(:checked):not([disabled]), input[type=radio]:not(:checked):not([disabled])').first
+                if await casilla.count():
+                    try:
+                        await casilla.click(timeout=1500); elegidos.append("casilla")
+                    except Exception:
+                        pass
+                combos = d.locator("[role=combobox]:not([disabled])")
+                for i in range(await combos.count()):
+                    if await habilitado(300):
+                        break
+                    try:
+                        await combos.nth(i).click(timeout=1500)
+                        op = page.locator("[role=option]:not([data-disabled])").first
+                        await expect(op).to_be_visible(timeout=1500)
+                        elegidos.append((await op.inner_text()).strip()[:40]); await op.click(timeout=1500)
+                    except Exception:
+                        await page.keyboard.press("Escape")
+                for i in range(await ins.count()):  # campos que aparecen tras elegir (p. ej. el motivo)
+                    try:
+                        if await ins.nth(i).is_visible() and not await ins.nth(i).input_value():
+                            await ins.nth(i).fill("PRUEBA-ENVIO", timeout=1000)
+                    except Exception:
+                        pass
+                r["elegidoParaHabilitar"] = elegidos
+                await habilitado(3000)
+            if not otro:  # el pie puede haber cambiado de botones al terminar la evaluación
+                r.update({k: v for k, v in (await page.evaluate(PREP)).items() if k in ("boton", "botonVisible", "botones")})
+            else:
+                r["botonVisible"] = await page.evaluate("()=>{const x=document.querySelector('[data-envio]').getBoundingClientRect();return x.top>=0&&x.bottom<=innerHeight}")
             r.update(await page.evaluate("()=>{const b=document.querySelector('[data-envio]');return b?{deshabilitado:b.disabled,boton:(b.textContent||'').trim().replace(/\\s+/g,' ')}:{}}"))
             bt = page.locator('[data-envio="1"]')
             if not r.get("boton") or not await bt.count():
