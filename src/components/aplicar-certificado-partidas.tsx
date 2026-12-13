@@ -164,7 +164,7 @@ export function AplicarCertificadoPartidas({ expedienteId, numeroCertificado, pr
                     />
                     <Label htmlFor={`cert-${it.id}`} className="cursor-pointer text-sm font-normal leading-snug">
                       <span className="font-medium">#{it.item_no ?? "-"}</span>{" "}
-                      {it.descripcion || it.descripcion_comercial || "Sin descripción"}
+                      {it.detalle_producto || it.descripcion || it.descripcion_comercial || "Sin descripción"}
                       <span className="block text-xs text-muted-foreground">
                         {[it.codigo_arancelario, it.pais_origen_codigo].filter(Boolean).join(" · ") || "—"}
                       </span>
