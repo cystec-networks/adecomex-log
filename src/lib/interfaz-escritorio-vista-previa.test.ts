@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANCHO_MINIMO_ESCRITORIO, claveInterfazEscritorio, normalizarPreferenciasInterfaz, normalizarTamanoInterfaz, puedeVerInterfazEscritorio } from "./interfaz-escritorio-vista-previa";
+import { ANCHO_MINIMO_ESCRITORIO, claveInterfazEscritorio, inicialesInterfaz, normalizarPreferenciasInterfaz, normalizarTamanoInterfaz, puedeVerInterfazEscritorio } from "./interfaz-escritorio-vista-previa";
 import { USUARIO_VISTA_PREVIA_BARRA } from "./barra-expediente-vista-previa";
 
 describe("Vista previa de interfaz fija de escritorio", () => {
@@ -15,6 +15,19 @@ describe("Vista previa de interfaz fija de escritorio", () => {
 
   it("inicia activa, Compacta y con el menú lateral cerrado para Francisco", () => {
     expect(normalizarPreferenciasInterfaz(USUARIO_VISTA_PREVIA_BARRA, null)).toEqual({ activa: true, tamano: "compacta", menuAbierto: false, menuFlotante: true });
+  });
+
+  it("quien nunca eligió inicia en Normal con el menú abierto", () => {
+    expect(inicialesInterfaz("otro-usuario")).toEqual({ tamano: "normal", menuAbierto: true });
+    expect(inicialesInterfaz(USUARIO_VISTA_PREVIA_BARRA)).toEqual({ tamano: "compacta", menuAbierto: false });
+    const sinElegir = normalizarPreferenciasInterfaz("otro-usuario", null);
+    expect([sinElegir.tamano, sinElegir.menuAbierto]).toEqual(["normal", true]);
+  });
+
+  it("respeta lo que cada persona ya eligió", () => {
+    const elegido = normalizarPreferenciasInterfaz("otro-usuario", { tamano: "compacta", menuAbierto: false });
+    expect([elegido.tamano, elegido.menuAbierto]).toEqual(["compacta", false]);
+    expect(normalizarPreferenciasInterfaz(USUARIO_VISTA_PREVIA_BARRA, { tamano: "compacta", menuAbierto: true, activa: true }).tamano).toBe("compacta");
   });
 
   it("recuerda Normal, Amplia y el menú abierto", () => {
@@ -34,7 +47,8 @@ describe("Vista previa de interfaz fija de escritorio", () => {
   });
 
   it("restablece valores inválidos sin cambiar el alcance por usuario", () => {
-    expect(normalizarTamanoInterfaz("gigante")).toBe("compacta");
+    expect(normalizarTamanoInterfaz("gigante")).toBe("normal");
+    expect(normalizarPreferenciasInterfaz(USUARIO_VISTA_PREVIA_BARRA, { tamano: "gigante" }).tamano).toBe("compacta");
     expect(normalizarPreferenciasInterfaz(USUARIO_VISTA_PREVIA_BARRA, { menuAbierto: "sí" }).menuAbierto).toBe(false);
     expect(claveInterfazEscritorio(USUARIO_VISTA_PREVIA_BARRA)).toBe(`adecomex:interfaz-escritorio:v1:${USUARIO_VISTA_PREVIA_BARRA}`);
   });
