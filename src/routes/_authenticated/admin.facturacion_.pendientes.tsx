@@ -1,3 +1,4 @@
+import { leerTodasLasFilas } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
@@ -40,26 +41,24 @@ function PendientesPage() {
 
   const { data: expedientes } = useQuery({
     queryKey: ["ecf-pendientes-exp"],
-    queryFn: async () => (await supabase
+    queryFn: () => leerTodasLasFilas((a, b) => supabase
       .from("expedientes")
       .select("id, numero, cliente_id, factura_comercial, estado, created_at, fecha_aprobacion_despacho, clientes(nombre)")
       .is("eliminado_en", null)
       .is("factura_ecf_id", null)
       .not("factura_comercial", "is", null)
-      .order("created_at", { ascending: false })
-    ).data ?? [],
+      .order("created_at", { ascending: false }).order("id").range(a, b), "Expedientes pendientes de facturar"),
   });
 
   const { data: transportes } = useQuery({
     queryKey: ["ecf-pendientes-tr"],
-    queryFn: async () => (await supabase
+    queryFn: () => leerTodasLasFilas((a, b) => supabase
       .from("transportes")
       .select("id, numero_viaje, cliente_id, factura_numero, factura_fecha, ingreso_facturado, estado, clientes(nombre)")
       .is("eliminado_en", null)
       .is("factura_ecf_id", null)
       .not("factura_numero", "is", null)
-      .order("factura_fecha", { ascending: false })
-    ).data ?? [],
+      .order("factura_fecha", { ascending: false }).order("id").range(a, b), "Transportes pendientes de facturar"),
   });
 
   // Vincular pasa por la misma ventana del reparto por renglón (montos exactos y Auditoría).

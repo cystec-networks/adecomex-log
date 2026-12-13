@@ -1,3 +1,4 @@
+import { leerTodasLasFilas } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { DocumentoGeneradoVistaPrevia } from "@/components/documento-vista-previa";
@@ -109,13 +110,12 @@ function HonorariosPage() {
   const { data: honorarios = [], isLoading } = useQuery({
     queryKey: ["reporte-honorarios"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const data = await leerTodasLasFilas((a, b) => supabase
         .from("gastos")
         .select("id, monto, fecha, created_at, proveedor, pago_estado, fecha_pago, expediente_id, expedientes!inner(id, numero, numero_dua, bl_awb, descripcion_mercancia, clientes(nombre))")
         .ilike("concepto", CONCEPTO_HONORARIOS)
         .eq("es_reembolso", false)
-        .is("deleted_at", null);
-      if (error) throw error;
+        .is("deleted_at", null).order("id").range(a, b), "honorarios");
       return ((data ?? []) as any[])
         .filter((r) => r.expedientes)
         .map<Honorario>((r) => ({

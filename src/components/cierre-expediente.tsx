@@ -1,3 +1,4 @@
+import { leerTodasLasFilas } from "@/lib/lectura-completa";
 import { mostrarListoCierre } from "@/lib/expediente-estado-menu";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -22,9 +23,14 @@ import {
 /** Lee los hechos de cierre bajo RLS del usuario. */
 export async function leerHechosCierre(ids: string[]): Promise<Record<string, HechosCierre>> {
   if (!ids.length) return {};
-  const { data, error } = await supabase.rpc("hechos_cierre_expedientes", { p_ids: ids });
-  if (error) throw error;
-  return Object.fromEntries((data ?? []).map((r: any) => [r.expediente_id, r.hechos as HechosCierre]));
+  // Por lotes: una sola respuesta nunca supera el máximo de filas de la API.
+  const lotes = Array.from({ length: Math.ceil(ids.length / 500) }, (_, i) => ids.slice(i * 500, (i + 1) * 500));
+  const data = (await Promise.all(lotes.map(async (lote) => {
+    const { data, error } = await supabase.rpc("hechos_cierre_expedientes", { p_ids: lote });
+    if (error) throw error;
+    return data ?? [];
+  }))).flat();
+  return Object.fromEntries(data.map((r: any) => [r.expediente_id, r.hechos as HechosCierre]));
 }
 
 export const useHechosCierre = (id: string | undefined, habilitado: boolean) =>
@@ -306,11 +312,10 @@ function CierreLoteDialog({ onClose, esAdmin }: { onClose: () => void; esAdmin: 
   const preview = useQuery({
     queryKey: ["cierre-lote-preview"],
     queryFn: async (): Promise<FilaLote[]> => {
-      const { data, error } = await supabase.from("expedientes")
-        .select("id, numero, clientes(nombre)").eq("estado", "facturar").is("eliminado_en", null).order("numero");
-      if (error) throw error;
-      const hechos = await leerHechosCierre((data ?? []).map((e) => e.id));
-      return (data ?? []).filter((e) => hechos[e.id]).map((e: any) => ({
+      const data = await leerTodasLasFilas((a, b) => supabase.from("expedientes")
+        .select("id, numero, clientes(nombre)").eq("estado", "facturar").is("eliminado_en", null).order("numero").order("id").range(a, b), "Expedientes por completar");
+      const hechos = await leerHechosCierre(data.map((e) => e.id));
+      return data.filter((e) => hechos[e.id]).map((e: any) => ({
         id: e.id, numero: e.numero, cliente: e.clientes?.nombre ?? "—", hechos: hechos[e.id],
         ev: evaluarCierre(hechos[e.id], { omitirChecklist: true }),
       }));

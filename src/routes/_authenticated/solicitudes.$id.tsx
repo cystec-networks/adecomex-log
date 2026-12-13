@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -114,12 +115,12 @@ function DetalleSolicitud() {
   const { data: ordenesLibres } = useQuery({
     queryKey: ["ordenes-libres"],
     queryFn: async () =>
-      (await supabase
+      (await leerPaginado(() => supabase
         .from("ordenes")
         .select("id,numero,clientes(nombre)")
         .is("solicitud_id", null)
         .eq("estado", "en_transito")
-        .order("numero")).data ?? [],
+        .order("numero"), "ordenes")).data ?? [],
   });
 
   const refreshOrdenes = () => {

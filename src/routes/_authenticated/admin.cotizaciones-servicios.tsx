@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { PdfGeneradoPreviewButton } from "@/components/pdf-generado-preview-button";
@@ -339,10 +340,10 @@ function CotizacionesTab() {
   const { data: cotizaciones } = useQuery({
     queryKey: ["cotizaciones-servicios"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await leerPaginado(() => supabase
         .from("cotizaciones_servicios")
         .select("*, cotizaciones_servicios_lineas(*), facturas_ecf(id,encf,eliminado_en), expedientes(id,numero)")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false }), "cotizaciones servicios");
       if (error) throw error;
       return data ?? [];
     },

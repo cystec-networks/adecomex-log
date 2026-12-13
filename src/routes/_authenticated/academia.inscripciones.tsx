@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -47,7 +48,7 @@ function Inscripciones() {
   const { data: inscripciones } = useQuery({
     queryKey: ["academia-inscripciones"],
     queryFn: async () =>
-      ((await (supabase as any).from("inscripciones").select("*").order("created_at", { ascending: false })).data ?? []) as any[],
+      ((await leerPaginado(() => (supabase as any).from("inscripciones").select("*").order("created_at", { ascending: false }), "inscripciones")).data ?? []) as any[],
   });
   const { data: programas } = useQuery({
     queryKey: ["academia-programas"],
@@ -62,7 +63,7 @@ function Inscripciones() {
   const { data: cuotas } = useQuery({
     queryKey: ["academia-cuotas"],
     queryFn: async () =>
-      ((await (supabase as any).from("inscripcion_cuotas").select("*").order("numero_cuota")).data ?? []) as any[],
+      ((await leerPaginado(() => (supabase as any).from("inscripcion_cuotas").select("*").order("numero_cuota"), "inscripcion cuotas")).data ?? []) as any[],
   });
 
   const prgMap = new Map((programas ?? []).map((p: any) => [p.id, p]));

@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,9 +35,11 @@ export function ManifiestoConsolidadoXmlDialog({ operacionId, open, onOpenChange
     enabled: open && !!base,
     queryFn: async () => {
       const b = base as any;
-      let q = supabase.from("operaciones_logistica").select("*").is("eliminado_en", null).order("numero");
-      q = b?.bl_awb ? q.eq("bl_awb", b.bl_awb) : q.eq("id", b.id);
-      const { data } = await q;
+      const consulta = () => {
+        const q = supabase.from("operaciones_logistica").select("*").is("eliminado_en", null).order("numero");
+        return b?.bl_awb ? q.eq("bl_awb", b.bl_awb) : q.eq("id", b.id);
+      };
+      const { data } = await leerPaginado(consulta, "operaciones del manifiesto");
       const rows = (data ?? []) as any[];
       return rows.some((r) => r.id === b.id) ? rows : [b, ...rows];
     },
@@ -51,11 +54,11 @@ export function ManifiestoConsolidadoXmlDialog({ operacionId, open, onOpenChange
     queryKey: ["manifiesto-cons-contenedores", seleccionadas.map((o: any) => o.id).join(",")],
     enabled: open && seleccionadas.length > 0,
     queryFn: async () => {
-      const { data } = await supabase
+      const { data } = await leerPaginado(() => supabase
         .from("logistica_contenedores")
         .select("*")
         .in("operacion_logistica_id", seleccionadas.map((o: any) => o.id))
-        .order("item_no");
+        .order("item_no"), "logistica contenedores");
       return data ?? [];
     },
   });

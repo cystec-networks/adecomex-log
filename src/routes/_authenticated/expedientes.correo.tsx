@@ -1,3 +1,4 @@
+import { leerTodasLasFilas } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -119,9 +120,8 @@ function BandejaCorreo() {
   const { data = [], isLoading } = useQuery({
     queryKey: ["solicitudes-correo"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("solicitudes_correo").select("*")
-        .eq("estado", "pendiente").order("created_at", { ascending: false });
-      if (error) throw error;
+      const data = await leerTodasLasFilas((a, b) => supabase.from("solicitudes_correo").select("*")
+        .eq("estado", "pendiente").order("created_at", { ascending: false }).order("id").range(a, b), "solicitudes por correo");
       const ids = [...new Set((data ?? []).map((s) => s.cliente_id).filter(Boolean))] as string[];
       const { data: cl } = ids.length ? await supabase.from("clientes").select("id,nombre").in("id", ids) : { data: [] as any[] };
       const nom = new Map((cl ?? []).map((c: any) => [c.id, c.nombre]));

@@ -1,3 +1,4 @@
+import { leerTodasLasFilas } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { DocumentoGeneradoVistaPrevia } from "@/components/documento-vista-previa";
@@ -96,14 +97,13 @@ function ReembolsosPage() {
   const { data: solicitudes = [], isLoading } = useQuery({
     queryKey: ["reporte-reembolsos"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const data = await leerTodasLasFilas((a, b) => supabase
         .from("gastos")
         .select(
           "monto, fecha, expediente_id, expedientes!inner(id, numero, reembolso_estado, reembolso_fecha_pago, reembolso_generado_at, clientes(nombre))",
         )
         .eq("es_reembolso", true)
-        .is("deleted_at", null);
-      if (error) throw error;
+        .is("deleted_at", null).order("id").range(a, b), "reembolsos");
 
       const mapa = new Map<string, Solicitud>();
       for (const row of (data ?? []) as any[]) {

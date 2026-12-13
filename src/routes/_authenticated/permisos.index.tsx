@@ -1,3 +1,4 @@
+import { leerTodasLasFilas } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -45,11 +46,11 @@ function Permisos() {
 
   const { data } = useQuery({
     queryKey: ["permisos"],
-    queryFn: async () => (await supabase
+    queryFn: () => leerTodasLasFilas((a, b) => supabase
       .from("permisos")
       .select("*, clientes(nombre), expedientes(numero)")
       .is("eliminado_en", null)
-      .order("created_at", { ascending: false })).data ?? [],
+      .order("created_at", { ascending: false }).order("id").range(a, b), "permisos"),
   });
 
   const { data: clientes } = useQuery({

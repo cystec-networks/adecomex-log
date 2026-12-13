@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -115,12 +116,12 @@ function RegistroDiarioPage() {
   const { data: filas = [], isLoading } = useQuery({
     queryKey: ["registro-diario", iso(desde), iso(hasta)],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await leerPaginado(() => supabase
         .from("vista_registro_diario")
         .select("*")
         .gte("fecha", iso(desde))
         .lte("fecha", iso(hasta))
-        .order("fecha", { ascending: true });
+        .order("fecha", { ascending: true }), "registro diario");
       if (error) throw error;
       return (data ?? []) as unknown as Fila[];
     },

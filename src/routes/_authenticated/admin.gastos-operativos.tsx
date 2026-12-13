@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -142,16 +143,18 @@ function GastosOperativosPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["gastos-op", ymOf(anchor), fCategoria],
     queryFn: async () => {
-      const curQ = supabase.from("gastos_operativos").select("*")
-        .is("eliminado_en", null)
-        .gte("fecha", fromStr).lte("fecha", toStr);
-      if (fCategoria !== "todas") curQ.eq("categoria", fCategoria);
+      const consultaActual = () => {
+        const q = supabase.from("gastos_operativos").select("*")
+          .is("eliminado_en", null)
+          .gte("fecha", fromStr).lte("fecha", toStr);
+        return (fCategoria !== "todas" ? q.eq("categoria", fCategoria) : q).order("fecha", { ascending: false });
+      };
       const [cur, prev] = await Promise.all([
-        curQ.order("fecha", { ascending: false }),
-        supabase.from("gastos_operativos").select("*")
+        leerPaginado(consultaActual, "gastos operativos del mes"),
+        leerPaginado(() => supabase.from("gastos_operativos").select("*")
           .is("eliminado_en", null).eq("es_recurrente", true)
           .gte("fecha", prevFrom.toISOString().slice(0, 10))
-          .lte("fecha", prevTo.toISOString().slice(0, 10)),
+          .lte("fecha", prevTo.toISOString().slice(0, 10)), "gastos operativos"),
       ]);
       if (cur.error) throw cur.error;
       if (prev.error) throw prev.error;
@@ -771,8 +774,8 @@ function VistaAnual({ onPickMonth }: { onPickMonth: (year: number, monthIdx: num
   const { data: years } = useQuery({
     queryKey: ["gastos-op-years"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("gastos_operativos").select("fecha").is("eliminado_en", null);
+      const { data, error } = await leerPaginado(() => supabase
+        .from("gastos_operativos").select("fecha").is("eliminado_en", null), "gastos operativos");
       if (error) throw error;
       const set = new Set<number>((data ?? []).map((r: any) => Number(String(r.fecha).slice(0, 4))));
       set.add(currentYear);
@@ -783,12 +786,12 @@ function VistaAnual({ onPickMonth }: { onPickMonth: (year: number, monthIdx: num
   const { data, isLoading } = useQuery({
     queryKey: ["gastos-op-anual", year],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await leerPaginado(() => supabase
         .from("gastos_operativos")
         .select("fecha, monto, moneda, es_recurrente")
         .is("eliminado_en", null)
         .gte("fecha", `${year - 1}-01-01`)
-        .lte("fecha", `${year}-12-31`);
+        .lte("fecha", `${year}-12-31`), "gastos operativos");
       if (error) throw error;
       return (data ?? []) as { fecha: string; monto: number; moneda: Moneda; es_recurrente: boolean }[];
     },

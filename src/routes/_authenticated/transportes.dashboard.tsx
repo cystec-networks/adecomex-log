@@ -1,3 +1,4 @@
+import { leerTodasLasFilas, leerPaginado } from "@/lib/lectura-completa";
 import { createFileRoute } from "@tanstack/react-router";
 import { MarcoEncabezado, useMarcoComun } from "@/components/marco-comun";
 import { useMemo, useState } from "react";
@@ -149,28 +150,26 @@ function TransporteDashboard() {
   const { data: todos } = useQuery({
     queryKey: ["dash-tr-rows"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("transportes")
+      return leerTodasLasFilas((a, b) => supabase.from("transportes")
         .select("id,estado,tipo,cliente_id,transportista,contenedores_cantidad,contenedores_detalle,placa_contenedor,fecha_salida,eta,created_at,pago_estado,solicitud_pago_id,factura_ecf_id,factura_legado:facturas_ecf!transportes_factura_ecf_id_fkey(id,monto_total,estado,eliminado_en,vinculo_por_linea,facturas_ecf_lineas(id,transporte_id,valor,itbis),facturas_ecf_asignaciones(linea_id,transporte_id,expediente_id,monto),cxc_pagos(monto))")
-        .is("eliminado_en", null);
-      if (error) throw error;
-      return data ?? [];
+        .is("eliminado_en", null).order("id").range(a, b), "transportes del Dashboard");
     },
   });
 
   // Misma fuente que la pantalla «Transportes» (desglose del comprobante).
   const { data: solicitudes } = useQuery({
     queryKey: ["transportes-solicitudes-ganancia"],
-    queryFn: async () => (await supabase
+    queryFn: async () => (await leerPaginado(() => supabase
       .from("solicitudes_pago_transporte")
-      .select("id, transporte_id, estado, moneda, cantidad_viajes, precio_viaje, porcentaje_margen, monto, descuento_cxc")).data ?? [],
+      .select("id, transporte_id, estado, moneda, cantidad_viajes, precio_viaje, porcentaje_margen, monto, descuento_cxc"), "solicitudes pago transporte")).data ?? [],
   });
 
   // Facturas e-CF vinculadas a cada transporte, con sus cobros (mismo saldo que Cuentas por Cobrar).
   const { data: vinculos } = useQuery({
     queryKey: ["dash-tr-facturas-ecf-cobros"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("transporte_facturas_ecf")
-        .select("transporte_id, factura:facturas_ecf!transporte_facturas_ecf_factura_ecf_id_fkey(id,monto_total,estado,eliminado_en,vinculo_por_linea,facturas_ecf_lineas(id,transporte_id,valor,itbis),facturas_ecf_asignaciones(linea_id,transporte_id,expediente_id,monto),cxc_pagos(monto))");
+      const { data, error } = await leerPaginado(() => supabase.from("transporte_facturas_ecf")
+        .select("transporte_id, factura:facturas_ecf!transporte_facturas_ecf_factura_ecf_id_fkey(id,monto_total,estado,eliminado_en,vinculo_por_linea,facturas_ecf_lineas(id,transporte_id,valor,itbis),facturas_ecf_asignaciones(linea_id,transporte_id,expediente_id,monto),cxc_pagos(monto))"), "transporte facturas ecf");
       if (error) throw error;
       return (data ?? []) as unknown as { transporte_id: string; factura: FacturaCobroTransporte | null }[];
     },

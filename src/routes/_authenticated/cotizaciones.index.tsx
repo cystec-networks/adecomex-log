@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -58,20 +59,20 @@ function Cotizaciones() {
 
   const { data } = useQuery({
     queryKey: ["cotizaciones"],
-    queryFn: async () => (await supabase
+    queryFn: async () => (await leerPaginado(() => supabase
       .from("cotizaciones")
       .select("*, clientes(nombre), cotizacion_productos(detalle_producto)")
       .is("eliminado_en", null)
-      .order("created_at", { ascending: false })).data ?? [],
+      .order("created_at", { ascending: false }), "cotizaciones")).data ?? [],
   });
 
   const { data: ordenes } = useQuery({
     queryKey: ["ordenes-cotizaciones-vinculadas"],
-    queryFn: async () => (await supabase
+    queryFn: async () => (await leerPaginado(() => supabase
       .from("ordenes")
       .select("cotizacion_id")
       .is("eliminado_en", null)
-      .not("cotizacion_id", "is", null)).data ?? [],
+      .not("cotizacion_id", "is", null), "ordenes")).data ?? [],
     enabled: sinConvertir,
   });
 

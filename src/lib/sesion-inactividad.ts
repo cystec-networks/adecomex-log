@@ -1,3 +1,4 @@
+import { avisarSiListaTruncada } from "./lectura-completa-aviso";
 /**
  * Cierre por inactividad del área interna. La última actividad se comparte entre pestañas del
  * mismo navegador (localStorage), de modo que trabajar en una pestaña —incluido /visor— mantiene
@@ -249,14 +250,18 @@ export function instalarSeguimientoPeticiones(): void {
   window.fetch = async (input, init) => {
     const id = ++secuencia;
     let archivo = false;
+    let urlPeticion = "";
     try {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      urlPeticion = url;
       archivo = esPeticionArchivo(url);
     } catch { /* URL no legible: se trata como petición normal */ }
     peticiones.set(id, Date.now());
     if (archivo) registrarActividad();
     try {
-      return await original(input, init);
+      const respuesta = await original(input, init);
+      avisarSiListaTruncada(urlPeticion, init?.method ?? (typeof input === "object" && "method" in input ? input.method : "GET"), respuesta);
+      return respuesta;
     } finally {
       peticiones.delete(id);
       if (archivo) registrarActividad();

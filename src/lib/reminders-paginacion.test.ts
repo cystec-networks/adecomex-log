@@ -13,6 +13,6 @@ describe("sin tope silencioso de avisos", () => {
   it("si falla una página no devuelve un contador parcial que parezca completo", async () => {
     const filas = Array.from({ length: 1000 }, (_, id) => ({ id }));
     await expect(leerTodasLasFilas((a) => Promise.resolve(a === 0 ? { data: filas, error: null } : { data: null, error: { message: "falló" } }), "expedientes"))
-      .rejects.toThrow("No se pudieron leer todos los avisos de expedientes");
+      .rejects.toThrow("No se pudieron leer todos los datos de expedientes");
   });
 });

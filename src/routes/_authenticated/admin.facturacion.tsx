@@ -1,3 +1,4 @@
+import { leerTodasLasFilas } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { DocumentoGeneradoVistaPrevia } from "@/components/documento-vista-previa";
@@ -75,12 +76,11 @@ function FacturacionPage() {
   const { data: facturas, isLoading } = useQuery({
     queryKey: ["facturas-ecf"],
     queryFn: async () => {
-      const { data } = await supabase
+      return leerTodasLasFilas((a, b) => supabase
         .from("facturas_ecf")
         .select("*, facturas_ecf_lineas(*,expedientes(id,numero)), facturas_ecf_asignaciones(expediente_id,transporte_id,monto,expedientes(id,numero),transportes(id,numero_viaje)), expedientes:expedientes!expedientes_factura_ecf_id_fkey(id,numero), transportes:transportes!transportes_factura_ecf_id_fkey(id,numero_viaje)")
         .is("eliminado_en", null)
-        .order("encf", { ascending: false });
-      return data ?? [];
+        .order("encf", { ascending: false }).order("id").range(a, b), "facturas e-CF");
     },
   });
 

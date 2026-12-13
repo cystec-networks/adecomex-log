@@ -1135,6 +1135,13 @@
       "when": 1797124438268,
       "tag": "0161_catalogos_carga_incoterms_lectura_equipo",
       "breakpoints": true
+    },
+    {
+      "idx": 162,
+      "version": "7",
+      "when": 1797166399383,
+      "tag": "0162_gasto_ia_sumado_en_base",
+      "breakpoints": true
     }
   ]
 }

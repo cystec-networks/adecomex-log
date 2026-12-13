@@ -1,3 +1,4 @@
+import { leerTodasLasFilas } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -93,21 +94,17 @@ function ExpedientesDashboard() {
     queryKey: ["exp-dashboard-importaciones"],
     queryFn: async () => {
       const [expRes, facRes, gasRes, cliRes] = await Promise.all([
-        supabase.from("expedientes")
+        leerTodasLasFilas((a, b) => supabase.from("expedientes")
           .select("id, numero, tipo_operacion, estado, cliente_id, fecha_llegada_real")
-          .is("eliminado_en", null),
-        supabase.from("facturas")
+          .is("eliminado_en", null).order("id").range(a, b), "Expedientes del Dashboard"),
+        leerTodasLasFilas((a, b) => supabase.from("facturas")
           .select("expediente_id, monto, estado, fecha_emision, created_at")
-          .is("deleted_at", null),
-        supabase.from("gastos")
+          .is("deleted_at", null).order("id").range(a, b), "facturas del Dashboard"),
+        leerTodasLasFilas((a, b) => supabase.from("gastos")
           .select("expediente_id, monto, es_reembolso, fecha, created_at")
-          .is("deleted_at", null),
-        supabase.from("clientes").select("id, nombre"),
-      ]);
-      if (expRes.error) throw expRes.error;
-      if (facRes.error) throw facRes.error;
-      if (gasRes.error) throw gasRes.error;
-      if (cliRes.error) throw cliRes.error;
+          .is("deleted_at", null).order("id").range(a, b), "gastos del Dashboard"),
+        leerTodasLasFilas((a, b) => supabase.from("clientes").select("id, nombre").order("id").range(a, b), "clientes del Dashboard"),
+      ].map(async (p) => ({ data: await p }))) as [{ data: any[] }, { data: any[] }, { data: any[] }, { data: any[] }];
       return {
         expedientes: (expRes.data || []).filter((e: any) => isImport(e.tipo_operacion)),
         facturas: facRes.data || [],

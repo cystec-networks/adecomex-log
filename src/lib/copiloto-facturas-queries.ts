@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { candidatosCodigoCopiloto, filaClasificacionSchema, type FilaClasificacion } from "./copiloto-facturas";
@@ -20,7 +21,7 @@ export const arancelCopilotoOptions = (codigos: string[]) => {
 export const historialCopilotoOptions = queryOptions({
   queryKey: ["copiloto-historial"],
   queryFn: async () => {
-    const { data, error } = await supabase.from("copiloto_clasificaciones").select("id,archivo,created_at").order("created_at", { ascending: false });
+    const { data, error } = await leerPaginado(() => supabase.from("copiloto_clasificaciones").select("id,archivo,created_at").order("created_at", { ascending: false }), "copiloto clasificaciones");
     if (error) throw error;
     return data ?? [];
   },

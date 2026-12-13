@@ -93,18 +93,18 @@ function Dashboard() {
     queryKey: ["dashboard-stats"],
     queryFn: async () => {
       const [cot, exp, per, tra, log] = await Promise.all([
-        supabase.from("cotizaciones").select("id,numero,estado,created_at,updated_at,clientes(nombre)").is("eliminado_en", null),
-        supabase.from("expedientes").select("id,numero,estado,etapa_actual,fecha_compromiso,created_at").is("eliminado_en", null),
-        supabase.from("permisos").select("id,estado,fecha_vencimiento").is("eliminado_en", null),
-        supabase.from("transportes").select("id,estado,eta").is("eliminado_en", null),
-        supabase.from("operaciones_logistica").select("id,estado").is("eliminado_en", null),
+        leerTodasLasFilas((a, b) => supabase.from("cotizaciones").select("id,numero,estado,created_at,updated_at,clientes(nombre)").is("eliminado_en", null).order("id").range(a, b), "cotizaciones del Panel"),
+        leerTodasLasFilas((a, b) => supabase.from("expedientes").select("id,numero,estado,etapa_actual,fecha_compromiso,created_at").is("eliminado_en", null).order("id").range(a, b), "Expedientes del Panel"),
+        leerTodasLasFilas((a, b) => supabase.from("permisos").select("id,estado,fecha_vencimiento").is("eliminado_en", null).order("id").range(a, b), "permisos del Panel"),
+        leerTodasLasFilas((a, b) => supabase.from("transportes").select("id,estado,eta").is("eliminado_en", null).order("id").range(a, b), "transportes del Panel"),
+        leerTodasLasFilas((a, b) => supabase.from("operaciones_logistica").select("id,estado").is("eliminado_en", null).order("id").range(a, b), "operaciones de logística del Panel"),
       ]);
       return {
-        cotizaciones: cot.data ?? [],
-        expedientes: exp.data ?? [],
-        permisos: per.data ?? [],
-        transportes: tra.data ?? [],
-        operacionesLogistica: log.data ?? [],
+        cotizaciones: cot,
+        expedientes: exp,
+        permisos: per,
+        transportes: tra,
+        operacionesLogistica: log,
       };
     },
   });

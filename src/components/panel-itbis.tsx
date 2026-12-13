@@ -1,3 +1,4 @@
+import { leerTodasLasFilas, leerPaginado } from "@/lib/lectura-completa";
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -142,8 +143,8 @@ export function PanelITBIS({ periodo }: { periodo: string }) {
   const { data: retencionesList } = useQuery({
     queryKey: ["itbis_retenciones", periodo],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("itbis_retenciones_recibidas").select("tipo,monto").eq("periodo", periodo);
+      const { data, error } = await leerPaginado(() => supabase
+        .from("itbis_retenciones_recibidas").select("tipo,monto").eq("periodo", periodo), "itbis retenciones recibidas");
       if (error) throw error;
       return (data ?? []) as { tipo: string; monto: number }[];
     },
@@ -355,11 +356,11 @@ function PanelRetenciones({ periodo, isAdmin, total }: { periodo: string; isAdmi
   const { data, isLoading } = useQuery({
     queryKey: ["itbis_retenciones", periodo],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await leerPaginado(() => supabase
         .from("itbis_retenciones_recibidas")
         .select("*")
         .eq("periodo", periodo)
-        .order("created_at", { ascending: true });
+        .order("created_at", { ascending: true }), "itbis retenciones recibidas");
       if (error) throw error;
       return (data ?? []) as Retencion[];
     },
@@ -783,14 +784,13 @@ async function download607Excel(periodo: string, empresaRnc: string) {
   const nextMonth = new Date(Number(anio), Number(mes), 1);
   const hasta = `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, "0")}-01`;
 
-  const { data: facturas, error } = await supabase
+  const facturas = await leerTodasLasFilas((a, b) => supabase
     .from("facturas_ecf")
     .select("*")
     .is("eliminado_en", null)
     .gte("fecha_emision", desde)
     .lt("fecha_emision", hasta)
-    .order("fecha_emision", { ascending: true });
-  if (error) throw error;
+    .order("fecha_emision", { ascending: true }).order("id").range(a, b), "facturas e-CF del período");
 
   const rows = (facturas ?? []) as any[];
   const N = (x: any) => Number(x) || 0;

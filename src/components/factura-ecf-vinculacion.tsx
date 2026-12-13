@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -30,9 +31,9 @@ const SEL_TR = "id,numero_viaje,cliente_id,expediente_id,contenedores_detalle,fe
 async function facturasDeDestinos(exps: readonly FilaExp[], trs: readonly FilaTr[], excluir?: string) {
   const expIds = exps.map((e) => e.id), trIds = trs.map((t) => t.id);
   const [a1, a2, tf] = await Promise.all([
-    expIds.length ? supabase.from("facturas_ecf_asignaciones").select("factura_id,expediente_id").in("expediente_id", expIds) : Promise.resolve({ data: [], error: null }),
-    trIds.length ? supabase.from("facturas_ecf_asignaciones").select("factura_id,transporte_id").in("transporte_id", trIds) : Promise.resolve({ data: [], error: null }),
-    trIds.length ? supabase.from("transporte_facturas_ecf").select("factura_ecf_id,transporte_id").in("transporte_id", trIds) : Promise.resolve({ data: [], error: null }),
+    expIds.length ? leerPaginado(() => supabase.from("facturas_ecf_asignaciones").select("factura_id,expediente_id").in("expediente_id", expIds), "facturas ecf asignaciones") : Promise.resolve({ data: [], error: null }),
+    trIds.length ? leerPaginado(() => supabase.from("facturas_ecf_asignaciones").select("factura_id,transporte_id").in("transporte_id", trIds), "facturas ecf asignaciones") : Promise.resolve({ data: [], error: null }),
+    trIds.length ? leerPaginado(() => supabase.from("transporte_facturas_ecf").select("factura_ecf_id,transporte_id").in("transporte_id", trIds), "transporte facturas ecf") : Promise.resolve({ data: [], error: null }),
   ]);
   for (const r of [a1, a2, tf]) if (r.error) throw r.error;
   const pares: [string, string][] = [

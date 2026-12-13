@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,10 +40,10 @@ function PortalEstudianteListado() {
   const { data, isLoading } = useQuery({
     queryKey: ["portal-estudiante-inscripciones"],
     queryFn: async () => {
-      const { data: inscripciones, error } = await (supabase as any)
+      const { data: inscripciones, error } = await leerPaginado(() => (supabase as any)
         .from("v_inscripciones_estudiante")
         .select("id, programa_id, estado, monto_total, monto_pagado, fecha_inscripcion, created_at")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false }), "inscripciones estudiante");
       if (error) throw error;
       const list = inscripciones ?? [];
       const programaIds = Array.from(new Set(list.map((i: any) => i.programa_id).filter(Boolean)));

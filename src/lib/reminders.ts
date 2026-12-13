@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { hoyRD } from "@/lib/dates";
+import { leerTodasLasFilas } from "./lectura-completa";
 import { REMINDER_CONFIG } from "./reminder-config";
 import { idsExpedientesConDocumentos } from "./reminders-docs";
 import { claveLeido, estaLeido, leerClaveLeido, mapaLeidos } from "./reminders-leidos";
@@ -39,24 +40,7 @@ async function migrateLocalStorageDismissed(userId: string) {
   localStorage.removeItem(DISMISSED_KEY);
 }
 
-const PAGINA = 1000;
-type Pagina<T> = PromiseLike<{ data: T[] | null; error: unknown }>;
-
-/**
- * Lee todas las filas de una consulta, página a página, sin tope: ningún aviso se pierde en silencio
- * cuando crecen los datos. Si una lectura falla, no devuelve un contador parcial que parezca completo.
- */
-export async function leerTodasLasFilas<T>(pagina: (desde: number, hasta: number) => Pagina<T>, origen = "avisos"): Promise<T[]> {
-  const filas: T[] = [];
-  for (let desde = 0; ; desde += PAGINA) {
-    const { data, error } = await pagina(desde, desde + PAGINA - 1);
-    if (error) {
-      throw new Error(`No se pudieron leer todos los avisos de ${origen}. Intenta de nuevo.`);
-    }
-    filas.push(...(data ?? []));
-    if ((data?.length ?? 0) < PAGINA) return filas;
-  }
-}
+export { leerTodasLasFilas } from "./lectura-completa";
 
 const enLotes = <T,>(valores: T[], tam = 150): T[][] => Array.from({ length: Math.ceil(valores.length / tam) }, (_, i) => valores.slice(i * tam, (i + 1) * tam));
 

@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -44,10 +45,10 @@ function LogisticaIndex() {
   const { data: operaciones = [], isLoading } = useQuery({
     queryKey: ["operaciones-logistica"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("operaciones_logistica")
+      const { data, error } = await leerPaginado(() => supabase.from("operaciones_logistica")
         .select("*, clientes(nombre)")
         .is("eliminado_en", null)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false }), "operaciones logistica");
       if (error) throw error;
       return data ?? [];
     },

@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -84,12 +85,12 @@ function DetalleOrden() {
     enabled: vincularOpen,
     queryFn: async () =>
       (
-        await supabase
+        await leerPaginado(() => supabase
           .from("permisos")
           .select("id,numero,tipo,estado,fecha_vencimiento,cliente_id,created_at")
           .is("orden_id", null)
           .is("expediente_id", null)
-          .order("created_at", { ascending: false })
+          .order("created_at", { ascending: false }), "permisos")
       ).data ?? [],
   });
 

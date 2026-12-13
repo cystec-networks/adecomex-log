@@ -1,3 +1,4 @@
+import { leerTodasLasFilas, leerPaginado } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -101,20 +102,20 @@ function Transportes() {
 
   const { data } = useQuery({
     queryKey: ["transportes"],
-    queryFn: async () => (await supabase
+    queryFn: () => leerTodasLasFilas((a, b) => supabase
       .from("transportes")
       .select("*, clientes(nombre), expedientes(numero)")
       .is("eliminado_en", null)
-      .order("created_at", { ascending: false })).data ?? [],
+      .order("created_at", { ascending: false }).order("id").range(a, b), "transportes"),
   });
 
   // Solicitudes de pago: fuente del desglose del comprobante (Ganancia y Descuento CxC).
   // Bajo RLS solo las ven admin/transporte; para el resto las columnas muestran «—».
   const { data: solicitudes } = useQuery({
     queryKey: ["transportes-solicitudes-ganancia"],
-    queryFn: async () => (await supabase
+    queryFn: async () => (await leerPaginado(() => supabase
       .from("solicitudes_pago_transporte")
-      .select("id, transporte_id, estado, moneda, cantidad_viajes, precio_viaje, porcentaje_margen, monto, descuento_cxc")).data ?? [],
+      .select("id, transporte_id, estado, moneda, cantidad_viajes, precio_viaje, porcentaje_margen, monto, descuento_cxc"), "solicitudes pago transporte")).data ?? [],
   });
   const ganancias = useMemo(
     () => gananciaPorTransporte((data ?? []) as any[], (solicitudes ?? []) as any[]),

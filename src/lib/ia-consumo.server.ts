@@ -81,8 +81,10 @@ function inicioDiaSantoDomingo(ahora = new Date()) {
 }
 
 async function gastadoHoy(db: any, funcion: FuncionIa): Promise<number> {
-  const { data: filas } = await db.from("ia_consumo").select("costo_estimado").eq("funcion", funcion).gte("created_at", inicioDiaSantoDomingo().toISOString()).limit(10000);
-  return (filas ?? []).reduce((s: number, f: { costo_estimado: number | string }) => s + Number(f.costo_estimado || 0), 0);
+  // La suma se hace en la base: leer las filas se corta en 1.000 y dejaría el tope sin efecto en un día de mucho uso.
+  const { data, error } = await db.rpc("gasto_ia_desde", { p_funcion: funcion, p_desde: inicioDiaSantoDomingo().toISOString() });
+  if (error) throw new Error(`No se pudo sumar el gasto de IA de hoy: ${error.message}`);
+  return Number(data ?? 0);
 }
 
 /** Lanza ErrorTopeIa solo si el límite diario se alcanzó y su acción es «bloqueo» (correos: solo alerta por defecto). */

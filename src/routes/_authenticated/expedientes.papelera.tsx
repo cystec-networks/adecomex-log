@@ -1,3 +1,4 @@
+import { leerTodasLasFilas } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -47,91 +48,82 @@ function Papelera() {
   const expedientes = useQuery({
     queryKey: ["papelera-expedientes"],
     enabled: !!isAdmin,
-    queryFn: async () => (await supabase
+    queryFn: () => leerTodasLasFilas((a, b) => supabase
       .from("expedientes")
       .select("*, clientes(nombre)")
-      .not("eliminado_en", "is", null)
-      .order("eliminado_en", { ascending: false })).data ?? [],
+      .not("eliminado_en", "is", null).order("eliminado_en", { ascending: false }).order("id").range(a, b), "la Papelera"),
   });
 
   const solicitudes = useQuery({
     queryKey: ["papelera-solicitudes"],
     enabled: !!isAdmin,
-    queryFn: async () => (await supabase
+    queryFn: () => leerTodasLasFilas((a, b) => supabase
       .from("solicitudes")
       .select("*, clientes(nombre)")
-      .not("eliminado_en", "is", null)
-      .order("eliminado_en", { ascending: false })).data ?? [],
+      .not("eliminado_en", "is", null).order("eliminado_en", { ascending: false }).order("id").range(a, b), "la Papelera"),
   });
 
   const permisos = useQuery({
     queryKey: ["papelera-permisos"],
     enabled: !!isAdmin,
-    queryFn: async () => (await supabase
+    queryFn: () => leerTodasLasFilas((a, b) => supabase
       .from("permisos")
       .select("*, clientes(nombre), expedientes(numero)")
-      .not("eliminado_en", "is", null)
-      .order("eliminado_en", { ascending: false })).data ?? [],
+      .not("eliminado_en", "is", null).order("eliminado_en", { ascending: false }).order("id").range(a, b), "la Papelera"),
   });
 
   const transportes = useQuery({
     queryKey: ["papelera-transportes"],
     enabled: !!isAdmin,
-    queryFn: async () => (await supabase
+    queryFn: () => leerTodasLasFilas((a, b) => supabase
       .from("transportes")
       .select("*, clientes(nombre), expedientes(numero)")
-      .not("eliminado_en", "is", null)
-      .order("eliminado_en", { ascending: false })).data ?? [],
+      .not("eliminado_en", "is", null).order("eliminado_en", { ascending: false }).order("id").range(a, b), "la Papelera"),
   });
 
   const cotizaciones = useQuery({
     queryKey: ["papelera-cotizaciones"],
     enabled: !!isAdmin,
-    queryFn: async () => (await supabase
+    queryFn: () => leerTodasLasFilas((a, b) => supabase
       .from("cotizaciones")
       .select("*, clientes(nombre)")
-      .not("eliminado_en", "is", null)
-      .order("eliminado_en", { ascending: false })).data ?? [],
+      .not("eliminado_en", "is", null).order("eliminado_en", { ascending: false }).order("id").range(a, b), "la Papelera"),
   });
 
   const ordenes = useQuery({
     queryKey: ["papelera-ordenes"],
     enabled: !!isAdmin,
-    queryFn: async () => (await supabase
+    queryFn: () => leerTodasLasFilas((a, b) => supabase
       .from("ordenes")
       .select("*, clientes(nombre)")
-      .not("eliminado_en", "is", null)
-      .order("eliminado_en", { ascending: false })).data ?? [],
+      .not("eliminado_en", "is", null).order("eliminado_en", { ascending: false }).order("id").range(a, b), "la Papelera"),
   });
 
   const facturas = useQuery({
     queryKey: ["papelera-facturas_ecf"],
     enabled: !!isAdmin,
-    queryFn: async () => (await supabase
+    queryFn: () => leerTodasLasFilas((a, b) => supabase
       .from("facturas_ecf")
       .select("*")
-      .not("eliminado_en", "is", null)
-      .order("eliminado_en", { ascending: false })).data ?? [],
+      .not("eliminado_en", "is", null).order("eliminado_en", { ascending: false }).order("id").range(a, b), "la Papelera"),
   });
 
   const operacionesLogistica = useQuery({
     queryKey: ["papelera-operaciones_logistica"],
     enabled: !!isAdmin,
-    queryFn: async () => (await supabase
+    queryFn: () => leerTodasLasFilas((a, b) => supabase
       .from("operaciones_logistica")
       .select("*, clientes(nombre)")
-      .not("eliminado_en", "is", null)
-      .order("eliminado_en", { ascending: false })).data ?? [],
+      .not("eliminado_en", "is", null).order("eliminado_en", { ascending: false }).order("id").range(a, b), "la Papelera"),
   });
 
   const gastos = useQuery({
     queryKey: ["papelera-gastos"],
     enabled: !!isAdmin,
-    queryFn: async () => (await supabase
+    queryFn: () => leerTodasLasFilas((a, b) => supabase
       .from("gastos")
       .select("id, concepto, monto, fecha, deleted_at, expedientes(numero)")
-      .not("deleted_at", "is", null)
-      .order("deleted_at", { ascending: false })).data ?? [],
+      .not("deleted_at", "is", null).order("deleted_at", { ascending: false }).order("id").range(a, b), "la Papelera"),
   });
 
   const restoreMut = useMutation({

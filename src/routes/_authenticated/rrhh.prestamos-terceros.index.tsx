@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -92,12 +93,14 @@ function PrestamosTerceros() {
   const { data, isLoading } = useQuery({
     queryKey: ["prestamos-terceros", verPapelera],
     queryFn: async () => {
-      let q = (supabase as any)
-        .from("prestamos_terceros")
-        .select("*")
-        .order("fecha_prestamo", { ascending: false });
-      q = verPapelera ? q.not("deleted_at", "is", null) : q.is("deleted_at", null);
-      const { data, error } = await q;
+      const consulta = () => {
+        const q = (supabase as any)
+          .from("prestamos_terceros")
+          .select("*")
+          .order("fecha_prestamo", { ascending: false });
+        return verPapelera ? q.not("deleted_at", "is", null) : q.is("deleted_at", null);
+      };
+      const { data, error } = await leerPaginado<any>(consulta, "préstamos a terceros");
       if (error) throw error;
       return (data ?? []) as PrestamoTercero[];
     },

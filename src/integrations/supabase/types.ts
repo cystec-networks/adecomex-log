@@ -10218,6 +10218,10 @@ export type Database = {
         Args: { p_anterior: Json; p_nuevo: Json }
         Returns: Json
       }
+      gasto_ia_desde: {
+        Args: { p_desde: string; p_funcion: string }
+        Returns: number
+      }
       guardar_facturas_transporte: {
         Args: {
           _anteriores: string[]

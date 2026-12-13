@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -71,7 +72,7 @@ function Programas() {
   const { data: inscripcionesAll } = useQuery({
     queryKey: ["academia-inscripciones-count"],
     queryFn: async () =>
-      ((await (supabase as any).from("inscripciones").select("programa_id,estado")).data ?? []) as any[],
+      ((await leerPaginado(() => (supabase as any).from("inscripciones").select("programa_id,estado"), "inscripciones")).data ?? []) as any[],
   });
 
   const activasPorPrograma = new Map<string, number>();

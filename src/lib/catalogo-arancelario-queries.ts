@@ -18,6 +18,7 @@ export async function buscarSugerenciasProducto(qc: QueryClient, codigo: string,
 export const arancelConsultaOptions = (q = "", capitulo = "todos", seccion = "todas", pagina = 0) => queryOptions({
   queryKey: ["catalogo-arancelario", "consulta", q, capitulo, seccion, pagina],
   queryFn: async () => {
+    // lectura-acotada: se pide por páginas de 100 con `.range` y total exacto al final de la consulta.
     let query = supabase.from("catalogo_arancelario").select("*", { count: "exact" }).eq("activo", true);
     const term = sanitizeSearchTerm(q);
     if (term) {

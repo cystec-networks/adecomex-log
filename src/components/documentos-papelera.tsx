@@ -1,6 +1,7 @@
 // Papelera de documentos del Expediente: «Eliminar» envía el documento (ficha, versiones y archivo) a la
 // Papelera con línea en Auditoría y motivo opcional; se restaura durante 30 días y solo el Administrador
 // lo borra definitivamente. Los permisos y la Auditoría los aplica la base de datos.
+import { leerPaginado } from "@/lib/lectura-completa";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -103,9 +104,11 @@ export function TablaPapeleraDocumentos({ expedienteId }: { expedienteId?: strin
   const { data: filas = [], isLoading } = useQuery({
     queryKey: ["documentos-papelera", expedienteId ?? "todos"],
     queryFn: async () => {
-      let q = supabase.from("documentos_papelera").select("id, documento_id, expediente_id, tipo, codigo_siga, storage_path, motivo, eliminado_por, eliminado_en, versiones, documento, expedientes(numero)").order("eliminado_en", { ascending: false });
-      if (expedienteId) q = q.eq("expediente_id", expedienteId);
-      const { data, error } = await q;
+      const consulta = () => {
+        const q = supabase.from("documentos_papelera").select("id, documento_id, expediente_id, tipo, codigo_siga, storage_path, motivo, eliminado_por, eliminado_en, versiones, documento, expedientes(numero)").order("eliminado_en", { ascending: false });
+        return expedienteId ? q.eq("expediente_id", expedienteId) : q;
+      };
+      const { data, error } = await leerPaginado(consulta, "la Papelera de documentos");
       if (error) throw error;
       return (data ?? []) as unknown as FilaPapelera[];
     },

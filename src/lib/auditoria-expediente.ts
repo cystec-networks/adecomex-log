@@ -13,10 +13,10 @@ function cambiosObjeto(cambios: unknown): Record<string, unknown> {
 }
 
 /** Une la actividad directa y las restauraciones de archivos cuyas rutas pertenecen al Expediente. */
-export function combinarAuditoriasExpediente<T extends { id: string; created_at: string }>(directas: T[], almacenamiento: T[]): T[] {
+export function combinarAuditoriasExpediente<T extends { id: string; created_at: string }>(directas: T[], almacenamiento: T[], limite = 100): T[] {
   const unicas = new Map<string, T>();
   for (const fila of [...directas, ...almacenamiento]) unicas.set(fila.id, fila);
-  return [...unicas.values()].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 100);
+  return [...unicas.values()].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, limite);
 }
 
 /** Propaga la etiqueta de una prueba a las auditorías que su línea complementaria enumera. */

@@ -1,3 +1,4 @@
+import { leerTodasLasFilas } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -860,13 +861,13 @@ function ConciliarDialog({ mov, onClose }: { mov: Movimiento | null; onClose: ()
       const fin = new Date(d); fin.setDate(fin.getDate() + 3);
       const iso = (x: Date) => x.toISOString().slice(0, 10);
 
-      const { data: usados } = await supabase
+      const usados = await leerTodasLasFilas((a, b) => supabase
         .from("banco_movimientos")
         .select("conciliado_tipo, conciliado_id")
         .eq("conciliado", true)
-        .not("conciliado_id", "is", null);
+        .not("conciliado_id", "is", null).order("id").range(a, b), "movimientos conciliados");
       const usadosSet = new Set(
-        (usados ?? []).map((u) => `${(u as { conciliado_tipo: string | null }).conciliado_tipo}:${(u as { conciliado_id: string | null }).conciliado_id}`),
+        usados.map((u) => `${(u as { conciliado_tipo: string | null }).conciliado_tipo}:${(u as { conciliado_id: string | null }).conciliado_id}`),
       );
 
       const out: Candidato[] = [];

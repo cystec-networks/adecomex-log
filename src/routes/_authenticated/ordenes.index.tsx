@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -41,11 +42,11 @@ function Ordenes() {
 
   const { data } = useQuery({
     queryKey: ["ordenes"],
-    queryFn: async () => (await supabase
+    queryFn: async () => (await leerPaginado(() => supabase
       .from("ordenes")
       .select("*, clientes(nombre), orden_productos(detalle_producto)")
       .is("eliminado_en", null)
-      .order("created_at", { ascending: false })).data ?? [],
+      .order("created_at", { ascending: false }), "ordenes")).data ?? [],
   });
 
   const trashMut = useMutation({

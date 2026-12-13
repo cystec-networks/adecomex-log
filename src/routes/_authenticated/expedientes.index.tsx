@@ -132,13 +132,14 @@ function Expedientes() {
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: preview.activa ? ["expedientes", "listado-previo", preview.usuarioId] : ["expedientes"],
     queryFn: async () => {
+      // lectura-acotada: `leerExpedientesCompletos` la pide página a página más abajo.
       const consulta = () => supabase
       .from("expedientes")
       .select("id,cliente_id,factura_ecf_id,fecha_presentacion_real,numero,estado,bl_awb,factura_comercial,fecha_compromiso,fecha_llegada_real,created_at,updated_at,medio_transporte,naviera,suplidor,pais_origen,pais_procedencia,incoterm,puerto_salida,puerto_arribo,puerto_arribo_codigo,numero_dua,numero_vuce,numero_igra,descripcion_mercancia,numeros_contenedores,numero_certificado_origen,tipo_operacion,tipo_carga,regimen_aduanero,plazo_presentar_override,observaciones,total_fob,total_cif,liq_siga_numero,liq_siga_termino_at,liq_siga_fecha_pago, clientes(nombre,telefono,email), expediente_endosos(activo, endosado:clientes!expediente_endosos_consignatario_endosado_id_fkey(nombre)), solicitudes(tipo_operacion), expediente_hitos(hito_codigo, fecha_programada, fecha_cumplimiento), mercancia_items(item_no, detalle_producto, deleted_at)", preview.activa ? { count: "exact" } : {})
       .is("eliminado_en", null)
       .order("created_at", { ascending: false });
-      if (preview.activa) return leerExpedientesCompletos((desde, hasta) => consulta().order("id").range(desde, hasta));
-      return (await consulta()).data ?? [];
+      // Las dos versiones del listado leen todas las páginas; solo difiere cómo buscan.
+      return leerExpedientesCompletos((desde, hasta) => consulta().order("id").range(desde, hasta));
     },
   });
 

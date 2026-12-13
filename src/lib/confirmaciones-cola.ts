@@ -1,3 +1,4 @@
+import { leerTodasLasFilas } from "./lectura-completa";
 import { cuerpoHtmlConfirmacion } from "@/lib/correo-confirmacion";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -20,12 +21,11 @@ export function respuestaCola(body: unknown, status = 200) {
 }
 
 export async function listarConfirmacionesPendientes(db: ColaDB) {
-  const { data, error } = await db.from("confirmaciones_correo")
+  const data = await leerTodasLasFilas((a, b) => db.from("confirmaciones_correo")
     .select("id, id_hilo, para, cc, asunto, cuerpo, expediente_id, created_at")
     .eq("estado", "pendiente").is("enviado_en", null)
-    .order("created_at", { ascending: true });
-  if (error) throw error;
-  return (data ?? []).map((c) => ({
+    .order("created_at", { ascending: true }).order("id").range(a, b), "confirmaciones pendientes");
+  return data.map((c) => ({
     id: c.id, idHilo: c.id_hilo, para: c.para, cc: c.cc,
     asunto: c.asunto, cuerpo: c.cuerpo, cuerpoHtml: cuerpoHtmlConfirmacion(c.cuerpo ?? ""), expediente_id: c.expediente_id,
     creada_en: c.created_at,

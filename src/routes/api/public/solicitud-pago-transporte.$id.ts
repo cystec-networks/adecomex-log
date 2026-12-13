@@ -32,6 +32,7 @@ export const Route = createFileRoute("/api/public/solicitud-pago-transporte/$id"
 
         // Un viaje puede tener varios pagos: el transporte vinculado prevalece
         // sobre el TR reservado individualmente al crear cada solicitud.
+        // lectura-acotada: se filtra por el transporte o por la solicitud y pide una sola fila.
         const transporte = (supabaseAdmin as any).from("transportes").select("numero_viaje");
         const { data: t } = data.transporte_id
           ? await transporte.eq("id", data.transporte_id).maybeSingle()

@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -111,12 +112,12 @@ function SolicitudesPagoTransferenciaPage() {
   const { data: rows = [], isLoading } = useQuery({
     queryKey: ["solicitudes-pago-transferencia"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await leerPaginado(() => supabase
         .from("solicitudes_pago_transferencia")
         .select("*")
         .is("eliminado_en", null)
         .order("fecha", { ascending: false })
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false }), "solicitudes pago transferencia");
       if (error) throw error;
       return (data ?? []) as Row[];
     },

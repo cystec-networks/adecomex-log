@@ -1,3 +1,4 @@
+import { leerTodasLasFilas, leerPaginado } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
@@ -54,16 +55,15 @@ function HitosRetroactivos() {
   const { data: cands = [], isLoading } = useQuery({
     queryKey: ["hitos-retroactivos-candidatos"],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("hitos_retroactivos_candidatos");
-      if (error) throw error;
-      return (data ?? []) as CandidatoHito[];
+      // Todas las páginas: el desglose y el total cuentan todos los candidatos.
+      return await leerTodasLasFilas((a, b) => supabase.rpc("hitos_retroactivos_candidatos").order("expediente_id").order("hito_codigo").order("origen").range(a, b), "hitos retroactivos") as CandidatoHito[];
     },
   });
 
   const { data: lotes = [] } = useQuery({
     queryKey: ["hitos-lotes"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("hitos_lotes").select("id, creado_en, creado_por, total, deshecho_en, revertidos, conservados").order("creado_en", { ascending: false });
+      const { data, error } = await leerPaginado(() => supabase.from("hitos_lotes").select("id, creado_en, creado_por, total, deshecho_en, revertidos, conservados").order("creado_en", { ascending: false }), "hitos lotes");
       if (error) throw error;
       const ids = [...new Set((data ?? []).map((l) => l.creado_por).filter(Boolean))] as string[];
       const nombres: Record<string, string> = {};

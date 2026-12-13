@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Fragment } from "react";
@@ -71,10 +72,10 @@ function PortalListado() {
   const { data: expedientes, isLoading } = useQuery({
     queryKey: ["portal-expedientes"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await leerPaginado(() => supabase
         .from("v_expedientes_cliente")
         .select("id, numero, bl_awb, estado, created_at, fecha_compromiso, descripcion_mercancia, puerto_arribo")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false }), "expedientes cliente");
       if (error) throw error;
       return data ?? [];
     },

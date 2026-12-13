@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect, Link, useNavigate } from "@tanstack/react-router";
@@ -113,10 +114,10 @@ function SolicitudesPagoTransportePage() {
   const { data: rows = [], isLoading } = useQuery({
     queryKey: ["solicitudes-pago-transporte"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await leerPaginado(() => supabase
         .from("solicitudes_pago_transporte")
         .select("*")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false }), "solicitudes pago transporte");
       if (error) throw error;
       return (data ?? []) as Row[];
     },
@@ -131,10 +132,10 @@ function SolicitudesPagoTransportePage() {
     queryKey: ["transportes-por-solicitud-pago", rows.map((r) => r.id).join(",")],
     enabled: rows.length > 0,
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await leerPaginado(() => supabase
         .from("transportes")
         .select("id, numero_viaje, solicitud_pago_id")
-        .in("solicitud_pago_id", rows.map((r) => r.id));
+        .in("solicitud_pago_id", rows.map((r) => r.id)), "transportes");
       if (error) throw error;
       return (data ?? []) as { id: string; numero_viaje: string; solicitud_pago_id: string | null }[];
     },

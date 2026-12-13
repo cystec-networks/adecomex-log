@@ -1,3 +1,4 @@
+import { leerTodasLasFilas } from "./lectura-completa";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -14,11 +15,10 @@ export function resumirCorreosPendientes(porConvertir: number, confirmaciones: C
 export async function obtenerCorreosPendientes(db: Pick<SupabaseClient<Database>, "from">) {
   const [borradores, confirmaciones] = await Promise.all([
     db.from("solicitudes_correo").select("id", { count: "exact", head: true }).eq("estado", "pendiente"),
-    db.from("confirmaciones_correo")
+    leerTodasLasFilas((a, b) => db.from("confirmaciones_correo")
       .select("expediente_id, estado, enviado_en, expedientes!inner(id)")
-      .in("estado", ["borrador", "pendiente"]).is("enviado_en", null).is("expedientes.eliminado_en", null),
+      .in("estado", ["borrador", "pendiente"]).is("enviado_en", null).is("expedientes.eliminado_en", null).order("id").range(a, b), "confirmaciones por responder"),
   ]);
   if (borradores.error) throw borradores.error;
-  if (confirmaciones.error) throw confirmaciones.error;
-  return resumirCorreosPendientes(borradores.count ?? 0, confirmaciones.data ?? []);
+  return resumirCorreosPendientes(borradores.count ?? 0, confirmaciones);
 }

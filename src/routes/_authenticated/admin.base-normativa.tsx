@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -117,10 +118,10 @@ function BaseNormativa() {
   const { data: documentos = [], isLoading } = useQuery({
     queryKey: [...CLAVE, "lista"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await leerPaginado(() => supabase
         .from("normativa_documentos")
         .select("*")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false }), "normativa documentos");
       if (error) throw error;
       return data as Documento[];
     },

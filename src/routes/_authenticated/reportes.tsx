@@ -1,3 +1,4 @@
+import { leerTodasLasFilas } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -77,18 +78,16 @@ function ReportesPage() {
   const { data: clientes } = useQuery({
     queryKey: ["clientes-list"],
     queryFn: async () =>
-      (await supabase.from("clientes").select("id,nombre").is("eliminado_en", null).order("nombre")).data ?? [],
+      (await supabase.from("clientes").select("id,nombre").order("nombre")).data ?? [],
   });
 
   const { data: expedientes } = useQuery({
     queryKey: ["reporte-expedientes"],
-    queryFn: async () =>
-      (
-        await supabase
+    queryFn: () =>
+      leerTodasLasFilas<any>((a, b) => supabase
           .from("expedientes")
           .select("*, clientes(nombre), solicitudes(tipo_operacion), mercancia_items(*)")
-          .is("eliminado_en", null)
-      ).data ?? [],
+          .is("eliminado_en", null).order("id").range(a, b), "Expedientes del reporte"),
   });
 
   const detectTipo = (e: any) => {

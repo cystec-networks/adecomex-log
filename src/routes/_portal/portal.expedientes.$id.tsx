@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabasePortal as supabase } from "@/integrations/supabase/portal-client";
@@ -102,10 +103,10 @@ function PortalExpedienteDetalle() {
     queryKey: ["portal-cxc-pagos", facturaIds],
     enabled: facturaIds.length > 0,
     queryFn: async () => {
-      const { data } = await supabase
+      const { data } = await leerPaginado(() => supabase
         .from("v_pagos_cliente" as any)
         .select("factura_id, monto")
-        .in("factura_id", facturaIds);
+        .in("factura_id", facturaIds), "pagos cliente");
       return (data ?? []) as any[];
     },
   });

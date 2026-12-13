@@ -1,3 +1,4 @@
+import { leerTodasLasFilas, leerPaginado } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 // «Limpiar archivos sin uso»: vista previa de archivos guardados que nada usa, envío a la Papelera
@@ -72,15 +73,14 @@ function ArchivosSinUso() {
   const sinUso = useQuery({
     queryKey: ["archivos-sin-uso"],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("archivos_sin_uso");
-      if (error) throw error;
-      return (data ?? []) as ArchivoSinUso[];
+      // Todas las páginas: la pestaña muestra el total real, no las primeras 1.000 filas.
+      return await leerTodasLasFilas((a, b) => supabase.rpc("archivos_sin_uso").order("storage_path").range(a, b), "archivos sin uso") as ArchivoSinUso[];
     },
   });
   const papelera = useQuery({
     queryKey: ["archivos-papelera"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("archivos_papelera").select("id, storage_path, tamano, motivo, eliminado_por, eliminado_en, subido_en").order("eliminado_en", { ascending: false });
+      const { data, error } = await leerPaginado(() => supabase.from("archivos_papelera").select("id, storage_path, tamano, motivo, eliminado_por, eliminado_en, subido_en").order("eliminado_en", { ascending: false }), "archivos papelera");
       if (error) throw error;
       return (data ?? []) as FilaPapelera[];
     },
@@ -88,7 +88,7 @@ function ArchivosSinUso() {
   const conservados = useQuery({
     queryKey: ["archivos-conservados"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("archivos_conservados").select("id, storage_path, motivo, creado_en").order("creado_en", { ascending: false });
+      const { data, error } = await leerPaginado(() => supabase.from("archivos_conservados").select("id, storage_path, motivo, creado_en").order("creado_en", { ascending: false }), "archivos conservados");
       if (error) throw error;
       return (data ?? []) as FilaConservada[];
     },

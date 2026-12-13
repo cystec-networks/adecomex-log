@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -35,11 +36,11 @@ function PrestamosGeneral() {
   const { data, isLoading } = useQuery({
     queryKey: ["rrhh-prestamos-all"],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await leerPaginado(() => (supabase as any)
         .from("empleado_prestamos")
         .select("*, empleados(id, nombre)")
         .is("deleted_at", null)
-        .order("fecha_prestamo", { ascending: false });
+        .order("fecha_prestamo", { ascending: false }), "empleado prestamos");
       if (error) throw error;
       return (data ?? []) as Row[];
     },

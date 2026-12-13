@@ -20,6 +20,8 @@ function fakeDB(rows: Row[], options: { noPersist?: boolean; readError?: boolean
         eq: (key: keyof Row, value: unknown) => { filters.push((r) => r[key] === value); return query; },
         is: (key: keyof Row, value: null) => { filters.push((r) => r[key] === value); return query; },
         order: () => query,
+        // La cola se lee por páginas: el doble simula la página pedida.
+        range: async (desde: number, hasta: number) => { const r = execute(); return { data: r.data.slice(desde, hasta + 1), error: r.error }; },
         maybeSingle: async () => ({ data: execute().data[0] ?? null, error: options.readError ? new Error("read failed") : null }),
         then: (resolve: (v: ReturnType<typeof execute>) => unknown) => Promise.resolve(execute()).then(resolve),
       };

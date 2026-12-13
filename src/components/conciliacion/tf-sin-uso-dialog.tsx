@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -15,7 +16,7 @@ export function useTfSinUso() {
   return useQuery({
     queryKey: ["tf-sin-uso"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("vista_tf_sin_uso").select("secuencia, nota, updated_at, transportes_que_lo_mencionan, reutilizable").order("secuencia");
+      const { data, error } = await leerPaginado(() => supabase.from("vista_tf_sin_uso").select("secuencia, nota, updated_at, transportes_que_lo_mencionan, reutilizable").order("secuencia"), "tf sin uso", "secuencia");
       if (error) throw error;
       return (data ?? []) as TfSinUso[];
     },

@@ -17,6 +17,7 @@ export function useDocumentosCombinados(filtro: { solicitudIds?: string[]; exped
     queryKey: ["documentos-combinados", ids.join(","), filtro.expedienteId ?? ""],
     enabled: habilitado,
     queryFn: async () => {
+      // lectura-acotada: siempre filtra por un Expediente o por las solicitudes de un correo.
       let consulta = (supabase as any).from("correo_documentos_combinados").select("id,solicitud_id,expediente_id,nombre,estado,intentos,created_at,bloqueado_hasta,resultado,error").order("created_at");
       if (filtro.expedienteId && ids.length) consulta = consulta.or(`expediente_id.eq.${filtro.expedienteId},solicitud_id.in.(${ids.join(",")})`);
       else if (filtro.expedienteId) consulta = consulta.eq("expediente_id", filtro.expedienteId);

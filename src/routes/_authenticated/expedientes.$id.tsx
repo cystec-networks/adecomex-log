@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import { puedeVerBarraPrevia } from "@/lib/barra-expediente-vista-previa";
 import { usePresentacionVistas } from "@/components/use-presentacion-vistas";
 import { useMarcoComun } from "@/components/marco-comun";
@@ -183,6 +184,7 @@ import {
 const SUG_MEDIO = ["Marítimo", "Aéreo", "Terrestre", "Courier", "Multimodal"];
 async function avisoDuplicadoExpediente(error: unknown, valores: Record<string, unknown>, excluirId?: string) {
   return mensajeDuplicadoExpediente(error, valores, async (campo, valor) => {
+    // lectura-acotada: termina en `.limit(1).maybeSingle()`; solo busca la referencia duplicada.
     let consulta = supabase.from("expedientes").select("numero").eq(campo, valor);
     if (excluirId) consulta = consulta.neq("id", excluirId);
     const { data, error: errorConsulta } = await consulta.limit(1).maybeSingle();
@@ -2393,7 +2395,6 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
   const editable = (canEdit && modoEdicion) || isNuevo;
   const [focusedMoney, setFocusedMoney] = useState<string | null>(null);
   const [form, setForm] = useState(() => construirFormInicial(isNuevo ? null : exp, isNuevo, isNuevo ? tipoParam : ""));
-  const sugeridaPresentacion = useRef(false);
   const set = (k: string, v: any) => setForm((f) => ({ ...f, [k]: v }));
   const numeroObservaciones = form.numero || (isNuevo ? "" : exp?.numero ?? "");
   const origenDescripcion = { observaciones_estructura: form.observaciones_estructura, factura_comercial: form.factura_comercial };
@@ -3641,9 +3642,15 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                 </span>
               )}
             </Label>
+            {/* El campo nunca se rellena solo: la fecha se escribe al teclearla o al pulsar «Usar hoy». */}
             <Input type="date" value={form.fecha_presentacion_real ?? ""} disabled={!editable}
-              onFocus={() => { if (!form.fecha_presentacion_real && !sugeridaPresentacion.current) { sugeridaPresentacion.current = true; set("fecha_presentacion_real", hoyRDISO()); } }}
               onChange={(e) => set("fecha_presentacion_real", e.target.value)} />
+            {editable && !form.fecha_presentacion_real && (
+              <button type="button" className="justify-self-start text-[11px] text-primary underline-offset-2 hover:underline focus-visible:underline"
+                onClick={() => set("fecha_presentacion_real", hoyRDISO())}>
+                Usar hoy ({fmtLocalDate(hoyRDISO())})
+              </button>
+            )}
           </div>
           <AutoField label="Número de despacho" labelExtra={!isNuevo ? <EtiquetaAutoSiga exp={exp} campo="numero_igra" valor={form.numero_igra} /> : undefined} value={form.numero_igra} onChange={(v) => set("numero_igra", v)} suggestion={sug.numero_igra ?? []} disabled={!editable} req />
           <Field label="Fecha de Aprobación" value={form.fecha_aprobacion_despacho} onChange={(v) => set("fecha_aprobacion_despacho", v)} type="date" disabled={!editable} />
@@ -5121,7 +5128,7 @@ function FacturaEcfBlock({ expedienteId, totalFact }: { expedienteId: string; to
       const trIds = (trs ?? []).map((t) => t.id);
       const viaTr: { tr: string; trId: string; encf: string; monto: number }[] = [];
       if (trIds.length) {
-        const { data: links } = await supabase.from("transporte_facturas_ecf").select("transporte_id,factura_ecf_id").in("transporte_id", trIds);
+        const { data: links } = await leerPaginado(() => supabase.from("transporte_facturas_ecf").select("transporte_id,factura_ecf_id").in("transporte_id", trIds), "transporte facturas ecf");
         const fids = [...new Set((links ?? []).map((l) => l.factura_ecf_id))];
         const { data: fs } = fids.length
           ? await supabase.from("facturas_ecf").select("id,encf,monto_total,vinculo_por_linea,eliminado_en,facturas_ecf_lineas(id,transporte_id,expediente_id,valor,itbis),facturas_ecf_asignaciones(linea_id,transporte_id,expediente_id,monto)").in("id", fids)
@@ -5815,23 +5822,45 @@ function GastosBlock({ expedienteId, gastos }: { expedienteId: string; gastos: a
 }
 
 
+const AUDITORIA_PASO = 100;
+
 function TabAuditoria({ expedienteId }: { expedienteId: string }) {
-  const { data = [], error, isLoading } = useQuery({
-    queryKey: ["auditoria", expedienteId],
+  // Se muestran las últimas 100 líneas con el total real; «Ver más» trae otras 100 cada vez.
+  const [limite, setLimite] = useState(AUDITORIA_PASO);
+  const { data: resultado, error, isLoading, isFetching } = useQuery({
+    queryKey: ["auditoria", expedienteId, limite],
+    placeholderData: (previo) => previo,
     queryFn: async () => {
       const [directas, almacenamiento] = await Promise.all([
-        supabase.from("auditoria").select("*").eq("entidad_id", expedienteId).order("created_at", { ascending: false }).limit(100),
-        supabase.from("auditoria").select("*").eq("entidad", "almacenamiento").filter("cambios->>rutas", "ilike", `%${expedienteId}/%`).order("created_at", { ascending: false }).limit(100),
+        supabase.from("auditoria").select("*", { count: "exact" }).eq("entidad_id", expedienteId).order("created_at", { ascending: false }).order("id").limit(limite),
+        supabase.from("auditoria").select("*", { count: "exact" }).eq("entidad", "almacenamiento").filter("cambios->>rutas", "ilike", `%${expedienteId}/%`).order("created_at", { ascending: false }).order("id").limit(limite),
       ]);
       if (directas.error) throw directas.error;
       if (almacenamiento.error) throw almacenamiento.error;
-      return combinarAuditoriasExpediente(directas.data ?? [], almacenamiento.data ?? []);
+      const filas = combinarAuditoriasExpediente(directas.data ?? [], almacenamiento.data ?? [], limite);
+      // Con las dos lecturas completas, el total es lo que hay en pantalla (una línea puede venir por las dos vías).
+      const todoLeido = (directas.data?.length ?? 0) < limite && (almacenamiento.data?.length ?? 0) < limite;
+      return { filas, total: todoLeido ? filas.length : Math.max(filas.length, (directas.count ?? 0) + (almacenamiento.count ?? 0)) };
     },
   });
+  const data = resultado?.filas ?? [];
+  const total = resultado?.total ?? 0;
   const nombresAud = useNombresUsuarios(data.map((a: any) => a.usuario_id));
   return (
     <Card>
-      <CardHeader><CardTitle className="text-base">Bitácora</CardTitle></CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+        <CardTitle className="text-base">Bitácora</CardTitle>
+        {total > 0 && (
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span aria-live="polite">{total > data.length ? `Últimas ${data.length} de ${total}` : `${total} ${total === 1 ? "línea" : "líneas"}`}</span>
+            {total > data.length && (
+              <Button variant="outline" size="sm" className="h-7 text-xs" disabled={isFetching} onClick={() => setLimite((n) => n + AUDITORIA_PASO)}>
+                {isFetching ? "Cargando…" : "Ver más"}
+              </Button>
+            )}
+          </div>
+        )}
+      </CardHeader>
       <CardContent className="p-0 overflow-auto max-h-[70vh]">
         <table className="w-full text-sm">
           <thead className="sticky-table-header text-xs text-muted-foreground border-b bg-muted/30">

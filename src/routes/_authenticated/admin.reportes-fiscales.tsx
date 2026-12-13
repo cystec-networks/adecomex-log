@@ -1,3 +1,4 @@
+import { leerTodasLasFilas } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -242,17 +243,15 @@ function Panel606({ periodo }: { periodo: string }) {
       const colsComun = "id,fecha,concepto,rnc_cedula_proveedor,tipo_id_proveedor,ncf_proveedor,tipo_ncf_proveedor,ncf_modificado,monto_facturado,itbis_facturado,itbis_retenido,isr_retenido,forma_pago,tipo_bienes_servicios,monto_facturado_servicios,monto_facturado_bienes,tipo_retencion_isr,itbis_proporcionalidad_349,itbis_llevado_costo,itbis_percibido_compras,isr_percibido_compras,impuesto_selectivo_consumo,otros_impuestos_tasas,monto_propina_legal";
       const colsGastos = `proveedor,${colsComun}`;
       const [g, go] = await Promise.all([
-        supabase.from("gastos").select(colsGastos)
+        leerTodasLasFilas<any>((a, b) => supabase.from("gastos").select(colsGastos)
           .not("rnc_cedula_proveedor", "is", null)
           .gte("fecha", from).lt("fecha", to)
-          .is("deleted_at", null),
-        supabase.from("gastos_operativos").select(colsComun)
+          .is("deleted_at", null).order("id").range(a, b), "gastos del 606").then((data) => ({ data })),
+        leerTodasLasFilas<any>((a, b) => supabase.from("gastos_operativos").select(colsComun)
           .not("rnc_cedula_proveedor", "is", null)
           .gte("fecha", from).lt("fecha", to)
-          .is("eliminado_en", null),
+          .is("eliminado_en", null).order("id").range(a, b), "gastos operativos del 606").then((data) => ({ data })),
       ]);
-      if (g.error) throw g.error;
-      if (go.error) throw go.error;
       const num = (v: any) => Number(v) || 0;
       const mapGastos = (arr: any[]): Row[] => arr.map(r => ({
         key: `gasto:${r.id}`,
@@ -733,13 +732,12 @@ function Panel608({ periodo }: { periodo: string }) {
   const { data, isLoading } = useQuery({
     queryKey: ["reporte-608", periodo],
     queryFn: async (): Promise<Row608[]> => {
-      const { data, error } = await supabase.from("facturas_ecf")
+      const data = await leerTodasLasFilas((a, b) => supabase.from("facturas_ecf")
         .select("id,encf,tipo_comprobante,fecha_emision,fecha_anulacion,motivo_anulacion,monto_total")
         .eq("estado", "anulada")
         .gte("fecha_emision", from).lt("fecha_emision", to)
         .is("eliminado_en", null)
-        .order("fecha_emision");
-      if (error) throw error;
+        .order("fecha_emision").order("id").range(a, b), "comprobantes anulados del 608");
       return (data ?? []).map((r: any) => ({ ...r, key: r.id, monto_total: Number(r.monto_total) || 0 }));
     },
   });

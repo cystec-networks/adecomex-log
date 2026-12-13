@@ -1,3 +1,4 @@
+import { leerPaginado } from "@/lib/lectura-completa";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -27,10 +28,10 @@ export function resumirPagosTransportistaPendientes(solicitudes: SolicitudResume
 
 /** Browser reads retain the same staff RLS as the payment requests screen. */
 export async function obtenerPagosTransportistaPendientes(db: Pick<SupabaseClient<Database>, "from">) {
-  const { data, error } = await db
+  const { data, error } = await leerPaginado(() => db
     .from("solicitudes_pago_transporte")
     .select("estado, monto, moneda")
-    .eq("estado", "pendiente");
+    .eq("estado", "pendiente"), "solicitudes pago transporte");
   if (error) throw error;
   return resumirPagosTransportistaPendientes(data ?? []);
 }

@@ -1,3 +1,4 @@
+import { leerTodasLasFilas, leerPaginado } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -60,26 +61,22 @@ function DashboardFinanciero() {
     queryKey: ["dash-financiero", ymKey(anchor)],
     queryFn: async () => {
       const [facRes, gasRes, trRes, opRes] = await Promise.all([
-        supabase.from("facturas")
+        leerTodasLasFilas((a, b) => supabase.from("facturas")
           .select("monto, fecha_emision")
           .is("deleted_at", null)
-          .gte("fecha_emision", fromStr).lte("fecha_emision", toStr),
-        supabase.from("gastos")
+          .gte("fecha_emision", fromStr).lte("fecha_emision", toStr).order("id").range(a, b), "facturas del período").then((data) => ({ data })),
+        leerTodasLasFilas((a, b) => supabase.from("gastos")
           .select("monto, fecha, es_reembolso")
           .is("deleted_at", null)
-          .gte("fecha", fromStr).lte("fecha", toStr),
-        supabase.from("transportes")
+          .gte("fecha", fromStr).lte("fecha", toStr).order("id").range(a, b), "gastos del período").then((data) => ({ data })),
+        leerTodasLasFilas((a, b) => supabase.from("transportes")
           .select("costo_viaje, ingreso_facturado, factura_fecha, fecha_salida, eta")
-          .is("eliminado_en", null),
-        supabase.from("gastos_operativos")
+          .is("eliminado_en", null).order("id").range(a, b), "transportes").then((data) => ({ data })),
+        leerTodasLasFilas((a, b) => supabase.from("gastos_operativos")
           .select("monto, moneda, fecha, concepto")
           .is("eliminado_en", null)
-          .gte("fecha", fromStr).lte("fecha", toStr),
+          .gte("fecha", fromStr).lte("fecha", toStr).order("id").range(a, b), "gastos operativos del período").then((data) => ({ data })),
       ]);
-      if (facRes.error) throw facRes.error;
-      if (gasRes.error) throw gasRes.error;
-      if (trRes.error) throw trRes.error;
-      if (opRes.error) throw opRes.error;
       return {
         facturas: facRes.data ?? [],
         gastos: gasRes.data ?? [],
@@ -351,9 +348,9 @@ function RentabilidadExpedientesPanel() {
   const { data, isLoading } = useQuery({
     queryKey: ["v-rentabilidad-expediente"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await leerPaginado(() => supabase
         .from("v_rentabilidad_expediente" as any)
-        .select("expediente_id,numero,estado,total_facturado,total_costos_reales,total_gastos,margen_real,margen_pct");
+        .select("expediente_id,numero,estado,total_facturado,total_costos_reales,total_gastos,margen_real,margen_pct"), "rentabilidad expediente", "expediente_id");
       if (error) throw error;
       return (data ?? []) as any[];
     },
