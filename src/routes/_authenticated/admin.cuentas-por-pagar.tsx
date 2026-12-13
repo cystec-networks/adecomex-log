@@ -19,11 +19,14 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import { Plus, CreditCard, Trash2, Pencil, ChevronDown, ChevronRight, FileOutput } from "lucide-react";
+import { Plus, CreditCard, Trash2, Pencil, ChevronDown, ChevronRight, FileOutput, Paperclip } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TIPOS_BIENES_SERVICIOS } from "@/lib/fiscal-606";
 import { fmtLocalDate, daysFromToday, parseLocalDate } from "@/lib/dates";
-import { EscanearFacturaCxpButton } from "@/components/escanear-factura-cxp-button";
+import { EscanearFacturaCxpButton, type FacturaEscaneada } from "@/components/escanear-factura-cxp-button";
+import { DocumentoPreviewButton } from "@/components/documento-preview-dialog";
+import { duplicadosFactura, notasDesdeLectura, type CuentaExistente } from "@/lib/factura-proveedor";
+import { nombreArchivoStorage } from "@/lib/nombre-archivo-storage";
 
 
 export const Route = createFileRoute("/_authenticated/admin/cuentas-por-pagar")({
@@ -68,6 +71,8 @@ type Row = {
   gasto_id: string | null;
   gasto_operativo_id: string | null;
   expediente_id: string | null;
+  factura_archivo_path: string | null;
+  factura_archivo_nombre: string | null;
 };
 
 const CATEGORIA_CXP_LABEL: Record<CategoriaCxp, string> = {
@@ -190,6 +195,10 @@ function CuentasPorPagarPage() {
   const [openNew, setOpenNew] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
+  // Factura escaneada en esta ventana: se guarda con la cuenta al pulsar Guardar, nunca antes.
+  const [factura, setFactura] = useState<FacturaEscaneada | null>(null);
+  const [facturaGuardada, setFacturaGuardada] = useState<{ path: string; nombre: string | null } | null>(null);
+  const [dupAviso, setDupAviso] = useState<CuentaExistente[] | null>(null);
 
   const [payRow, setPayRow] = useState<Row | null>(null);
   const [payMonto, setPayMonto] = useState("");
@@ -332,24 +341,57 @@ function CuentasPorPagarPage() {
         expediente_id,
         updated_by: u.user?.id ?? null,
       };
+      if (factura) {
+        payload.lectura_factura = { lectura: factura.lectura, qr: factura.qr, avisos: factura.avisos };
+        payload.factura_archivo_sha256 = factura.sha256;
+      }
+      let cuentaId = editingId;
       if (editingId) {
         const { error } = await (supabase.from as any)("cuentas_por_pagar")
           .update(payload).eq("id", editingId);
         if (error) throw error;
       } else {
-        const { error } = await (supabase.from as any)("cuentas_por_pagar")
-          .insert({ ...payload, created_by: u.user?.id ?? null });
+        const { data: ins, error } = await (supabase.from as any)("cuentas_por_pagar")
+          .insert({ ...payload, created_by: u.user?.id ?? null }).select("id").single();
         if (error) throw error;
+        cuentaId = ins.id as string;
       }
+      // La cuenta ya está guardada: si el archivo falla, se avisa sin perder la cuenta.
+      if (factura && cuentaId) {
+        const seguro = nombreArchivoStorage(factura.archivo.name).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w.\-]+/g, "_").slice(-120);
+        const path = `cuentas-por-pagar/${cuentaId}/${seguro}`;
+        const { error: upErr } = await supabase.storage.from("documentos").upload(path, factura.archivo, { upsert: true, contentType: factura.archivo.type || "application/pdf" });
+        if (upErr) return { avisoArchivo: `La cuenta se guardó, pero no se pudo adjuntar la factura: ${upErr.message}` };
+        const { error: updErr } = await (supabase.from as any)("cuentas_por_pagar")
+          .update({ factura_archivo_path: path, factura_archivo_nombre: factura.archivo.name }).eq("id", cuentaId);
+        if (updErr) return { avisoArchivo: `La cuenta se guardó, pero no se pudo anotar la factura adjunta: ${updErr.message}` };
+      }
+      return { avisoArchivo: null as string | null };
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
       toast.success(editingId ? "Cuenta por pagar actualizada" : "Cuenta por pagar creada");
-      setOpenNew(false); setForm(emptyForm); setEditingId(null);
+      if (res?.avisoArchivo) toast.warning(res.avisoArchivo, { duration: 12000 });
+      setOpenNew(false); setForm(emptyForm); setEditingId(null); setFactura(null); setFacturaGuardada(null);
       qc.invalidateQueries({ queryKey: ["cxp"] });
     },
     onError: (e: any) => toast.error(e.message ?? "Error al guardar"),
   });
 
+
+  /** Aviso de duplicado (mismo comprobante y proveedor) antes de guardar: avisa, nunca bloquea. */
+  const guardarCuenta = async () => {
+    const ncf = form.ncf_proveedor.trim().toUpperCase();
+    if (ncf) {
+      const { data, error } = await supabase.from("cuentas_por_pagar")
+        .select("id, proveedor_nombre, proveedor_rnc, ncf_proveedor, numero_factura, fecha_factura, monto_total, moneda, estado, factura_archivo_sha256")
+        .eq("ncf_proveedor", ncf).order("created_at", { ascending: false }).limit(20);
+      if (!error) {
+        const dup = duplicadosFactura({ ncf, rnc: form.proveedor_rnc }, (data ?? []) as CuentaExistente[], editingId).porComprobante;
+        if (dup.length) { setDupAviso(dup); return; }
+      }
+    }
+    createMut.mutate();
+  };
 
   const payMut = useMutation({
     mutationFn: async ({ row, monto, quitarDisputa }: { row: Row; monto: number; quitarDisputa: boolean }) => {
@@ -407,6 +449,8 @@ function CuentasPorPagarPage() {
       gasto_id: r.gasto_id ?? "",
       gasto_operativo_id: r.gasto_operativo_id ?? "",
     });
+    setFactura(null);
+    setFacturaGuardada(r.factura_archivo_path ? { path: r.factura_archivo_path, nombre: r.factura_archivo_nombre } : null);
     setOpenNew(true);
   };
 
@@ -429,7 +473,15 @@ function CuentasPorPagarPage() {
     return (
       <tr key={r.id} className="border-t hover:bg-muted/20">
         <td className="px-3 py-2">
-          <div className="font-medium">{r.proveedor_nombre}</div>
+          <div className="flex items-center gap-1 font-medium">
+            <span className="min-w-0">{r.proveedor_nombre}</span>
+            {r.factura_archivo_path && (
+              <DocumentoPreviewButton path={r.factura_archivo_path} variant="ghost" size="sm" className="h-6 w-6 shrink-0 p-0"
+                nombreOriginal={r.factura_archivo_nombre} tipoDocumento="Factura de proveedor" referencia={r.ncf_proveedor ?? r.numero_factura ?? r.proveedor_nombre}>
+                <Paperclip className="h-3.5 w-3.5" aria-hidden /><span className="sr-only">Ver factura adjunta</span>
+              </DocumentoPreviewButton>
+            )}
+          </div>
           {r.notas && <div className="text-xs text-muted-foreground truncate max-w-[240px]">{r.notas}</div>}
         </td>
         <td className="px-3 py-2 tabular-nums text-xs">{r.proveedor_rnc || "—"}</td>
@@ -687,7 +739,7 @@ function CuentasPorPagarPage() {
       </Card>
 
       {/* Nueva / editar cuenta */}
-      <Dialog open={openNew} onOpenChange={(o) => { setOpenNew(o); if (!o) { setEditingId(null); setForm(emptyForm); } }}>
+      <Dialog open={openNew} onOpenChange={(o) => { setOpenNew(o); if (!o) { setEditingId(null); setForm(emptyForm); setFactura(null); setFacturaGuardada(null); } }}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>{editingId ? "Editar cuenta por pagar" : "Nueva cuenta por pagar"}</DialogTitle>
@@ -703,20 +755,45 @@ function CuentasPorPagarPage() {
                 Escanea la factura del proveedor y edita los datos antes de guardar.
               </span>
               <EscanearFacturaCxpButton
-                onExtracted={(d) =>
+                excluirId={editingId}
+                onExtracted={(d) => {
+                  const l = d.lectura;
+                  setFactura(d);
                   setForm((f) => ({
                     ...f,
-                    proveedor_nombre: d.proveedor_nombre ?? f.proveedor_nombre,
-                    proveedor_rnc: d.proveedor_rnc ?? f.proveedor_rnc,
-                    numero_factura: d.numero_factura ?? f.numero_factura,
-                    ncf_proveedor: d.ncf_proveedor ?? f.ncf_proveedor,
-                    fecha_factura: d.fecha_factura ?? f.fecha_factura,
-                    monto_total: d.monto_total !== null ? String(d.monto_total) : f.monto_total,
+                    proveedor_nombre: d.proveedorNombre ?? l.proveedor_nombre ?? f.proveedor_nombre,
+                    proveedor_rnc: l.proveedor_rnc ?? f.proveedor_rnc,
+                    numero_factura: l.numero_factura ?? f.numero_factura,
+                    ncf_proveedor: l.ncf_proveedor ?? f.ncf_proveedor,
+                    fecha_factura: l.fecha_factura ?? f.fecha_factura,
+                    monto_total: l.monto_total !== null ? String(l.monto_total) : f.monto_total,
+                    moneda: l.moneda ?? f.moneda,
+                    // Solo llenan campos vacíos: nunca pisan lo que ya está escrito.
+                    fecha_vencimiento: f.fecha_vencimiento || l.fecha_vencimiento || "",
+                    notas: f.notas.trim() ? f.notas : notasDesdeLectura(l),
                     categoria: "transportes" as CategoriaCxp,
-                  }))
-                }
+                  }));
+                }}
               />
             </div>
+            {(factura || facturaGuardada) && (
+              <div data-testid="cxp-factura-adjunta" className="col-span-2 flex min-w-0 flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-xs">
+                <Paperclip className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                {factura ? (
+                  <>
+                    <span className="min-w-0 flex-1 truncate" title={factura.archivo.name}>
+                      Factura por adjuntar al guardar: {factura.archivo.name}{facturaGuardada ? " (reemplaza a la actual)" : ""}
+                    </span>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setFactura(null)}>No adjuntar</Button>
+                  </>
+                ) : facturaGuardada ? (
+                  <>
+                    <span className="min-w-0 flex-1 truncate" title={facturaGuardada.nombre ?? undefined}>Factura adjunta: {facturaGuardada.nombre ?? "archivo"}</span>
+                    <DocumentoPreviewButton path={facturaGuardada.path} nombreOriginal={facturaGuardada.nombre} tipoDocumento="Factura de proveedor" referencia={form.ncf_proveedor || form.proveedor_nombre} label="Ver" />
+                  </>
+                ) : null}
+              </div>
+            )}
             <div className="col-span-2">
               <Label>Proveedor *</Label>
               <Input value={form.proveedor_nombre} onChange={(e) => setForm({ ...form, proveedor_nombre: e.target.value })} />
@@ -803,10 +880,34 @@ function CuentasPorPagarPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpenNew(false)}>Cancelar</Button>
-            <Button onClick={() => createMut.mutate()} disabled={createMut.isPending}>Guardar</Button>
+            <Button onClick={() => void guardarCuenta()} disabled={createMut.isPending}>Guardar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Aviso de duplicado al guardar: informa y deja continuar */}
+      <AlertDialog open={!!dupAviso} onOpenChange={(o) => { if (!o) setDupAviso(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Ya existe una cuenta con este comprobante</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm">
+                <p>El comprobante {form.ncf_proveedor.trim().toUpperCase()} de este proveedor ya está registrado:</p>
+                <ul className="list-disc space-y-0.5 pl-5">
+                  {(dupAviso ?? []).map((e) => (
+                    <li key={e.id}>{e.proveedor_nombre} · {fmtLocalDate(e.fecha_factura)} · {fmtMoney(Number(e.monto_total), e.moneda)} · {ESTADO_LABEL[e.estado as Estado] ?? e.estado}</li>
+                  ))}
+                </ul>
+                <p>Es solo un aviso. Guarda de todos modos únicamente si es una corrección o una factura distinta.</p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Revisar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { setDupAviso(null); createMut.mutate(); }}>Guardar de todos modos</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Registrar pago */}
       <Dialog open={!!payRow} onOpenChange={(o) => { if (!o) { setPayRow(null); setAskDisputado(false); setPayMonto(""); } }}>

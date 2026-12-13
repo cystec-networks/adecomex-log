@@ -8,6 +8,8 @@ const MAX_PIXELES = 16_000_000;
 const MAX_BYTES = 20 * 1024 * 1024;
 type Motivo = "optimizado" | "firmado" | "sin_ahorro" | "no_admitido" | "fallo" | "lectura";
 export type OptimizacionDocumento = { bytes: Uint8Array; original: Uint8Array; motivo: Motivo; ahorro: number };
+/** `fotosSinComprimir`: recodifica como JPEG las fotos guardadas sin compresión con pérdida dentro de un PDF de solo imagen. */
+export type OpcionesOptimizacion = { fotosSinComprimir?: boolean };
 const nombre = (s: string) => PDFName.of(s);
 
 /** Never rewrite even empty signature fields, certification/usage rights or encrypted inputs. */
@@ -92,7 +94,53 @@ async function codificarJpeg(bytes: Uint8Array, w: number, h: number) {
   return encoded.length < bytes.length ? encoded : null;
 }
 
-function colocacionesImagen(text: string): Map<string, { width: number; height: number }> | null {
+/** Foto RGB de 8 bits guardada con compresión sin pérdida (FlateDecode), sin máscaras ni predictores. */
+function fotoSinComprimir(d: PDFDict): boolean {
+  if (d.get(nombre("Filter"))?.toString() !== "/FlateDecode") return false;
+  if (["SMask", "Mask", "Decode", "DecodeParms", "ImageMask"].some((k) => d.has(nombre(k)))) return false;
+  const bits = d.lookup(nombre("BitsPerComponent"));
+  if (!(bits instanceof PDFNumber) || bits.asNumber() !== 8) return false;
+  const cs = d.lookup(nombre("ColorSpace"));
+  if (cs instanceof PDFName) return cs.toString() === "/DeviceRGB";
+  if (cs instanceof PDFArray && cs.size() === 2 && cs.lookup(0)?.toString() === "/ICCBased") {
+    const perfil = cs.lookup(1);
+    const n = perfil instanceof PDFRawStream ? perfil.dict.lookup(nombre("N")) : undefined;
+    return n instanceof PDFNumber && n.asNumber() === 3;
+  }
+  return false;
+}
+
+/** RGB crudo → JPEG verificado: el resultado se decodifica y se compara con el original antes de aceptarlo. */
+async function rgbAJpeg(rgb: Uint8Array, width: number, height: number, w: number, h: number): Promise<Uint8Array | null> {
+  let rgba: Uint8Array = new Uint8Array(width * height * 4);
+  for (let i = 0, j = 0; i < width * height; i++, j += 3) {
+    rgba[i * 4] = rgb[j] ?? 0; rgba[i * 4 + 1] = rgb[j + 1] ?? 0; rgba[i * 4 + 2] = rgb[j + 2] ?? 0; rgba[i * 4 + 3] = 255;
+  }
+  if (w !== width || h !== height) rgba = reducirImagen(rgba, width, height, w, h);
+  const desviacion = (otro: ArrayLike<number>) => {
+    let error = 0;
+    for (let i = 0; i < rgba.length; i += 4) for (let c = 0; c < 3; c++) error += ((rgba[i + c] ?? 0) - (otro[i + c] ?? 0)) ** 2;
+    return error / (w * h * 3);
+  };
+  if (typeof document !== "undefined" && typeof createImageBitmap === "function") {
+    const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true }); if (!ctx) return null;
+    ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), w, h), 0, 0);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", CALIDAD_JPEG / 100));
+    if (!blob) return null;
+    const check = await createImageBitmap(blob);
+    try {
+      if (check.width !== w || check.height !== h) return null;
+      ctx.drawImage(check, 0, 0);
+      return desviacion(ctx.getImageData(0, 0, w, h).data) <= 36 ? new Uint8Array(await blob.arrayBuffer()) : null;
+    } finally { check.close(); }
+  }
+  const encoded = new Uint8Array(jpeg.encode({ data: rgba, width: w, height: h }, CALIDAD_JPEG).data);
+  const check = jpeg.decode(encoded, { useTArray: true, maxResolutionInMP: 20, maxMemoryUsageInMB: 512 });
+  return check.width === w && check.height === h && desviacion(check.data) <= 36 ? encoded : null;
+}
+
+function colocacionesImagen(text: string, permitirIntencion = false): Map<string, { width: number; height: number }> | null {
   const tokens = text.replace(/%[^\r\n]*/g, "").trim().split(/\s+/);
   let matrix = [1, 0, 0, 1, 0, 0];
   const stack: number[][] = [], args: string[] = [];
@@ -106,6 +154,8 @@ function colocacionesImagen(text: string): Map<string, { width: number; height: 
       matrix = [A*a+C*b,B*a+D*b,A*c+C*d,B*c+D*d,A*e+C*f+E,B*e+D*f+F];
       args.length = 0; continue;
     }
+    // «/Perceptual ri» (intención de color de los PDF hechos en iPhone/Mac) no cambia la colocación de la imagen.
+    if (permitirIntencion && token === "ri" && args.length === 1 && args[0]?.startsWith("/")) { args.length = 0; continue; }
     if (token === "Do" && args.length === 1 && args[0].startsWith("/")) {
       const [a,b,c,d] = matrix;
       if (b !== 0 || c !== 0 || a <= 0 || d <= 0) return null;
@@ -119,10 +169,11 @@ function colocacionesImagen(text: string): Map<string, { width: number; height: 
 }
 
 /** Only an unambiguous image-only page is resized. Complex graphics, masks, forms and text stay untouched. */
-async function optimizarPdf(bytes: Uint8Array): Promise<Uint8Array | null> {
+async function optimizarPdf(bytes: Uint8Array, opciones: OpcionesOptimizacion = {}): Promise<Uint8Array | null> {
   if (await pdfProtegido(bytes)) return null;
   const pdf = await PDFDocument.load(bytes, { updateMetadata: false });
   const plans = new Map<PDFRawStream, { width: number; height: number }>();
+  const fotos = new Map<PDFRawStream, { width: number; height: number }>();
   const blocked = new Set<PDFRawStream>();
   const hasForms = pdf.context.enumerateIndirectObjects().some(([,obj]) => obj instanceof PDFRawStream && obj.dict.get(nombre("Subtype"))?.toString() === "/Form");
   for (const page of pdf.getPages()) {
@@ -136,13 +187,23 @@ async function optimizarPdf(bytes: Uint8Array): Promise<Uint8Array | null> {
       if (!(stream instanceof PDFRawStream)) { text = "unsupported"; break; }
       text += new TextDecoder("latin1").decode(decodePDFRawStream(stream).decode()) + "\n";
     }
-    const placements = colocacionesImagen(text);
+    const placements = colocacionesImagen(text, opciones.fotosSinComprimir === true);
     for (const [key, ref] of xobjects.entries()) {
       const image = pdf.context.lookup(ref);
       if (!(image instanceof PDFRawStream) || image.dict.get(nombre("Subtype"))?.toString() !== "/Image") continue;
       const placement = placements?.get(key.toString());
       if (!placement || hasForms) { blocked.add(image); continue; }
       const d = image.dict;
+      if (opciones.fotosSinComprimir && fotoSinComprimir(d)) {
+        const fw = d.lookup(nombre("Width"), PDFNumber).asNumber(), fh = d.lookup(nombre("Height"), PDFNumber).asNumber();
+        if (fw * fh <= MAX_PIXELES) {
+          const denso = fw * 72 / placement.width > 220 && fh * 72 / placement.height > 220;
+          const destino = denso ? dimensiones200Dpi(fw, fh, placement.width, placement.height) : { width: fw, height: fh };
+          const previo = fotos.get(image);
+          fotos.set(image, { width: Math.max(previo?.width ?? 0, destino.width), height: Math.max(previo?.height ?? 0, destino.height) });
+        }
+        continue;
+      }
       if (d.get(nombre("Filter"))?.toString() !== "/DCTDecode" || d.get(nombre("ColorSpace"))?.toString() !== "/DeviceRGB" || ["SMask", "Mask", "Decode", "DecodeParms", "ImageMask"].some((k) => d.has(nombre(k)))) continue;
       const w = d.lookup(nombre("Width"), PDFNumber).asNumber(), h = d.lookup(nombre("Height"), PDFNumber).asNumber();
       if (w * h > MAX_PIXELES || w * 72 / placement.width <= 220 || h * 72 / placement.height <= 220) continue;
@@ -160,6 +221,20 @@ async function optimizarPdf(bytes: Uint8Array): Promise<Uint8Array | null> {
     image.updateContents(optimized);
     image.dict.set(nombre("Width"), PDFNumber.of(target.width));
     image.dict.set(nombre("Height"), PDFNumber.of(target.height));
+  }
+  for (const [image, target] of fotos) {
+    if (blocked.has(image)) continue;
+    try {
+      const w = image.dict.lookup(nombre("Width"), PDFNumber).asNumber(), h = image.dict.lookup(nombre("Height"), PDFNumber).asNumber();
+      const rgb = decodePDFRawStream(image).decode();
+      if (rgb.length !== w * h * 3) continue;
+      const jpg = await rgbAJpeg(rgb, w, h, target.width, target.height);
+      if (!jpg || jpg.length >= image.contents.length) continue;
+      image.updateContents(jpg);
+      image.dict.set(nombre("Filter"), nombre("DCTDecode"));
+      image.dict.set(nombre("Width"), PDFNumber.of(target.width));
+      image.dict.set(nombre("Height"), PDFNumber.of(target.height));
+    } catch { continue; } // Any decoding/codec doubt leaves the photo exactly as it arrived.
   }
   // No page copying/rasterization: bookmarks, links, text, annotations and page geometry are retained.
   const info = pdf.context.trailerInfo.Info;
@@ -186,14 +261,14 @@ async function optimizarPdf(bytes: Uint8Array): Promise<Uint8Array | null> {
 }
 
 /** Returns original bytes on any uncertainty, failure, lost text, signatures or absent savings. */
-export async function optimizarDocumento(bytes: Uint8Array, mime: string): Promise<OptimizacionDocumento> {
+export async function optimizarDocumento(bytes: Uint8Array, mime: string, opciones: OpcionesOptimizacion = {}): Promise<OptimizacionDocumento> {
   const base = (motivo: Motivo): OptimizacionDocumento => ({ bytes, original: bytes, motivo, ahorro: 0 });
   if (!bytes.length || bytes.length > MAX_BYTES) return base("no_admitido");
   try {
     let candidate: Uint8Array | null = null;
     if (mime === "application/pdf") {
       if (await pdfProtegido(bytes)) return base("firmado");
-      candidate = await optimizarPdf(bytes);
+      candidate = await optimizarPdf(bytes, opciones);
     } else if (mime === "image/png") {
       const png = decodePng(bytes);
       if (png.width * png.height > MAX_PIXELES || png.iccEmbeddedProfile || png.palette || png.transparency || png.depth !== 8) return base("no_admitido");
@@ -214,8 +289,8 @@ export async function optimizarDocumento(bytes: Uint8Array, mime: string): Promi
 }
 
 /** File name/MIME and the source hash remain stable; every caller reads the same bytes it stores. */
-export async function optimizarArchivo(file: File): Promise<File> {
+export async function optimizarArchivo(file: File, opciones: OpcionesOptimizacion = {}): Promise<File> {
   const mime = file.type || (/\.pdf$/i.test(file.name) ? "application/pdf" : /\.png$/i.test(file.name) ? "image/png" : /\.jpe?g$/i.test(file.name) ? "image/jpeg" : "");
-  const result = await optimizarDocumento(new Uint8Array(await file.arrayBuffer()), mime);
+  const result = await optimizarDocumento(new Uint8Array(await file.arrayBuffer()), mime, opciones);
   return result.ahorro ? new File([result.bytes as BlobPart], file.name, { type: mime, lastModified: file.lastModified }) : file;
 }

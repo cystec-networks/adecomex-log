@@ -2901,11 +2901,15 @@ export type Database = {
           created_by: string | null
           estado: Database["public"]["Enums"]["cxp_estado"]
           expediente_id: string | null
+          factura_archivo_nombre: string | null
+          factura_archivo_path: string | null
+          factura_archivo_sha256: string | null
           fecha_factura: string | null
           fecha_vencimiento: string | null
           gasto_id: string | null
           gasto_operativo_id: string | null
           id: string
+          lectura_factura: Json | null
           moneda: string
           monto_pagado: number
           monto_total: number
@@ -2924,11 +2928,15 @@ export type Database = {
           created_by?: string | null
           estado?: Database["public"]["Enums"]["cxp_estado"]
           expediente_id?: string | null
+          factura_archivo_nombre?: string | null
+          factura_archivo_path?: string | null
+          factura_archivo_sha256?: string | null
           fecha_factura?: string | null
           fecha_vencimiento?: string | null
           gasto_id?: string | null
           gasto_operativo_id?: string | null
           id?: string
+          lectura_factura?: Json | null
           moneda?: string
           monto_pagado?: number
           monto_total?: number
@@ -2946,11 +2954,15 @@ export type Database = {
           created_by?: string | null
           estado?: Database["public"]["Enums"]["cxp_estado"]
           expediente_id?: string | null
+          factura_archivo_nombre?: string | null
+          factura_archivo_path?: string | null
+          factura_archivo_sha256?: string | null
           fecha_factura?: string | null
           fecha_vencimiento?: string | null
           gasto_id?: string | null
           gasto_operativo_id?: string | null
           id?: string
+          lectura_factura?: Json | null
           moneda?: string
           monto_pagado?: number
           monto_total?: number

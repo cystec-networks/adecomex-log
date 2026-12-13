@@ -56,3 +56,38 @@ describe("optimización conservadora de documentos", () => {
     assert.equal((img.dict as PDFDict).lookup(PDFName.of("Height"),PDFNumber).asNumber(),1200);
   });
 });
+describe("fotos sin comprimir dentro de un PDF (solo con la opción de Cuentas por Pagar)", () => {
+  const pdfConFoto = async () => {
+    const { deflateSync } = await import("node:zlib");
+    const w = 600, h = 800, rgb = new Uint8Array(w * h * 3);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 3, v = 200 + Math.round(40 * Math.sin(x / 37) * Math.cos(y / 53)) + ((x * 7 + y * 13) % 11);
+      rgb[i] = v; rgb[i + 1] = v - 4; rgb[i + 2] = v - 9;
+    }
+    const pdf = await PDFDocument.create(); pdf.context.trailerInfo.Info = undefined;
+    const page = pdf.addPage([w, h]);
+    const { PDFRawStream } = await import("@cantoo/pdf-lib");
+    const dict = pdf.context.obj({ Type: "XObject", Subtype: "Image", Width: w, Height: h, ColorSpace: "DeviceRGB", BitsPerComponent: 8, Filter: "FlateDecode" });
+    const ref = pdf.context.register(PDFRawStream.of(dict as PDFDict, deflateSync(rgb)));
+    page.node.set(PDFName.of("Resources"), pdf.context.obj({ XObject: { Im1: ref } }));
+    page.node.set(PDFName.of("Contents"), pdf.context.register(pdf.context.stream(`q Q q /Perceptual ri q ${w} 0 0 ${h} 0 0 cm /Im1 Do Q Q`)));
+    return { bytes: await pdf.save({ useObjectStreams: false }), w, h };
+  };
+  it("sin la opción, la foto queda intacta", async () => {
+    const { bytes } = await pdfConFoto();
+    const out = await optimizarDocumento(bytes, "application/pdf");
+    assert.ok(out.bytes.length > bytes.length * 0.9);
+  });
+  it("con la opción, la recodifica como JPEG del mismo tamaño en píxeles y pesa mucho menos", async () => {
+    const { bytes, w, h } = await pdfConFoto();
+    const out = await optimizarDocumento(bytes, "application/pdf", { fotosSinComprimir: true });
+    assert.equal(out.motivo, "optimizado");
+    assert.ok(out.bytes.length < bytes.length * 0.75, `${out.bytes.length} vs ${bytes.length}`);
+    const check = await PDFDocument.load(out.bytes);
+    const imagen = check.context.enumerateIndirectObjects().map(([, o]) => o).find((o) => (o as any).dict?.get(PDFName.of("Subtype"))?.toString() === "/Image") as any;
+    assert.equal(imagen.dict.get(PDFName.of("Filter")).toString(), "/DCTDecode");
+    assert.equal(imagen.dict.lookup(PDFName.of("Width"), PDFNumber).asNumber(), w);
+    const img = jpeg.decode(imagen.contents, { useTArray: true });
+    assert.deepEqual([img.width, img.height], [w, h]);
+  });
+});
