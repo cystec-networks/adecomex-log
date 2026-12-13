@@ -22,6 +22,7 @@ import { OficioConfigCard } from "@/components/oficio-config-card";
 import { PlazosRegimenCard } from "@/components/plazos-regimen-card";
 import { AsistentePreguntasCard } from "@/components/asistente-preguntas-card";
 import { CargaEstrictaCorreoCard } from "@/components/correos/carga-estricta-correo-card";
+import { SesionConfigCard } from "@/components/sesion-config-card";
 
 export const Route = createFileRoute("/_authenticated/admin/configuracion")({
   head: () => ({ meta: [
@@ -330,6 +331,7 @@ function AdminConfiguracion() {
           </div>
         </CardContent>
       </Card>
+      <SesionConfigCard />
       <CargaEstrictaCorreoCard />
       <PlazosRegimenCard />
       <OficioConfigCard />

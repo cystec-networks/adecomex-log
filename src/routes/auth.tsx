@@ -11,6 +11,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { AdecomexFlowLogo } from "@/components/adecomex-flow-logo";
 import { borrarMotivoCierre, leerMotivoCierre, registrarActividad } from "@/lib/sesion-inactividad";
+import { enviarCierresGuardados } from "@/lib/sesion-verificacion";
 
 type PortalVariant = "cliente" | "estudiante" | null;
 
@@ -100,6 +101,8 @@ function AuthPage() {
     let correctClient: typeof supabase | typeof supabasePortal;
     let rootDestino: string;
     if (esStaff) {
+      // Cierres que no pudieron anotarse en Auditoría cuando ocurrieron (sesión caducada).
+      enviarCierresGuardados(userId);
       correctClient = supabase;
       rootDestino = "/dashboard";
     } else {

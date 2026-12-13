@@ -3,7 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/app-shell";
 import { SesionInactividad } from "@/components/sesion-inactividad";
 import { inactividadVencida } from "@/lib/sesion-inactividad";
-import { MENSAJE_SIN_CONEXION, cerrarSesionPorInactividad, comprobarStaff, verificarSesionApp } from "@/lib/sesion-verificacion";
+import { puedeBloquear } from "@/lib/sesion-reingreso";
+import { MENSAJE_SIN_CONEXION, cerrarSesionPorInactividad, comprobarStaff, recordarUsuarioSesion, verificarSesionApp } from "@/lib/sesion-verificacion";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -15,7 +16,8 @@ export const Route = createFileRoute("/_authenticated")({
     const user = sesion.user;
 
     // Cierre por inactividad (compartida entre pestañas): solo en este navegador.
-    if (inactividadVencida()) {
+    // Con una pantalla ya abierta decide la vigilancia de sesión, que la conserva para reingresar.
+    if (!puedeBloquear() && inactividadVencida()) {
       await cerrarSesionPorInactividad(context.queryClient);
       throw redirect({ to: "/auth" });
     }
@@ -42,6 +44,7 @@ export const Route = createFileRoute("/_authenticated")({
       throw redirect({ to: "/auth" });
     }
 
+    recordarUsuarioSesion(user);
     return { user };
   },
   component: LayoutAutenticado,

@@ -32,7 +32,7 @@ import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { AdecomexFlowLogo } from "@/components/adecomex-flow-logo";
 import { AsistenteVirtual } from "@/components/asistente-virtual";
-import { borrarHistorialSesion } from "@/lib/asistente-virtual";
+import { cerrarSesionManual } from "@/lib/sesion-verificacion";
 import { useListadoExpedientesPreview } from "@/components/use-listado-expedientes-preview";
 import { useInterfazEscritorioPreview } from "@/components/use-interfaz-escritorio-preview";
 import { TamanoInterfazControl } from "@/components/tamano-interfaz-control";
@@ -542,10 +542,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     : listadoCompacto ? "h-10 gap-2 px-3" : "h-14 gap-3 px-4";
 
   const signOut = async () => {
-    await qc.cancelQueries();
-    qc.clear();
-    borrarHistorialSesion();
-    await supabase.auth.signOut();
+    await cerrarSesionManual(qc);
     toast.success("Sesión cerrada");
     navigate({ to: "/auth", replace: true });
   };

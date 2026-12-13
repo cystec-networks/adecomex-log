@@ -51,7 +51,7 @@ describe("verificación de sesión", () => {
   it("una sesión realmente inválida va al ingreso sin reintentos", async () => {
     const getUser = vi.fn().mockResolvedValue({ data: { user: null }, error: sinSesion });
     const r = await verificarSesion({ getUser, getSession: vi.fn() }, { esperar: noEsperar });
-    expect(r).toEqual({ estado: "sin-sesion" });
+    expect(r).toMatchObject({ estado: "sin-sesion", detalle: { nombre: "AuthSessionMissingError" } });
     expect(getUser).toHaveBeenCalledTimes(1);
   });
 });

@@ -16,6 +16,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { ActualizacionApp } from "@/components/actualizacion-app";
 import { esFalloModuloDinamico, instalarRecuperacionModulos, recargarPorModuloDesactualizado } from "@/lib/modulos-dinamicos";
 import { instalarLimpiezaCachePdf } from "@/lib/pdf-cache-sesion";
+import { bloqueoActual } from "@/lib/sesion-reingreso";
+import { alCerrarseSesionSola, resolverBloqueoPorSesion } from "@/lib/sesion-verificacion";
 
 function NotFoundComponent() {
   return (
@@ -126,7 +128,14 @@ function RootComponent() {
       const usuario = session?.user.id ?? null;
       const mismoUsuario = usuario !== null && usuarioPrevio === usuario;
       usuarioPrevio = usuario;
+      // Pantalla bloqueada por un cierre: no se recarga nada; al volver la sesión continúa el mismo usuario.
+      if (bloqueoActual()) {
+        if (session?.user && (event === "SIGNED_IN" || event === "TOKEN_REFRESHED")) resolverBloqueoPorSesion(session.user);
+        return;
+      }
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      // La sesión se cerró sola con una pantalla abierta: se entra de nuevo sobre ella, sin ir al ingreso.
+      if (event === "SIGNED_OUT" && alCerrarseSesionSola()) return;
       // Volver a la pestaña repite SIGNED_IN para el mismo usuario: no hay nada que revalidar ni recargar.
       if (event === "SIGNED_IN" && mismoUsuario) return;
       router.invalidate();

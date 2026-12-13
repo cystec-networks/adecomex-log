@@ -91,8 +91,32 @@ export function cambiarPruebaInactividad(activa: boolean): void {
   registrarActividad();
 }
 
+// ---- Tiempo configurado por Administrador (Configuración → Sesión) --------------------------
+
+export const CLAVE_AJUSTE_MINUTOS = "sesion_inactividad_minutos";
+export const CLAVE_MINUTOS = "adecomex.inactividadMinutos";
+export const MINUTOS_MINIMO = 5;
+export const MINUTOS_MAXIMO = 480;
+
+/** Entero entre 5 y 480; cualquier otro valor (vacío, texto, fuera de rango) vuelve a 60. */
+export function normalizarMinutosInactividad(valor: unknown): number {
+  const texto = typeof valor === "number" ? String(valor) : typeof valor === "string" ? valor.trim() : "";
+  if (!/^\d{1,4}$/.test(texto)) return INACTIVIDAD_MINUTOS;
+  const n = Number(texto);
+  return n >= MINUTOS_MINIMO && n <= MINUTOS_MAXIMO ? n : INACTIVIDAD_MINUTOS;
+}
+
+/** Copia local del ajuste, para decidir sin esperar a la red y compartirlo entre pestañas. */
+export function minutosConfigurados(): number {
+  try { return normalizarMinutosInactividad(localStorage.getItem(CLAVE_MINUTOS)); } catch { return INACTIVIDAD_MINUTOS; }
+}
+
+export function guardarMinutosConfigurados(minutos: number): void {
+  try { localStorage.setItem(CLAVE_MINUTOS, String(normalizarMinutosInactividad(minutos))); } catch { /* sin almacenamiento */ }
+}
+
 export function minutosLimite(prueba = pruebaInactividadActiva()): number {
-  return prueba ? PRUEBA_MINUTOS : INACTIVIDAD_MINUTOS;
+  return prueba ? PRUEBA_MINUTOS : minutosConfigurados();
 }
 
 export function evaluarInactividadActual(ahora: number, ultimaActividad: number) {
@@ -104,6 +128,9 @@ export function minutosSinActividad(ahora: number, ultimaActividad: number): num
   return Math.max(0, Math.floor((ahora - ultimaActividad) / 60_000));
 }
 
+/** Verdadero desde el tramo 2: tras el cierre se entra de nuevo sobre la misma pantalla. */
+export const TEXTO_AVISO_REINGRESO = "Podrás volver a entrar sin perder tu pantalla.";
+
 export function textoAvisoInactividad(minutos: number): string {
   return `Llevas ${minutos} ${minutos === 1 ? "minuto" : "minutos"} sin actividad.`;
 }
@@ -114,20 +141,57 @@ export function inactividadVencida(ahora = Date.now()): boolean {
   return evaluarInactividadActual(ahora, ultima).fase === "vencida";
 }
 
-export function guardarMotivoCierre(ahora = Date.now(), minutos = minutosLimite()): void {
-  try { localStorage.setItem(CLAVE_MOTIVO, JSON.stringify({ motivo: "inactividad", en: ahora, minutos })); } catch { /* sin almacenamiento */ }
+type MotivoGuardado = "inactividad" | "caducada" | "error_renovacion";
+
+export function guardarMotivoCierre(ahora = Date.now(), minutos = minutosLimite(), motivo: MotivoGuardado = "inactividad"): void {
+  try { localStorage.setItem(CLAVE_MOTIVO, JSON.stringify({ motivo, en: ahora, minutos })); } catch { /* sin almacenamiento */ }
 }
 
-export function leerMotivoCierre(ahora = Date.now()): string | null {
+function motivoGuardado(): { motivo: MotivoGuardado; en: number; minutos: number } | null {
   try {
     const crudo = localStorage.getItem(CLAVE_MOTIVO);
     if (!crudo) return null;
     const dato = JSON.parse(crudo) as { motivo?: string; en?: number; minutos?: number };
-    if (dato.motivo !== "inactividad" || typeof dato.en !== "number" || ahora - dato.en > MOTIVO_VIGENCIA_MS) return null;
-    const minutos = typeof dato.minutos === "number" && dato.minutos > 0 ? dato.minutos : INACTIVIDAD_MINUTOS;
-    return `Tu sesión se cerró tras ${minutos} minutos sin actividad. Vuelve a entrar para continuar.`;
+    if (dato.motivo !== "inactividad" && dato.motivo !== "caducada" && dato.motivo !== "error_renovacion") return null;
+    if (typeof dato.en !== "number") return null;
+    return { motivo: dato.motivo, en: dato.en, minutos: typeof dato.minutos === "number" && dato.minutos > 0 ? dato.minutos : INACTIVIDAD_MINUTOS };
   } catch {
     return null;
+  }
+}
+
+export function textoMotivoIngreso(motivo: MotivoGuardado, minutos: number): string {
+  if (motivo === "inactividad") return `Tu sesión se cerró tras ${minutos} minutos sin actividad. Vuelve a entrar para continuar.`;
+  if (motivo === "caducada") return "Tu sesión caducó en el servidor. Vuelve a entrar para continuar.";
+  return "No se pudo renovar tu sesión (el servidor la rechazó o se cerró desde otro equipo). Vuelve a entrar para continuar.";
+}
+
+export function leerMotivoCierre(ahora = Date.now()): string | null {
+  const dato = motivoGuardado();
+  if (!dato || ahora - dato.en > MOTIVO_VIGENCIA_MS) return null;
+  return textoMotivoIngreso(dato.motivo, dato.minutos);
+}
+
+/** Otra pestaña acaba de cerrar por inactividad: aquí no se vuelve a registrar el mismo cierre. */
+export function cierreInactividadReciente(ahora = Date.now(), ventanaMs = 5 * 60_000): { minutos: number } | null {
+  const dato = motivoGuardado();
+  if (!dato || dato.motivo !== "inactividad" || Math.abs(ahora - dato.en) > ventanaMs) return null;
+  return { minutos: dato.minutos };
+}
+
+// El botón manual avisa a las demás pestañas de que ese cierre es voluntario (van al ingreso).
+export const CLAVE_MANUAL = "adecomex.cierreManual";
+
+export function marcarCierreManual(ahora = Date.now()): void {
+  try { localStorage.setItem(CLAVE_MANUAL, String(ahora)); } catch { /* sin almacenamiento */ }
+}
+
+export function cierreManualReciente(ahora = Date.now(), ventanaMs = 30_000): boolean {
+  try {
+    const en = Number(localStorage.getItem(CLAVE_MANUAL));
+    return Number.isFinite(en) && en > 0 && ahora - en >= 0 && ahora - en <= ventanaMs;
+  } catch {
+    return false;
   }
 }
 
