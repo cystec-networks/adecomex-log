@@ -130,3 +130,14 @@ export async function cerrarSesionPorInactividad(queryClient: QueryClient): Prom
   borrarHistorialSesion();
   try { await supabase.auth.signOut({ scope: "local" }); } catch { /* sin red: la sesión local ya se borró */ }
 }
+
+/** «Cerrar sesión ahora» del aviso: igual que el botón manual, cierra en todos los equipos. */
+export async function cerrarSesionManual(queryClient: QueryClient): Promise<void> {
+  olvidarActividad();
+  verificado = null;
+  staffVerificado = null;
+  try { await queryClient.cancelQueries(); } catch { /* nada que cancelar */ }
+  queryClient.clear();
+  borrarHistorialSesion();
+  try { await supabase.auth.signOut(); } catch { /* sin red: la sesión local ya se borró */ }
+}

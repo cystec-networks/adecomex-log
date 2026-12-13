@@ -53,23 +53,79 @@ export function olvidarActividad(): void {
 }
 
 /** Sin registro previo (primera carga o ingreso por otra vía) se empieza a contar desde ahora. */
+// ---- Valor de prueba (solo vista previa) ---------------------------------------------------
+
+export const CLAVE_PRUEBA = "adecomex.inactividadPrueba";
+export const PRUEBA_MINUTOS = 3;
+
+/** Vista previa de Lovable o entorno local; nunca la aplicación publicada ni su dominio propio. */
+export function esHostVistaPrevia(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  if (host === "localhost" || host === "127.0.0.1") return true;
+  if (host.endsWith(".lovableproject.com") || host.endsWith(".lovableproject-dev.com")) return true;
+  const sufijo = [".lovable.app", ".gpt-eng.com", ".gptengineer.run"].find((x) => host.endsWith(x));
+  if (!sufijo) return false;
+  const etiquetas = host.slice(0, -sufijo.length).split(".");
+  const primera = etiquetas[0] ?? "";
+  if (/^(?:id-preview|preview)(?:-[a-z0-9]+)?--.+$/.test(primera)) return true;
+  if (/^project--.+-dev$/.test(primera)) return true;
+  return /^live--[0-9a-f-]{36}(?:-thr[_-][a-z0-9]+)?$/.test(primera) && etiquetas.length === 2;
+}
+
+export function enVistaPrevia(): boolean {
+  return typeof window !== "undefined" && esHostVistaPrevia(window.location.hostname);
+}
+
+/** El valor de prueba solo se obedece en la vista previa, aunque la marca exista en otro sitio. */
+export function pruebaInactividadActiva(): boolean {
+  if (!enVistaPrevia()) return false;
+  try { return localStorage.getItem(CLAVE_PRUEBA) === "1"; } catch { return false; }
+}
+
+export function cambiarPruebaInactividad(activa: boolean): void {
+  if (!enVistaPrevia()) return;
+  try {
+    if (activa) localStorage.setItem(CLAVE_PRUEBA, "1");
+    else localStorage.removeItem(CLAVE_PRUEBA);
+  } catch { /* sin almacenamiento */ }
+  registrarActividad();
+}
+
+export function minutosLimite(prueba = pruebaInactividadActiva()): number {
+  return prueba ? PRUEBA_MINUTOS : INACTIVIDAD_MINUTOS;
+}
+
+export function evaluarInactividadActual(ahora: number, ultimaActividad: number) {
+  return evaluarInactividad(ahora, ultimaActividad, minutosLimite() * 60_000);
+}
+
+/** Minutos completos sin actividad, para el texto del aviso. */
+export function minutosSinActividad(ahora: number, ultimaActividad: number): number {
+  return Math.max(0, Math.floor((ahora - ultimaActividad) / 60_000));
+}
+
+export function textoAvisoInactividad(minutos: number): string {
+  return `Llevas ${minutos} ${minutos === 1 ? "minuto" : "minutos"} sin actividad.`;
+}
+
 export function inactividadVencida(ahora = Date.now()): boolean {
   const ultima = leerUltimaActividad();
   if (ultima === null) { registrarActividad(ahora); return false; }
-  return evaluarInactividad(ahora, ultima).fase === "vencida";
+  return evaluarInactividadActual(ahora, ultima).fase === "vencida";
 }
 
-export function guardarMotivoCierre(ahora = Date.now()): void {
-  try { localStorage.setItem(CLAVE_MOTIVO, JSON.stringify({ motivo: "inactividad", en: ahora })); } catch { /* sin almacenamiento */ }
+export function guardarMotivoCierre(ahora = Date.now(), minutos = minutosLimite()): void {
+  try { localStorage.setItem(CLAVE_MOTIVO, JSON.stringify({ motivo: "inactividad", en: ahora, minutos })); } catch { /* sin almacenamiento */ }
 }
 
 export function leerMotivoCierre(ahora = Date.now()): string | null {
   try {
     const crudo = localStorage.getItem(CLAVE_MOTIVO);
     if (!crudo) return null;
-    const dato = JSON.parse(crudo) as { motivo?: string; en?: number };
+    const dato = JSON.parse(crudo) as { motivo?: string; en?: number; minutos?: number };
     if (dato.motivo !== "inactividad" || typeof dato.en !== "number" || ahora - dato.en > MOTIVO_VIGENCIA_MS) return null;
-    return `Tu sesión se cerró tras ${INACTIVIDAD_MINUTOS} minutos sin actividad. Vuelve a entrar para continuar.`;
+    const minutos = typeof dato.minutos === "number" && dato.minutos > 0 ? dato.minutos : INACTIVIDAD_MINUTOS;
+    return `Tu sesión se cerró tras ${minutos} minutos sin actividad. Vuelve a entrar para continuar.`;
   } catch {
     return null;
   }
