@@ -6,14 +6,17 @@ Cada cuadro se abre una vez y se mide en los tres tamaños de interfaz × 6 vent
 768 y 630 px). Las lecturas «pendientes» se simulan cambiando solo la respuesta de lectura en el
 navegador; nada se escribe. Sale con código 1 si un cuadro falla la medición.
 
-    python3 tests/navegador/dialogos_dirigidos.py [--solo TEXTO,TEXTO] [--capturas CARPETA] [--salida ARCHIVO.jsonl]
+    python3 tests/navegador/dialogos_dirigidos.py [--solo TEXTO,TEXTO] [--capturas CARPETA] [--salida ARCHIVO.jsonl] [--envio]
+
+Con --envio no mide: rellena los campos vacíos, pulsa el botón principal de cada cuadro con el guardado
+bloqueado y anota qué se enviaría (destino y valor), para comprobar que el pie común sigue enviando.
 """
 import asyncio, json, re, sys, os, tempfile
 from playwright.async_api import async_playwright, expect
 from lovable_playwright_defaults import signed_in_context
 
 sys.path.insert(0, os.path.dirname(__file__))
-from dialogos_altura import BASE, EXPEDIENTE, MED, MENU, QUIETO, TAMANOS, VENTANAS, arg  # noqa: E402
+from dialogos_altura import BASE, EXPEDIENTE, contexto, MED, MENU, QUIETO, TAMANOS, VENTANAS, arg  # noqa: E402
 
 
 def _lecturas_pendientes(filas):
@@ -56,6 +59,7 @@ PDF_PRUEBA = b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</T
 
 async def main():
     solo, capturas, salida = arg("--solo"), arg("--capturas"), arg("--salida")
+    envio = "--envio" in sys.argv; envios = []
     solos = [x.strip().lower() for x in solo.split(",")] if solo else None
     tmp = tempfile.mkdtemp()
     xml, pdf = os.path.join(tmp, "prueba-medicion.xml"), os.path.join(tmp, "prueba-medicion.pdf")
@@ -63,7 +67,7 @@ async def main():
     registros, fallos, sin_abrir, bloqueadas = [], [], [], []
     async with async_playwright() as p:
         b = await p.chromium.launch(headless=True)
-        c = await signed_in_context(b, viewport={"width": 1366, "height": 768})
+        c = await contexto(b, viewport={"width": 1366, "height": 768})
         page = await c.new_page()
         st = {"armado": False, "simular": None}
 
@@ -86,6 +90,8 @@ async def main():
                     await route.continue_()
             elif st["armado"] or (("/rest/v1/" in r.url or "/storage/v1/" in r.url) and "/rpc/" not in r.url and "/object/sign/" not in r.url):
                 bloqueadas.append(f"{r.method} {r.url.split('?')[0][-70:]}")
+                if st.get("envio") is not None and "trackevents" not in r.url:
+                    st["envio"].append({"metodo": r.method, "destino": re.sub(r"^https?://[^/]+", "", r.url)[:90], "valor": (r.post_data or "")[:700] if not (r.headers.get("content-type") or "").startswith("multipart") else "(archivo adjunto)"})
                 await route.abort()
             else:
                 await route.continue_()
@@ -253,6 +259,74 @@ async def main():
             await ir(EXPEDIENTE); await tab("Documentos")
             await page.get_by_role("button", name="Cambiar tipo de documento").first.click()
 
+        PREP = r"""()=>{const ds=[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].filter(d=>!d.closest('[data-radix-popper-content-wrapper]'));const d=ds[ds.length-1];
+const vis=b=>b.getBoundingClientRect().height>0;const txt=b=>(b.textContent||'').trim().replace(/\s+/g,' ');
+const pie=[...d.querySelectorAll('[data-slot="dialog-footer"],[data-slot="alert-dialog-footer"]')].filter(vis).pop();
+const no=/^(cancelar|cerrar|volver|atr[aá]s|no,|descartar|omitir|ver |quitar|limpiar)/i;const acc=/^(guardar|crear|registrar|confirmar|aceptar|aplicar|importar|continuar|generar|subir|agregar|a[ñn]adir|actualizar|convertir|vincular|procesar|extraer|marcar|enviar|usar|leer|calcular|conciliar|ejecutar|simular|s[ií])/i;
+const bs=[...(pie||d).querySelectorAll('button')].filter(b=>vis(b)&&txt(b)&&!no.test(txt(b))&&(pie||acc.test(txt(b))));const b=bs[bs.length-1];
+document.querySelectorAll('[data-envio]').forEach(e=>e.removeAttribute('data-envio'));if(b)b.setAttribute('data-envio','1');
+const f=b&&b.closest('form')||d.querySelector('form');const r=b&&b.getBoundingClientRect();
+const sc=e=>{const s=getComputedStyle(e);return /(auto|scroll)/.test(s.overflowY)&&e.scrollHeight>e.clientHeight+1};
+const barras=[d,...d.querySelectorAll('*')].filter(e=>e.tagName!=='TEXTAREA'&&e.clientHeight>40&&sc(e)).length;
+return {titulo:((d.querySelector('h2')||{}).textContent||'').trim().slice(0,70),modo:d.hasAttribute('data-dialogo-fijo')?'fijo':d.hasAttribute('data-dialogo-auto')?'auto':d.hasAttribute('data-dialogo-visor')?'visor':d.getAttribute('role')==='alertdialog'?'aviso':'otro',
+ formulario:!!f,pieComun:!!pie,botones:[...(pie||d).querySelectorAll('button')].filter(vis).map(txt).filter(Boolean).slice(-4),boton:b?txt(b):null,deshabilitado:!!b&&b.disabled,
+ botonVisible:!!r&&r.top>=0&&r.bottom<=innerHeight,barrasVerticales:barras,campos:d.querySelectorAll('input:not([type=hidden]):not([type=file]),textarea,[role=combobox]').length}}"""
+
+        async def comprobar_envio(nombre):
+            """Con el guardado bloqueado: rellena lo vacío, pulsa el botón principal y anota qué se enviaría."""
+            await page.set_viewport_size({"width": 1366, "height": 630})
+            try:
+                await page.wait_for_function(QUIETO, timeout=4000)
+            except Exception:
+                pass
+            d = dialogos.last
+            r = {"cuadro": nombre, **(await page.evaluate(PREP))}
+            ins = d.locator("input:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=hidden]):not([disabled]):not([readonly]), textarea:not([disabled]):not([readonly])")
+            rellenos = []
+            for i in range(await ins.count()):
+                e = ins.nth(i)
+                try:
+                    if not await e.is_visible() or await e.input_value():
+                        continue
+                    t = (await e.get_attribute("type")) or "text"
+                    modo = (await e.get_attribute("inputmode")) or ""
+                    v = {"email": "prueba@ejemplo.com", "number": "7", "date": "2026-12-13", "tel": "8095550000"}.get(t, "7" if modo in ("decimal", "numeric") else "PRUEBA-ENVIO")
+                    await e.fill(v, timeout=1500); rellenos.append(v)
+                except Exception:
+                    pass
+            r["rellenos"] = len(rellenos)
+            r.update(await page.evaluate("()=>{const b=document.querySelector('[data-envio]');return b?{deshabilitado:b.disabled}:{}}"))
+            bt = page.locator('[data-envio="1"]')
+            if not r.get("boton") or not await bt.count():
+                r["resultado"] = "sin botón de acción (cuadro informativo)"; return r
+            if r["deshabilitado"]:
+                r["resultado"] = "botón principal deshabilitado (falta un dato obligatorio que la prueba no rellena)"
+                if capturas:
+                    await page.screenshot(path=f'{capturas}/envio-{re.sub("[^a-z0-9]+", "-", nombre.lower())[:60]}.png')
+                return r
+            st["envio"] = []; n = await dialogos.count(); descargas = []
+            local0 = await page.evaluate("()=>Object.fromEntries(Object.entries(localStorage))")
+            page.on("download", lambda dl: descargas.append(dl.suggested_filename))
+            await bt.click(timeout=4000)
+            try:
+                await page.wait_for_function("""(n)=>document.querySelectorAll('[role=dialog],[role=alertdialog]').length!==n||!!document.querySelector('[data-sonner-toast]')||!!document.querySelector('[role=dialog] [aria-invalid=true],[role=dialog] .text-destructive,[role=dialog] :invalid')""", arg=n, timeout=3500)
+            except Exception:
+                pass
+            try:
+                await page.wait_for_event("requestfailed", timeout=1500)
+            except Exception:
+                pass
+            r["envios"] = st["envio"][:3]; st["envio"] = None
+            r["descargas"] = descargas
+            # Cuadros que guardan solo en este navegador (sin enviar nada al servidor).
+            r["enEsteNavegador"] = await page.evaluate("(a)=>Object.entries(localStorage).filter(([k,v])=>a[k]!==v&&!/auth-token|ultimaActividad/.test(k)).map(([k,v])=>k+' = '+v.slice(0,300))", local0)
+            r["avisos"] = [t.strip()[:140] for t in await page.locator("[data-sonner-toast]").all_inner_texts()][:3]
+            r["cuadrosAbiertos"] = [n, await dialogos.count()]
+            r["invalidos"] = await page.evaluate("()=>[...document.querySelectorAll('[role=dialog] :invalid,[role=dialog] [aria-invalid=true]')].filter(e=>e.tagName!=='FORM'&&e.tagName!=='FIELDSET').map(e=>e.name||e.id||e.placeholder||e.getAttribute('aria-label')||e.tagName).slice(0,5)")
+            if capturas:
+                await page.screenshot(path=f'{capturas}/envio-{re.sub("[^a-z0-9]+", "-", nombre.lower())[:60]}.png')
+            return r
+
         RECETAS = [
             ("Expediente · Nuevo ítem", item_nuevo), ("Expediente · Editar ítem", item_editar),
             ("Expediente · Registrar recepción", recepcion), ("Expediente · Datos detectados", datos_detectados),
@@ -295,6 +369,10 @@ async def main():
                     print((await page.locator("body").aria_snapshot())[-1500:])
                 except Exception:
                     pass
+                continue
+            if envio:
+                envios.append(await comprobar_envio(nombre))
+                print("ENVIO", json.dumps(envios[-1], ensure_ascii=False))
                 continue
             titulo, combos, fallos0 = None, 0, len(fallos)
             for tamano in TAMANOS:
@@ -347,7 +425,9 @@ async def main():
             m1 = (registros[-1]["medidas"] or {}).get("100%·630 real", {})
             print(f'OK {nombre} → «{titulo}» · modo {m1.get("modo")} · {combos}/18 · alto {m1.get("alto")} de {m1.get("vh")} · contenido {m1.get("contenido")} · botones {m1.get("botones")} · fallos {len(fallos) - fallos0} · bloqueos {len(bloqueadas) - n0}')
         await c.close(); await b.close()
-    if salida:
+    if envio and salida:
+        json.dump(envios, open(salida, "w"), ensure_ascii=False, indent=1)
+    elif salida:
         with open(salida, "w") as f:
             for r in registros:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")

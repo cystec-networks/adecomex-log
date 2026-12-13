@@ -10,11 +10,22 @@ guardado, y mide cada cuadro en 80/100/125 % (1366 × 768 y altura real de venta
 En la forma por defecto (`auto`) falla además si el título se pierde al desplazar, si hay doble barra,
 si la cabecera o el pie no llegan al borde del cuadro o si un menú desplegable queda tapado por el pie.
 """
-import asyncio, json, re, sys
+import asyncio, json, os, re, sys
 from playwright.async_api import async_playwright, expect
 from lovable_playwright_defaults import signed_in_context
 
-BASE = "http://localhost:8080"
+# Por defecto mide la vista previa; con DIALOGOS_BASE=https://… mide el sitio publicado con la misma sesión.
+BASE = os.environ.get("DIALOGOS_BASE", "http://localhost:8080").rstrip("/")
+
+
+async def contexto(b, **opciones):
+    """Contexto con la sesión ya iniciada, en la vista previa o en el sitio publicado (mismo backend)."""
+    if BASE.startswith("http://localhost"):
+        return await signed_in_context(b, **opciones)
+    d = json.load(open(os.path.expanduser("~/.cache/lovable-auth/session.json")))
+    estado = {"cookies": [{**c, "url": BASE} for c in d.get("cookies", [])],
+              "origins": [{"origin": BASE, "localStorage": [{"name": d["storage_key"], "value": json.dumps(d["session"])}]}]}
+    return await b.new_context(storage_state=estado, **opciones)
 EXPEDIENTE = "/expedientes/d83d6702-968f-48c0-94a1-cebd8761247a"  # 202611I404
 PANTALLAS = [  # (nombre, ruta); las pestañas de cada pantalla se recorren solas
     ("Gastos Operativos", "/admin/gastos-operativos"),
@@ -121,7 +132,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(headless=True)
         for tamano in ([un_tamano] if un_tamano else TAMANOS):
-            c = await signed_in_context(b, viewport={"width": 1366, "height": 768})
+            c = await contexto(b, viewport={"width": 1366, "height": 768})
             page = await c.new_page()
             st = {"armado": False}
 
