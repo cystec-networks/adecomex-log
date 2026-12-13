@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { ActualizacionApp } from "@/components/actualizacion-app";
 import { esFalloModuloDinamico, instalarRecuperacionModulos, recargarPorModuloDesactualizado } from "@/lib/modulos-dinamicos";
 import { instalarLimpiezaCachePdf } from "@/lib/pdf-cache-sesion";
@@ -148,9 +149,11 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Outlet />
-      <ActualizacionApp />
-      <Toaster richColors position="top-right" />
+      <TooltipProvider>
+        <Outlet />
+        <ActualizacionApp />
+        <Toaster richColors position="top-right" />
+      </TooltipProvider>
     </QueryClientProvider>
   );
 }
