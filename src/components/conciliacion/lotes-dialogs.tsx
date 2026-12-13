@@ -531,9 +531,9 @@ export function ExactasLoteDialog({
         {exactas.length === 0 ? (
           <div className="text-[13px] text-muted-foreground">No hay débitos con sugerencia exacta única.</div>
         ) : (
-          <div className="max-h-[50vh] overflow-auto rounded-md border">
+          <div className="overflow-x-auto rounded-md border">
             <table className="w-full text-[12px]">
-              <thead className="sticky top-0 z-10 bg-background">
+              <thead className="bg-background">
                 <tr className="border-b text-left text-[11px] uppercase text-muted-foreground">
                   <th className="px-2 py-1"><Checkbox checked={conciliables.length > 0 && elegidos.length === conciliables.length} onCheckedChange={(v) => setSel(v ? conciliables.map((x) => x.movimiento.id) : [])} /></th>
                   <th className="px-2 py-1">Fecha banco</th><th className="px-2 py-1">Descripción banco</th><th className="px-2 py-1 text-right">Monto</th>

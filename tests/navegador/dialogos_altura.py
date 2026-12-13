@@ -79,7 +79,7 @@ for(const b of m.querySelectorAll('button')){if(!vis(b)||b.closest('[role=tablis
  const enFila=!!b.closest('tbody');const k=(enFila?'fila:':'')+n;if(vistos.has(k))continue;vistos.add(k);c.push([b,n,enFila?'fila':'pantalla'])}
 return c.slice(0,max).map(([b,n,o],i)=>{b.setAttribute('data-crawl',String(i));return {i,n,o}})}"""
 
-MED = r"""()=>{const ds=[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].filter(d=>d.getBoundingClientRect().height>0&&!d.closest('[data-sidebar]'));const d=ds[ds.length-1];if(!d)return null;
+MED = r"""()=>{const ds=[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].filter(d=>d.getBoundingClientRect().height>0&&!d.closest('[data-sidebar]')&&!d.closest('[data-radix-popper-content-wrapper]'));const d=ds[ds.length-1];if(!d)return null;
 const r=d.getBoundingClientRect();const vh=innerHeight;const sc=e=>{const s=getComputedStyle(e);return /(auto|scroll)/.test(s.overflowY)&&e.scrollHeight>e.clientHeight+1};
 const acc=/^(guardar|cancelar|crear|registrar|confirmar|aceptar|aplicar|importar|cerrar|continuar|generar|subir|agregar|a[ñn]adir|invitar|solicitar|actualizar|convertir|vincular|procesar|extraer|marcar|copiar|enviar)/i;
 const bs=[...d.querySelectorAll('button')].filter(b=>acc.test((b.textContent||'').trim())&&b.getBoundingClientRect().height>0);
@@ -103,7 +103,7 @@ return {titulo:((tit||{}).textContent||'').trim().replace(/\s+/g,' ').slice(0,70
 
 # Menú desplegable del último selector del cuadro: debe abrirse por encima del pie de botones.
 MENU = r"""()=>{const l=[...document.querySelectorAll('[role=listbox]')].filter(e=>e.getBoundingClientRect().height>0).pop();if(!l)return null;
-const o=[...l.querySelectorAll('[role=option]')].find(e=>{const y=e.getBoundingClientRect();return y.top>=0&&y.bottom<=innerHeight})||l;const x=o.getBoundingClientRect();const e=document.elementFromPoint(x.left+x.width/2,x.top+Math.min(x.height/2,10));
+const lr=l.getBoundingClientRect();const o=[...l.querySelectorAll('[role=option]')].find(e=>{const y=e.getBoundingClientRect();return y.top>=Math.max(0,lr.top)&&y.bottom<=Math.min(innerHeight,lr.bottom)})||l;const x=o.getBoundingClientRect();const e=document.elementFromPoint(x.left+x.width/2,x.top+Math.min(x.height/2,10));
 return {encima:!!e&&l.contains(e),dentro:x.top>=-1&&x.top<innerHeight}}"""
 
 QUIETO = """()=>{const ds=[...document.querySelectorAll('[role=dialog],[role=alertdialog]')];const d=ds[ds.length-1];
@@ -233,10 +233,12 @@ async def main():
                                     if tamano == "compacta" and etq == "100%·630 real" and m["modo"] == "auto":
                                         combo = dialogos.last.locator("[role=combobox]:not([disabled])").last
                                         if await combo.count():
+                                            flotantes = await page.locator("[data-radix-popper-content-wrapper]").count()
                                             try:
                                                 await combo.scroll_into_view_if_needed(timeout=1500)
                                                 await combo.click(timeout=1500)
                                                 await expect(page.locator("[role=listbox]").last).to_be_visible(timeout=1500)
+                                                await page.wait_for_function("()=>{const l=[...document.querySelectorAll('[role=listbox]')].pop();return !!l&&l.getAnimations().every(a=>a.playState==='finished')&&(l.parentElement?l.parentElement.getAnimations():[]).every(a=>a.playState==='finished')}", timeout=1500)
                                                 mm = await page.evaluate(MENU)
                                                 m["menu"] = mm
                                                 if mm and not mm["encima"]:
@@ -245,6 +247,8 @@ async def main():
                                                 await expect(page.locator("[role=listbox]")).to_have_count(0, timeout=1500)
                                             except Exception:
                                                 m["menu"] = "no se abrió"
+                                            if await page.locator("[data-radix-popper-content-wrapper]").count() > flotantes:
+                                                await page.keyboard.press("Escape")
                                             if await dialogos.count() == 0:
                                                 break
                                     if capturas and etq == "100%·630 real":
@@ -280,4 +284,5 @@ async def main():
     sys.exit(1 if fallos else 0)
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())
