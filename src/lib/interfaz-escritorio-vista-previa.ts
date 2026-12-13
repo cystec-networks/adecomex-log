@@ -1,4 +1,4 @@
-import { USUARIO_VISTA_PREVIA_BARRA } from "./barra-expediente-vista-previa";
+import { puedeVerPresentacionNueva } from "./presentacion-vistas";
 
 export const ANCHO_MINIMO_ESCRITORIO = 1000;
 /** Below this window width the sidebar shows icons only and opens over the content. */
@@ -23,7 +23,7 @@ export const ETIQUETAS_TAMANO: Record<TamanoInterfaz, string> = {
 };
 
 export function puedeVerInterfazEscritorio(usuarioId: string | null | undefined) {
-  return usuarioId === USUARIO_VISTA_PREVIA_BARRA;
+  return puedeVerPresentacionNueva(usuarioId);
 }
 
 export function claveInterfazEscritorio(usuarioId: string) {

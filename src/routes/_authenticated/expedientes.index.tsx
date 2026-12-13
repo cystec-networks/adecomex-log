@@ -13,7 +13,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Repeat2, Trash2, AlarmClock, Plus, Copy, AlertTriangle, Check, X, Maximize2, Minimize2, Layers } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Repeat2, Trash2, AlarmClock, Plus, Copy, AlertTriangle, Check, X, Maximize2, Minimize2, Layers, ListFilter } from "lucide-react";
 import { duplicarExpediente } from "@/lib/duplicar-expediente";
 import { Toggle } from "@/components/ui/toggle";
 import { WhatsAppButton } from "@/components/whatsapp-button";
@@ -809,7 +809,7 @@ function Expedientes() {
           <div className={`expedientes-listado-filtros flex items-center gap-0.5 justify-end ${preview.activa ? "flex-none flex-nowrap [&>button]:shrink-0" : "flex-wrap flex-1 min-w-[min(100%,520px)]"}`}>
             {escritorioFijo ? <div className="inline-flex h-8 shrink-0 items-stretch" role="group" aria-label="Filtrar">
               <Popover>
-              <PopoverTrigger asChild><Button variant="outline" size="sm" className={`h-8 gap-1 px-2 text-xs ${filtrosFranja > 0 ? "rounded-r-none border-r-0 border-[#1e3a8a] bg-[#1e3a8a] text-white hover:bg-[#1e40af] hover:text-white" : ""}`}>Filtros{filtrosFranja > 0 ? ` · ${filtrosFranja}` : ""}<ChevronDown className="size-3.5" /></Button></PopoverTrigger>
+              <PopoverTrigger asChild><Button variant="outline" size="sm" className={`h-8 gap-1 px-2 text-xs ${filtrosFranja > 0 ? "rounded-r-none border-r-0 border-[#1e3a8a] bg-[#1e3a8a] text-white hover:bg-[#1e40af] hover:text-white" : ""}`}><ListFilter className="size-3.5" />Filtros{filtrosFranja > 0 ? ` · ${filtrosFranja}` : ""}<ChevronDown className="size-3.5" /></Button></PopoverTrigger>
               <PopoverContent align="end" className="flex w-60 flex-col items-stretch gap-1.5 p-2">
             <Select value={estado} onValueChange={setEstado}>
               <SelectTrigger title={estado === "todos" ? "Todos los estados" : "Estado seleccionado"} className={`${escritorioFijo ? "w-full" : preview.activa ? "w-[118px]" : "w-[136px]"} px-2 h-8 text-xs ${preview.activa && estado !== "todos" ? "border-primary bg-primary text-primary-foreground" : ""}`}>{preview.activa ? <span className="truncate">{estado === "todos" ? "Estado: todos" : `Estado: ${estado.includes(",") ? "Dashboard" : ESTADO_LABEL[estado] ?? estado}`}</span> : <SelectValue />}</SelectTrigger>

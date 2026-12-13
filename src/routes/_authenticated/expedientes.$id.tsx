@@ -1,4 +1,5 @@
-import { barraPreviaActiva, puedeVerBarraPrevia, CLAVE_VISTA_PREVIA_BARRA } from "@/lib/barra-expediente-vista-previa";
+import { puedeVerBarraPrevia } from "@/lib/barra-expediente-vista-previa";
+import { usePresentacionVistas } from "@/components/use-presentacion-vistas";
 import { useMarcoComun } from "@/components/marco-comun";
 import { PdfGeneradoPreviewButton } from "@/components/pdf-generado-preview-button";
 import { documentoPdfGenerado } from "@/lib/pdf-generado";
@@ -54,7 +55,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ArrowLeft, CheckCircle2, Circle, Clock, Upload, Plus, FileText, AlertTriangle, DollarSign, Pencil, Trash2, Copy, ExternalLink, Search, Scale, ShieldCheck, LayoutGrid, FileCheck, Download, Check, FileOutput, ChevronDown, ChevronRight, RefreshCw, Globe, Ship, Container, MoreVertical, Printer, Repeat2, Mail, Undo2 } from "lucide-react";
 import { Dispatch, Fragment, SetStateAction, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CLAVE_PANEL_DOS_NIVELES, CLAVE_CUENTA_SOLICITUD_ORIGINAL, claveLocalSolicitudOriginal, etiquetasFilaEstado, etiquetasDatos, campoParaAviso, fichaParaAviso, normalizarPreferenciaSolicitudOriginal, tonoAlertas, type PreferenciaSolicitudOriginal } from "@/lib/panel-expediente-dos-niveles";
+import { CLAVE_CUENTA_SOLICITUD_ORIGINAL, claveLocalSolicitudOriginal, etiquetasFilaEstado, etiquetasDatos, campoParaAviso, fichaParaAviso, normalizarPreferenciaSolicitudOriginal, tonoAlertas, type PreferenciaSolicitudOriginal } from "@/lib/panel-expediente-dos-niveles";
 import { elegirPreferenciaSincronizada, guardarPreferenciaCuenta, leerPreferenciaCuenta } from "@/lib/preferencias-cuenta";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
@@ -779,7 +780,7 @@ function DetalleExpediente() {
   const { nuevo, tipo: tipoParam } = Route.useSearch();
   const isNuevo = id === "nuevo";
   const { user: usuarioBarra } = useCurrentUser();
-  const [preferenciaBarra, setPreferenciaBarra] = useState<string | null>(null);
+  const presentacion = usePresentacionVistas();
   const [accionEtapaHost, setAccionEtapaHost] = useState<HTMLDivElement | null>(null);
   const [solicitudReabrir, setSolicitudReabrir] = useState(0);
   const [solicitudCompletar, setSolicitudCompletar] = useState(0);
@@ -787,29 +788,14 @@ function DetalleExpediente() {
   const [listoCierre, setListoCierre] = useState(false);
   const [compactacion, setCompactacion] = useState(0);
   const [dosFilas, setDosFilas] = useState(false);
-  useEffect(() => {
-    try { setPreferenciaBarra(localStorage.getItem(CLAVE_VISTA_PREVIA_BARRA)); } catch { setPreferenciaBarra(null); }
-  }, [usuarioBarra?.id]);
-  const barraPrevia = barraPreviaActiva(usuarioBarra?.id, preferenciaBarra);
-  const cambiarBarra = () => {
-    const siguiente = barraPrevia ? "anterior" : "activa";
-    setPreferenciaBarra(siguiente);
-    try { localStorage.setItem(CLAVE_VISTA_PREVIA_BARRA, siguiente); } catch { /* Session-only preview if storage is unavailable. */ }
-  };
-  const [preferenciaPanel, setPreferenciaPanel] = useState<string | null>(null);
-  useEffect(() => {
-    try { setPreferenciaPanel(localStorage.getItem(CLAVE_PANEL_DOS_NIVELES)); } catch { setPreferenciaPanel(null); }
-  }, [usuarioBarra?.id]);
-  const panelDos = barraPrevia && !isNuevo && preferenciaPanel !== "anterior";
+  const barraPrevia = presentacion.barra;
+  const cambiarBarra = () => presentacion.actualizar({ barra: !barraPrevia });
+  const panelDos = barraPrevia && !isNuevo && presentacion.panel;
   const solicitudOriginal = useSolicitudOriginalPreference(panelDos, usuarioBarra?.id);
   const informacionGeneral = useSolicitudOriginalPreference(panelDos, usuarioBarra?.id, true);
   const [descripcionExpandida, setDescripcionExpandida] = useState(false);
   useEffect(() => setDescripcionExpandida(false), [id]);
-  const cambiarPanel = () => {
-    const siguiente = panelDos ? "anterior" : "activo";
-    setPreferenciaPanel(siguiente);
-    try { localStorage.setItem(CLAVE_PANEL_DOS_NIVELES, siguiente); } catch { /* Session-only preview. */ }
-  };
+  const cambiarPanel = () => presentacion.actualizar({ panel: !panelDos });
   const [nivelDatos, setNivelDatos] = useState(0);
   const [anchoDatos, setAnchoDatos] = useState(0);
   const lineaDatosRef = useRef<HTMLDivElement | null>(null);

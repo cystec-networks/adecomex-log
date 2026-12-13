@@ -5,6 +5,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "@tanstack/react-router";
 import { useReminders, type Reminder } from "@/lib/reminders";
+import { resumenGlobo } from "@/lib/globo-notificaciones";
 
 const KIND_ICON = {
   solicitud_sin_convertir: Inbox,
@@ -38,20 +39,24 @@ export function NotificationsBell({ globoInterior = false }: { globoInterior?: b
   // Mientras cargan las alertas o los descartes (BD), no pintar ningún número:
   // evita el conteo transitorio incorrecto.
   const count = isLoading ? null : visible.length;
-  const critical = isLoading ? 0 : visible.filter((r) => r.severity === "critica").length;
+  // El globo suma solo críticos y altos sin leer; los medios siguen en la lista.
+  const resumen = resumenGlobo(visible);
+  const critical = isLoading ? 0 : resumen.criticos;
+  const globo = isLoading ? 0 : resumen.contador;
+  const titulo = isLoading ? "Notificaciones" : `Notificaciones: ${resumen.desglose}`;
 
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className={`relative ${globoInterior ? "w-10 shrink-0" : ""}`} aria-label="Notificaciones" title="Notificaciones">
+        <Button variant="ghost" size="icon" className={`relative ${globoInterior ? "w-10 shrink-0" : ""}`} aria-label="Notificaciones" title={titulo}>
           <Bell className="h-5 w-5" />
-          {count !== null && count > 0 && (
+          {globo > 0 && (
             <span
               className={`absolute rounded-full font-bold grid place-items-center ${globoInterior ? "top-0.5 right-0 h-4 min-w-4 px-[3px] text-[9px] leading-none ring-2 ring-white" : "-top-1 -right-1 min-w-[18px] h-[18px] px-1 text-[10px]"} ${
                 critical > 0 ? "bg-destructive text-destructive-foreground" : "bg-primary text-primary-foreground"
               }`}
             >
-              {count > 99 ? "99+" : count}
+              {globo > 99 ? "99+" : globo}
             </span>
           )}
         </Button>
@@ -63,7 +68,7 @@ export function NotificationsBell({ globoInterior = false }: { globoInterior?: b
             {count !== null && <Badge variant="outline" className="text-xs">{count} activos</Badge>}
             {count !== null && count > 0 && (
               <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => visible.forEach((r) => dismiss(r.id))}>
-                {globoInterior ? "Marcar todas como leídas" : "Marcar todo visto"}
+                Marcar todas como leídas
               </Button>
             )}
           </div>

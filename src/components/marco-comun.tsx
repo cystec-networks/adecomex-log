@@ -1,28 +1,18 @@
-import { Children, cloneElement, createContext, forwardRef, Fragment, isValidElement, useContext, useEffect, useState, type HTMLAttributes, type ReactElement, type ReactNode } from "react";
-import { useCurrentUser } from "@/lib/auth-hooks";
-import { puedeVerInterfazEscritorio } from "@/lib/interfaz-escritorio-vista-previa";
+import { Children, cloneElement, createContext, forwardRef, Fragment, isValidElement, useContext, type HTMLAttributes, type ReactElement, type ReactNode } from "react";
+import { usePresentacionVistas } from "@/components/use-presentacion-vistas";
 
 type MarcoComun = { activa: boolean; habilitada: boolean; alternar: (valor: boolean) => void };
 const MarcoContext = createContext<MarcoComun>({ activa: false, habilitada: true, alternar: () => {} });
 export const MarcoComunProvider = MarcoContext.Provider;
 export const useMarcoComun = () => useContext(MarcoContext);
 
-/** Presentation-only rollback, independent of account preferences and business data. */
+/** Presentation-only choice kept in the person's account; never touches business data. */
 export function useMarcoComunPreview(escritorio: boolean) {
-  const { user } = useCurrentUser();
-  const disponible = puedeVerInterfazEscritorio(user?.id);
-  const clave = user?.id ? `adecomex:marco-comun:v1:${user.id}` : null;
-  const [habilitada, setHabilitada] = useState(true);
-  useEffect(() => {
-    try { setHabilitada(clave ? localStorage.getItem(clave) !== "false" : true); } catch { setHabilitada(true); }
-  }, [clave]);
+  const presentacion = usePresentacionVistas();
   return {
-    activa: disponible && escritorio && habilitada,
-    habilitada,
-    alternar: (valor: boolean) => {
-      setHabilitada(valor);
-      try { if (clave) localStorage.setItem(clave, String(valor)); } catch { /* Reversal still works in memory. */ }
-    },
+    activa: presentacion.disponible && escritorio && presentacion.marco,
+    habilitada: presentacion.marco,
+    alternar: (valor: boolean) => presentacion.actualizar({ marco: valor }),
   };
 }
 
