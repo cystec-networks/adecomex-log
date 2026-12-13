@@ -13,18 +13,49 @@ from lovable_playwright_defaults import signed_in_context
 
 BASE = "http://localhost:8080"
 EXPEDIENTE = "/expedientes/d83d6702-968f-48c0-94a1-cebd8761247a"  # 202611I404
-PANTALLAS = [  # (nombre, ruta, recorrer pestañas)
-    ("Gastos Operativos", "/admin/gastos-operativos", False),
-    ("Facturación (e-CF)", "/admin/facturacion", False),
-    ("Plantillas", "/admin/plantillas-documentos", False),
-    ("Empleados", "/rrhh/empleados", False),
-    ("Novedades", "/admin/novedades", False),
-    ("Inscripciones", "/academia/inscripciones", False),
-    ("Cuentas por Pagar", "/admin/cuentas-por-pagar", False),
-    ("Reembolsos de Gastos", "/admin/reembolsos", False),
-    ("Honorarios de Terceros", "/admin/honorarios-terceros", False),
-    ("Detalle del Expediente", EXPEDIENTE, True),
+PANTALLAS = [  # (nombre, ruta); las pestañas de cada pantalla se recorren solas
+    ("Gastos Operativos", "/admin/gastos-operativos"),
+    ("Facturación (e-CF)", "/admin/facturacion"),
+    ("Pendientes de vincular", "/admin/facturacion/pendientes"),
+    ("Plantillas", "/admin/plantillas-documentos"),
+    ("Empleados", "/rrhh/empleados"),
+    ("Novedades", "/admin/novedades"),
+    ("Inscripciones", "/academia/inscripciones"),
+    ("Cuentas por Pagar", "/admin/cuentas-por-pagar"),
+    ("Cuentas por Cobrar", "/admin/cuentas-por-cobrar"),
+    ("Reembolsos de Gastos", "/admin/reembolsos"),
+    ("Honorarios de Terceros", "/admin/honorarios-terceros"),
+    ("Detalle del Expediente", EXPEDIENTE),
+    ("Expedientes", "/expedientes"),
+    ("Correos", "/expedientes/correo"),
+    ("Papelera de Expedientes", "/expedientes/papelera"),
+    ("Pagos por Transferencia", "/admin/solicitudes-pago-transferencia"),
+    ("Solicitudes de Pago (transporte)", "/admin/solicitudes-pago-transporte"),
+    ("Conciliación Bancaria", "/admin/conciliacion-bancaria"),
+    ("Cotizaciones de Servicios", "/admin/cotizaciones-servicios"),
+    ("Catálogos", "/admin/catalogos"),
+    ("Catálogo de Productos DGA", "/admin/catalogo-productos-dga"),
+    ("Catálogo de Viajes", "/admin/catalogo-viajes-transporte"),
+    ("Base normativa", "/admin/base-normativa"),
+    ("Archivos sin uso", "/admin/archivos-sin-uso"),
+    ("Usuarios", "/admin/usuarios"),
+    ("Accesos de clientes", "/admin/accesos-clientes"),
+    ("Clientes", "/clientes"),
+    ("Transporte nuevo", "/transportes/nuevo"),
+    ("Almacén", "/almacen"),
+    ("Almacenes", "/almacenes"),
+    ("Permisos", "/permisos"),
+    ("Consulta Arancelaria", "/consulta-arancelaria"),
+    ("Préstamos", "/rrhh/prestamos"),
+    ("Préstamos a terceros", "/rrhh/prestamos-terceros"),
+    ("Documentos Legales", "/legal/documentos"),
+    ("Programas", "/academia/programas"),
+    ("Estudiantes", "/academia/estudiantes"),
+    ("Accesos de estudiantes", "/academia/accesos-estudiantes"),
+    ("Logística nueva", "/logistica/nuevo"),
 ]
+# Pantallas de detalle que se abren desde el primer registro de su listado (si no hay registros, se omiten).
+DESDE_LISTADO = [("Detalle de Empleado", "/rrhh/empleados"), ("Detalle de Orden", "/ordenes"), ("Detalle de Cotización", "/cotizaciones")]
 # Cuadros que la prueba debe encontrar sí o sí (si desaparecen, la prueba falla).
 OBLIGATORIOS = [
     "Nuevo gasto operativo", "Registrar Factura e-CF", "Nueva plantilla", "Editar plantilla",
@@ -38,8 +69,8 @@ TAG = r"""(max)=>{document.querySelectorAll('[data-crawl]').forEach(e=>e.removeA
 const m=document.querySelector('[data-testid="area-trabajo"]')||document.querySelector('main');if(!m)return [];
 const vis=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&!e.disabled};
 const nom=e=>(e.getAttribute('aria-label')||e.getAttribute('title')||e.textContent||'').trim().replace(/\s+/g,' ').slice(0,48);
-const no=/eliminar|borrar|anular|descargar|exportar|excel|csv|imprimir|salir|actualizar|refrescar|columnas|grupos|filtros|enfoque|ordenar|siguiente|anterior|p[aá]gina|leer ahora|sincron|enviar|aprobar|rechazar|conciliar|guardar|cancelar|descartar|copiar|compartir|whatsapp|correo/i;
-const si=/^(\+\s*)?(nuev|agregar|a[ñn]adir|registrar|crear|importar|subir|invitar|solicitar|generar|escanear|editar|pago|pagar|cobro|abonar|adjuntar|cargar|vincular|convertir|configurar|cambiar|marcar|ver |vista previa|historial|papelera|estado de cuenta|pdf)/i;
+const no=/eliminar|borrar|anular|descargar|exportar|excel|csv|imprimir|salir|actualizar|refrescar|columnas|grupos|filtros|enfoque|ordenar|siguiente|anterior|p[aá]gina|leer ahora|sincron|enviar|aprobar|rechazar|guardar|cancelar|descartar|copiar enlace|compartir|whatsapp|correo/i;
+const si=/^(\+\s*)?(aplicar|corregir|dividir|completar|reabrir|releer|simular|remitentes|reglas|n[uú]meros tf|conciliaciones|conciliar|copiar recurrentes|nuev|agregar|a[ñn]adir|registrar|crear|importar|subir|invitar|solicitar|generar|escanear|editar|pago|pagar|cobro|abonar|adjuntar|cargar|vincular|convertir|configurar|cambiar|marcar|ver |vista previa|historial|papelera|estado de cuenta|pdf)/i;
 const c=[];const vistos=new Set();
 for(const b of m.querySelectorAll('button')){if(!vis(b)||b.closest('[role=tablist]'))continue;const n=nom(b);if(!n||!si.test(n)||no.test(n))continue;
  const enFila=!!b.closest('tbody');const k=(enFila?'fila:':'')+n;if(vistos.has(k))continue;vistos.add(k);c.push([b,n,enFila?'fila':'pantalla'])}
@@ -49,13 +80,28 @@ MED = r"""()=>{const ds=[...document.querySelectorAll('[role=dialog],[role=alert
 const r=d.getBoundingClientRect();const vh=innerHeight;const sc=e=>{const s=getComputedStyle(e);return /(auto|scroll)/.test(s.overflowY)&&e.scrollHeight>e.clientHeight+1};
 const acc=/^(guardar|cancelar|crear|registrar|confirmar|aceptar|aplicar|importar|cerrar|continuar|generar|subir|agregar|a[ñn]adir|invitar|solicitar|actualizar|convertir|vincular|procesar|extraer|marcar|copiar|enviar)/i;
 const bs=[...d.querySelectorAll('button')].filter(b=>acc.test((b.textContent||'').trim())&&b.getBoundingClientRect().height>0);
-const pie=d.querySelector('[data-slot="dialog-footer"]');const fin=pie?[...pie.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().height>0):bs.slice(-2);
+const pies=[...d.querySelectorAll('[data-slot="dialog-footer"]')].filter(p=>p.getBoundingClientRect().height>0);const pie=pies[pies.length-1];
+const fin=pie?[...pie.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().height>0):bs.slice(-2);
 const enV=b=>{const x=b.getBoundingClientRect();if(!(x.top>=-1&&x.bottom<=vh+1))return false;for(let a=b.parentElement;a&&a!==d.parentElement;a=a.parentElement){if(getComputedStyle(a).overflowY==='visible')continue;const y=a.getBoundingClientRect();if(x.top<y.top-1||x.bottom>y.bottom+1)return false}return true};
-const tit=d.querySelector('h2');
-return {titulo:((tit||{}).textContent||'').trim().replace(/\s+/g,' ').slice(0,70),rol:d.getAttribute('role'),fijo:d.hasAttribute('data-dialogo-fijo'),
- alto:Math.round(r.height),vh,fuera:Math.max(0,Math.round(r.bottom-vh),Math.round(-r.top)),despPropio:sc(d),contenido:d.scrollHeight,
- tituloVisible:tit?enV(tit):null,botones:fin.map(b=>(b.textContent||'').trim().slice(0,24)),botonesVisibles:fin.every(enV),
+const tit=d.querySelector('h2');const cab=d.querySelector('[data-slot="dialog-header"]');
+const modo=d.hasAttribute('data-dialogo-fijo')?'fijo':d.hasAttribute('data-dialogo-auto')?'auto':d.hasAttribute('data-dialogo-visor')?'visor':d.hasAttribute('data-dialogo-libre')?'libre':d.getAttribute('role')==='alertdialog'?'aviso':'sin marca';
+const desp=sc(d);const max=d.scrollHeight-d.clientHeight;
+const en=()=>({titulo:tit?enV(tit):null,botones:fin.every(enV)});
+const ini=en();let mitad=null,final=null;if(desp){d.scrollTop=max/2;mitad=en();d.scrollTop=max;final=en();d.scrollTop=0}
+const anid=desp?[...d.querySelectorAll('*')].filter(e=>e.tagName!=='TEXTAREA'&&e.clientHeight>40&&sc(e)).map(e=>(e.className||e.tagName).toString().slice(0,60)):[];
+const pr=pie&&pie.getBoundingClientRect(),cr=cab&&cab.getBoundingClientRect();
+return {titulo:((tit||{}).textContent||'').trim().replace(/\s+/g,' ').slice(0,70),rol:d.getAttribute('role'),modo,fijo:modo==='fijo',
+ alto:Math.round(r.height),vh,fuera:Math.max(0,Math.round(r.bottom-vh),Math.round(-r.top)),despPropio:desp,contenido:d.scrollHeight,
+ tituloVisible:ini.titulo,botones:fin.map(b=>(b.textContent||'').trim().slice(0,24)),botonesVisibles:ini.botones,mitad,final,
+ dobleBarra:anid,pies:pies.length,pieAlBorde:pr?Math.abs(pr.bottom-r.bottom)<=2&&Math.abs(pr.left-r.left)<=2&&Math.abs(pr.right-r.right)<=2:null,
+ cabAlBorde:cr?Math.abs(cr.top-r.top)<=2&&Math.abs(cr.left-r.left)<=2&&Math.abs(cr.right-r.right)<=2:null,
+ pasos:/paso\s*\d|siguiente|anterior|continuar|revisar/i.test(d.textContent||''),
  tamano:document.documentElement.getAttribute('data-tamano-interfaz'),control:getComputedStyle(document.documentElement).getPropertyValue('--control-interfaz').trim()}}"""
+
+# Menú desplegable del último selector del cuadro: debe abrirse por encima del pie de botones.
+MENU = r"""()=>{const l=[...document.querySelectorAll('[role=listbox]')].filter(e=>e.getBoundingClientRect().height>0).pop();if(!l)return null;
+const o=l.querySelector('[role=option]')||l;const x=o.getBoundingClientRect();const e=document.elementFromPoint(x.left+x.width/2,x.top+Math.min(x.height/2,10));
+return {encima:!!e&&l.contains(e),dentro:x.top>=-1&&x.top<innerHeight}}"""
 
 QUIETO = """()=>{const ds=[...document.querySelectorAll('[role=dialog],[role=alertdialog]')];const d=ds[ds.length-1];
 return !!d&&d.getAnimations().every(a=>a.playState==='finished')&&new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))}"""
@@ -66,11 +112,12 @@ def arg(nombre):
 
 
 async def main():
-    solo, capturas, salida = arg("--solo"), arg("--capturas"), arg("--salida")
+    solo, capturas, salida, un_tamano = arg("--solo"), arg("--capturas"), arg("--salida"), arg("--tamano")
+    solos = [x.strip().lower() for x in solo.split(",")] if solo else None
     registros, fallos, encontrados, bloqueadas = [], [], set(), 0
     async with async_playwright() as p:
         b = await p.chromium.launch(headless=True)
-        for tamano in TAMANOS:
+        for tamano in ([un_tamano] if un_tamano else TAMANOS):
             c = await signed_in_context(b, viewport={"width": 1366, "height": 768})
             page = await c.new_page()
             st = {"armado": False}
@@ -116,22 +163,32 @@ async def main():
                         pass
                 return await dialogos.count() == 0
 
-            for nombre, ruta, con_pestanas in PANTALLAS:
-                if solo and solo.lower() not in nombre.lower():
+            pantallas = list(PANTALLAS)
+            for nombre, listado in DESDE_LISTADO:
+                if solos and not any(x in nombre.lower() for x in solos):
+                    continue
+                try:
+                    await cargar(listado)
+                    hrefs = await page.locator(f'a[href^="{listado}/"]').evaluate_all("es=>es.map(e=>e.getAttribute('href'))")
+                    hrefs = [h for h in hrefs if re.search(r"/[0-9a-f-]{36}$", h)]
+                    if hrefs:
+                        pantallas.append((nombre, hrefs[0]))
+                except Exception:
+                    pass
+            for nombre, ruta in pantallas:
+                if solos and not any(x in nombre.lower() for x in solos):
                     continue
                 try:
                     await cargar(ruta)
                 except Exception as e:
                     fallos.append(f"{nombre} [{tamano}]: no cargó ({str(e)[:80]})")
                     continue
-                pestanas = [None]
-                if con_pestanas:
-                    pestanas = [t.strip() for t in await page.get_by_role("tab").all_inner_texts() if t.strip()]
+                pestanas = [t.strip() for t in await page.locator('[data-testid="area-trabajo"] [role=tab], main [role=tab]').all_inner_texts() if t.strip()][:14] or [None]
                 for pestana in pestanas:
                     try:
                         if pestana:
                             await cargar(ruta, pestana)
-                        cands = await page.evaluate(TAG, 30)
+                        cands = await page.evaluate(TAG, 40)
                     except Exception as e:
                         registros.append({"pantalla": nombre, "pestana": pestana, "tamano": tamano, "error": str(e)[:120]})
                         continue
@@ -142,7 +199,7 @@ async def main():
                             loc = page.locator(f'[data-crawl="{cnd["i"]}"]')
                             if await loc.count() == 0:
                                 await cargar(ruta, pestana)
-                                await page.evaluate(TAG, 30)
+                                await page.evaluate(TAG, 40)
                             await loc.click(timeout=2500)
                             try:
                                 await expect(dialogos.last).to_be_visible(timeout=1500)
@@ -158,23 +215,48 @@ async def main():
                                         break
                                     reg["titulo"] = m["titulo"] or cnd["n"]
                                     reg["medidas"][etq] = m
+                                    donde = f'{nombre} · {reg["titulo"]} [{tamano}, {etq}]'
                                     if m["fuera"] > 0:
-                                        fallos.append(f'{nombre} · {reg["titulo"]} [{tamano}, {etq}]: el cuadro se sale {m["fuera"]} px de la ventana')
-                                    elif m["botones"] and not m["botonesVisibles"]:
-                                        fallos.append(f'{nombre} · {reg["titulo"]} [{tamano}, {etq}]: botones fuera de la vista ({"/".join(m["botones"])})')
-                                    if capturas and tamano == "compacta" and etq == "100%·630 real":
-                                        await page.screenshot(path=f'{capturas}/{re.sub("[^a-z0-9]+", "-", (nombre + "-" + reg["titulo"]).lower())[:70]}.png')
+                                        fallos.append(f'{donde}: el cuadro se sale {m["fuera"]} px de la ventana')
+                                    elif m["botones"] and not (m["botonesVisibles"] and (m["mitad"] or {}).get("botones", True) and (m["final"] or {}).get("botones", True)):
+                                        fallos.append(f'{donde}: botones fuera de la vista ({"/".join(m["botones"])})')
+                                    if m["modo"] == "auto":
+                                        if m["mitad"] and m["mitad"]["titulo"] is False:
+                                            fallos.append(f'{donde}: el título se pierde al desplazar')
+                                        if m["dobleBarra"]:
+                                            fallos.append(f'{donde}: doble barra de desplazamiento ({m["dobleBarra"][0]})')
+                                        if m["pieAlBorde"] is False or m["cabAlBorde"] is False:
+                                            fallos.append(f'{donde}: cabecera o pie no llegan al borde del cuadro')
+                                    if tamano == "compacta" and etq == "100%·630 real" and m["modo"] == "auto":
+                                        combo = dialogos.last.locator("[role=combobox]:not([disabled])").last
+                                        if await combo.count():
+                                            try:
+                                                await combo.scroll_into_view_if_needed(timeout=1500)
+                                                await combo.click(timeout=1500)
+                                                await expect(page.locator("[role=listbox]").last).to_be_visible(timeout=1500)
+                                                mm = await page.evaluate(MENU)
+                                                m["menu"] = mm
+                                                if mm and not mm["encima"]:
+                                                    fallos.append(f'{donde}: el menú desplegable queda tapado')
+                                                await page.keyboard.press("Escape")
+                                                await expect(page.locator("[role=listbox]")).to_have_count(0, timeout=1500)
+                                            except Exception:
+                                                m["menu"] = "no se abrió"
+                                            if await dialogos.count() == 0:
+                                                break
+                                    if capturas and etq == "100%·630 real":
+                                        await page.screenshot(path=f'{capturas}/{re.sub("[^a-z0-9]+", "-", (nombre + "-" + reg["titulo"]).lower())[:70]}-{tamano}.png')
                                 if reg.get("titulo"):
                                     encontrados.add(reg["titulo"])
                                 await page.set_viewport_size({"width": 1366, "height": 768})
                             if not await cerrar() or page.url != url0:
                                 await cargar(ruta, pestana)
-                                await page.evaluate(TAG, 30)
+                                await page.evaluate(TAG, 40)
                         except Exception as e:
                             reg["error"] = str(e)[:120]
                             try:
                                 await cargar(ruta, pestana)
-                                await page.evaluate(TAG, 30)
+                                await page.evaluate(TAG, 40)
                             except Exception:
                                 pass
                         registros.append(reg)
