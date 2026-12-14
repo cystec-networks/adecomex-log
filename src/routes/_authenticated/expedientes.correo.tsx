@@ -254,7 +254,8 @@ function BandejaCorreo() {
                             <span className={`truncate ${sinRegistrar ? "font-medium text-warning-text" : ""}`}>{clienteFila}</span>
                             {notaCliente && <Info aria-hidden className="h-3 w-3 shrink-0 text-muted-foreground" />}
                           </div>
-                          {s.asunto && <button type="button" className="line-clamp-2 w-full text-left text-[11px] leading-4 text-primary underline" title={s.asunto} aria-expanded={abierto === s.id} onClick={() => setAbierto(abierto === s.id ? null : s.id)}>{s.asunto}</button>}
+                          {/* Sin asunto también se abre: el detalle es el único lugar con adjuntos y avisos. */}
+                          <button type="button" className="line-clamp-2 w-full text-left text-[11px] leading-4 text-primary underline" title={s.asunto?.trim() ? s.asunto : "(sin asunto)"} aria-expanded={abierto === s.id} onClick={() => setAbierto(abierto === s.id ? null : s.id)}>{s.asunto?.trim() ? s.asunto : "(sin asunto)"}</button>
                         </td>
                         {ve("bl") && <td className="px-2 py-1 font-mono">{s.bl_awb ?? "—"}</td>}
                         {ve("eta") && <td className="px-2 py-1 whitespace-nowrap">{s.eta ? fmtLocalDate(s.eta) : "—"}</td>}

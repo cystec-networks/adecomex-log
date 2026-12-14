@@ -196,7 +196,7 @@ async def main():
      contenido=await detalle.locator('[data-solicitud-documentos]').inner_text()
      assert re.fullmatch(r'\d+ adjuntos? · \d+ avisos?',resumen),resumen
      asuntoPrimero=await primero.inner_text()
-     origen=next(x for x in solicitudesSimuladas if x.get('asunto')==asuntoPrimero)
+     origen=next(x for x in solicitudesSimuladas if ((x.get('asunto') or '').strip() and x['asunto'] or '(sin asunto)')==asuntoPrimero)
      adjuntos=origen.get('adjuntos') or [];avisos=origen.get('advertencias') or []
      assert resumen==f'{len(adjuntos)} adjunto{"" if len(adjuntos)==1 else "s"} · {len(avisos)} aviso{"" if len(avisos)==1 else "s"}',resumen
      assert all(a['nombre'] in contenido for a in adjuntos),contenido
@@ -221,6 +221,13 @@ async def main():
      await page.screenshot(path=str(cap/'adjuntos-avisos-detalle.png'),animations='disabled')
      await primero.click();await expect(primero).to_have_attribute('aria-expanded','false')
      await expect(zona.locator('[data-solicitud-documentos]')).to_have_count(0)
+     # A request without subject still opens its detail: it is the only place with its attachments and warnings.
+     assert len(asuntos)==70,len(asuntos)
+     sinAsunto=zona.get_by_role('button',name='(sin asunto)',exact=True)
+     extra['sinAsunto']=await sinAsunto.count()
+     if extra['sinAsunto']:
+      await sinAsunto.first.click();await expect(zona.locator('tr[data-tabla-fila="detalle"]').get_by_text('Adjuntos y avisos',exact=True)).to_be_visible()
+      await sinAsunto.first.click();await expect(zona.locator('[data-solicitud-documentos]')).to_have_count(0)
      extra['asuntos']={'total':len(asuntos),'recortados':sum(a['recortado'] for a in asuntos),'maximoLineas':2,'detalleAbreYCIerra':True}
     if args.pantalla=='arancel':
      # Search, filters and paging behave as before; the header stays fixed on every page.
