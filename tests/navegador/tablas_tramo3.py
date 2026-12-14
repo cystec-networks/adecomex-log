@@ -201,6 +201,23 @@ async def main():
      assert all(a['nombre'] in contenido for a in adjuntos),contenido
      assert all(a in contenido for a in avisos),contenido
      extra['adjuntosAvisos']={'resumen':resumen,'detalleConservado':True}
+     # Compact sender and product: the row keeps one client line and a two-line product, with the full text in the hover help and in the detail.
+     rem=await zona.locator('[data-solicitud-remitente]').evaluate_all("""bs=>bs.map(b=>({titulo:b.title,texto:b.innerText.trim(),alto:Math.round(b.getBoundingClientRect().height)}))""")
+     assert len(rem)==70 and all(x['texto'] and x['titulo'].split('\n')[0]==x['texto'] for x in rem),rem[:3]
+     correos=[(x.get('remitente_correo') or x.get('remitente')) for x in solicitudesSimuladas]
+     assert all((not c) or any(c in x['titulo'] for x in rem) for c in correos),'falta un correo de remitente en la ayuda'
+     assert max(x['alto'] for x in rem)<=24,max(x['alto'] for x in rem)
+     prod=await zona.locator('[data-solicitud-producto]').evaluate_all("""bs=>bs.map(b=>({titulo:b.title,texto:b.textContent,lineas:getComputedStyle(b).webkitLineClamp,recortado:b.scrollHeight>b.clientHeight+1}))""")
+     assert len(prod)==70 and all(x['lineas']=='2' and (x['texto']=='—' or x['titulo']==x['texto']) for x in prod),prod[:3]
+     ficha=await detalle.locator('[data-solicitud-remitente-detalle]').inner_text()
+     filaRem=await primero.locator('xpath=ancestor::tr').locator('[data-solicitud-remitente]').get_attribute('title')
+     assert all(parte in ficha for parte in filaRem.split('\n')),(filaRem,ficha)
+     correoOrigen=origen.get('remitente_correo') or origen.get('remitente')
+     assert (not correoOrigen) or correoOrigen in ficha,ficha
+     assert (not origen.get('producto')) or origen['producto'] in ficha,ficha
+     if not origen.get('cliente_id') and origen.get('cliente_nombre') and 'Cliente sin registrar' in filaRem: assert f"Leído: {origen['cliente_nombre']}" in ficha,ficha
+     extra['remitenteProducto']={'remitentes':len(rem),'conNota':sum('\n' in x['titulo'] and len(x['titulo'].split('\n'))>2 for x in rem),'productosRecortados':sum(x['recortado'] for x in prod),'detalleConservado':True}
+     await detalle.locator('[data-solicitud-remitente-detalle]').screenshot(path=str(cap/'remitente-producto-detalle.png'),animations='disabled')
      await page.screenshot(path=str(cap/'adjuntos-avisos-detalle.png'),animations='disabled')
      await primero.click();await expect(primero).to_have_attribute('aria-expanded','false')
      await expect(zona.locator('[data-solicitud-documentos]')).to_have_count(0)

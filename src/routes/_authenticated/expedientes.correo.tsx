@@ -234,27 +234,28 @@ function BandejaCorreo() {
               <tbody>
                 {data.map((s) => {
                   const falta = camposFaltantes(s);
+                  // Fila compacta: una línea de cliente; correo, notas y producto completos van en la ayuda y en el detalle del asunto.
+                  const clienteAhora = s.cliente_id ? null : clienteDocumentoUnico(s.cliente_nombre, clientesCatalogo.filter((c) => c.activo !== false));
+                  const sinRegistrar = !s.cliente_id && !clienteAhora;
+                  const clienteFila: string = s.cliente_id ? (s.clientes?.nombre ?? s.cliente_nombre ?? "—") : clienteAhora ? clienteAhora.nombre : "Cliente sin registrar";
+                  const notaCliente: string | null = s.cliente_id ? null : clienteAhora ? "Registrado después de recibir el correo; se confirma al convertir" : s.cliente_nombre ? `Leído: ${s.cliente_nombre}` : null;
+                  const correoRemitente: string | null = s.remitente_correo ?? s.remitente ?? null;
+                  const ayudaRemitente = [clienteFila, notaCliente, correoRemitente].filter(Boolean).join("\n");
                   return (
                     <Fragment key={s.id}>
                       <tr className={`align-top ${seleccion.has(s.id) ? "bg-muted/40" : ""}`}>
                         <td className="px-2 py-1.5"><Checkbox aria-label={`Seleccionar ${s.asunto ?? "solicitud"}`} checked={seleccion.has(s.id)} onCheckedChange={(v) => alternar(s.id, v === true)} /></td>
                         {ve("recibido") && <td className="px-2 py-1.5 whitespace-nowrap">{new Date(s.created_at).toLocaleString("es-DO", { timeZone: "America/Santo_Domingo" })}</td>}
                         <td className="px-2 py-1.5">
-                          {s.cliente_id
-                            ? <div>{s.clientes?.nombre ?? s.cliente_nombre ?? "—"}</div>
-                            : (() => {
-                              // Cliente creado después de recibir el correo: se muestra la coincidencia, se confirma al convertir.
-                              const ahora = clienteDocumentoUnico(s.cliente_nombre, clientesCatalogo.filter((c) => c.activo !== false));
-                              return ahora
-                                ? <div><span>{ahora.nombre}</span><span className="block text-[11px] text-muted-foreground">Registrado después de recibir el correo; se confirma al convertir</span></div>
-                                : <div><span className="font-medium text-warning-text">Cliente sin registrar</span>{s.cliente_nombre && <span className="block text-[11px] text-muted-foreground">Leído: {s.cliente_nombre}</span>}</div>;
-                            })()}
-                          <div className="text-[11px] text-muted-foreground">{s.remitente_correo ?? s.remitente}</div>
+                          <div data-solicitud-remitente title={ayudaRemitente} className="flex max-w-[18rem] items-center gap-1">
+                            <span className={`truncate ${sinRegistrar ? "font-medium text-warning-text" : ""}`}>{clienteFila}</span>
+                            {notaCliente && <Info aria-hidden className="h-3 w-3 shrink-0 text-muted-foreground" />}
+                          </div>
                           {s.asunto && <button type="button" className="line-clamp-2 w-full text-left text-[11px] text-primary underline" title={s.asunto} aria-expanded={abierto === s.id} onClick={() => setAbierto(abierto === s.id ? null : s.id)}>{s.asunto}</button>}
                         </td>
                         {ve("bl") && <td className="px-2 py-1.5 font-mono">{s.bl_awb ?? "—"}</td>}
                         {ve("eta") && <td className="px-2 py-1.5 whitespace-nowrap">{s.eta ? fmtLocalDate(s.eta) : "—"}</td>}
-                        {ve("producto") && <td className="px-2 py-1.5">{s.producto ?? "—"}</td>}
+                        {ve("producto") && <td className="px-2 py-1.5"><div data-solicitud-producto title={s.producto ?? undefined} className="line-clamp-2 max-w-[14rem]">{s.producto ?? "—"}</div></td>}
                         {ve("cantidad") && <td className="px-2 py-1.5">{s.cantidad ?? "—"}</td>}
 
                         {ve("falta") && <td className="px-2 py-1.5">
@@ -281,6 +282,13 @@ function BandejaCorreo() {
                       </tr>
                       {abierto === s.id && (
                         <tr key={`${s.id}-txt`} data-tabla-fila="detalle"><td colSpan={columnas.cantidad + 1} className="px-3 py-2"><div className="tabla-grupo-contenido">
+                          <div data-solicitud-remitente-detalle className="mb-3 text-[11px]">
+                            <div className="text-[12px] font-medium">Remitente y producto</div>
+                            <div className="mt-1"><span className="text-muted-foreground">Cliente: </span><span className={sinRegistrar ? "font-medium text-warning-text" : ""}>{clienteFila}</span></div>
+                            {notaCliente && <div className="text-muted-foreground">{notaCliente}</div>}
+                            <div><span className="text-muted-foreground">Correo del remitente: </span>{correoRemitente ?? "—"}</div>
+                            <div className="whitespace-pre-wrap"><span className="text-muted-foreground">Producto: </span>{s.producto ?? "—"}</div>
+                          </div>
                           <div data-solicitud-documentos className="mb-3">
                             <div className="text-[12px] font-medium">Adjuntos y avisos</div>
                           {(s.advertencias ?? []).map((a: string) => avisoInformativoCorreo(a)
