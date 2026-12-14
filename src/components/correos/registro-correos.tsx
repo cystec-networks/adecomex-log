@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Clock, FilePlus2, Info, ListChecks, Loader2, Paperclip, Replace, Trash2, X } from "lucide-react";
+import { Clock, Eye, FilePlus2, Info, ListChecks, Loader2, Paperclip, Replace, Trash2, X } from "lucide-react";
 import { DocumentoPreviewButton } from "@/components/documento-preview-dialog";
 import { avisoInformativoCorreo, motivoSinAvisoInformativo } from "@/lib/correo-cliente";
 import { toast } from "sonner";
@@ -225,19 +225,20 @@ export function RegistroCorreos({ filtroInicial, correoDestacado }: { filtroInic
                           : <div key={a} className="text-[11px] text-warning-foreground">⚠ {a}</div>)}
                       </td>
                       {ve("resultado") && <td className="px-2 py-1.5"><Badge className={`text-[11px] whitespace-nowrap ${TONO[r.tono]}`}>{r.etiqueta}</Badge></td>}
-                      {ve("motivo") && <td className="px-2 py-1.5 max-w-[360px] break-words space-y-1">
+                      {ve("motivo") && <td className="px-2 py-1.5 w-[21rem] min-w-[14rem] max-w-[360px] break-words space-y-1">
                         <div>{atascado ? "El proceso se interrumpió sin terminar; se reintentará." : motivoSinAvisoInformativo(c.motivo) || "—"}</div>
                         {c.resultado === "descartada" && <Retencion c={c} />}
-                        {pendientes.map((p) => (
-                          <div key={p.storage_path} className="rounded-md border border-warning/40 bg-warning/10 p-1.5 space-y-1">
-                            <div className="text-[11px]">La casilla <b>{p.tipo}</b> ya tiene un archivo. Llegó <span className="break-all">{p.nombre}</span>:</div>
-                            <div className="flex flex-wrap gap-1">
-                              <DocumentoPreviewButton path={p.storage_path} nombreOriginal={p.nombre} tipoDocumento={p.tipo} expedienteNumero={c.expediente_numero} size="sm" variant="ghost" className="h-7 px-2 text-[12px]" />
-                              <Button size="sm" variant="outline" className="h-7 px-2 text-[12px]" disabled={decidir.isPending} onClick={() => decidir.mutate({ registroId: c.id, ruta: p.storage_path, accion: "reemplazar" })}><Replace className="h-3.5 w-3.5" />Reemplazar</Button>
-                              <Button size="sm" variant="ghost" className="h-7 px-2 text-[12px]" disabled={decidir.isPending} onClick={() => decidir.mutate({ registroId: c.id, ruta: p.storage_path, accion: "descartar" })}><X className="h-3.5 w-3.5" />Descartar</Button>
+                        {/* Casilla ocupada: una línea por archivo, con las tres decisiones como iconos con nombre. */}
+                        {pendientes.length > 0 && <div data-correo-casillas className="w-0 min-w-full rounded-md border border-warning/40 bg-warning/10 px-1 py-0.5">
+                          {pendientes.map((p) => (
+                            <div key={p.storage_path} data-correo-casilla className="flex items-center gap-0.5" title={`La casilla ${p.tipo} ya tiene un archivo. Llegó ${p.nombre}`}>
+                              <DocumentoPreviewButton path={p.storage_path} nombreOriginal={p.nombre} tipoDocumento={p.tipo} expedienteNumero={c.expediente_numero} size="icon" variant="ghost" className="h-6 w-6 shrink-0" title={`Ver ${p.nombre}`}><Eye className="h-3.5 w-3.5" /></DocumentoPreviewButton>
+                              <Button size="icon" variant="ghost" className="h-6 w-6 shrink-0" title={`Reemplazar el archivo de ${p.tipo} por este`} aria-label={`Reemplazar ${p.tipo}`} disabled={decidir.isPending} onClick={() => decidir.mutate({ registroId: c.id, ruta: p.storage_path, accion: "reemplazar" })}><Replace className="h-3.5 w-3.5" /></Button>
+                              <Button size="icon" variant="ghost" className="h-6 w-6 shrink-0" title="Descartar este archivo; el Expediente no cambia" aria-label={`Descartar ${p.nombre}`} disabled={decidir.isPending} onClick={() => decidir.mutate({ registroId: c.id, ruta: p.storage_path, accion: "descartar" })}><X className="h-3.5 w-3.5" /></Button>
+                              <span className="ml-1 min-w-0 flex-1 truncate text-[11px]"><b>{p.tipo}</b>: {p.nombre}</span>
                             </div>
-                          </div>
-                        ))}
+                          ))}
+                        </div>}
                       </td>}
                       {ve("intentos") && <td className="px-2 py-1.5 text-center">{c.intentos}</td>}
                       <td data-tabla-acciones className="px-2 py-1.5 whitespace-nowrap">
