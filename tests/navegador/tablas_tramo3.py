@@ -20,7 +20,7 @@ PANTALLAS = {
  'productos': P(ruta='/admin/catalogo-productos-dga', zona='Productos cargados', pref='tabla-columnas:productos-dga:v1', ocultar='Marca', id='marca', columnas=13, extra=0, resumen='carga', prefResumen='tabla-resumen:productos-dga:v1', filas=8),
  'solicitudes': P(ruta='/admin/solicitudes-pago-transporte', zona='Solicitudes de Pago de Transporte', pref='tabla-columnas:solicitudes-pago-transporte:v1', ocultar='Ruta', id='ruta', columnas=9, extra=0, resumen='totales', prefResumen='tabla-resumen:solicitudes-pago-transporte:v1', filas=8),
  'correos': P(ruta='/expedientes/correo', pestana='Registro de correos', zona='Registro de correos recibidos', pref='tabla-columnas:correos-registro:v1', ocultar='Intentos', id='intentos', columnas=6, extra=1, resumen='nota', prefResumen='tabla-resumen:correos-registro:v1', filas=100, minFilas=2),
- 'correos-solicitudes': P(ruta='/expedientes/correo', zona='Solicitudes recibidas por correo', pref='tabla-columnas:correos-solicitudes:v1', ocultar='Producto', id='producto', columnas=8, extra=1, resumen=None, prefResumen=None, filas=70, simularSolicitudes=70, minFilas=1, minFilas125=5),
+ 'correos-solicitudes': P(ruta='/expedientes/correo', zona='Solicitudes recibidas por correo', pref='tabla-columnas:correos-solicitudes:v1', ocultar='Producto', id='producto', columnas=8, extra=1, resumen=None, prefResumen=None, filas=70, simularSolicitudes=70, minFilas=5, minFilas125=5),
  'archivos': P(ruta='/admin/archivos-sin-uso', zona='Archivos sin uso', pref='tabla-columnas:archivos-sin-uso:v1', ocultar='Subido', id='subido', columnas=5, extra=1, resumen='resumen', prefResumen='tabla-resumen:archivos-sin-uso:v1', filas=100),
  'arancel': P(ruta='/consulta-arancelaria', zona='Partidas del arancel', pref='tabla-columnas:consulta-arancelaria:v1', ocultar='Capítulo', id='capitulo', columnas=5, extra=0, resumen=None, prefResumen=None, filas=50, sinAcciones=True),
  'conciliacion': P(ruta='/admin/conciliacion-bancaria', zona='Movimientos bancarios', pref='tabla-columnas:conciliacion-bancaria:v1', ocultar='Referencia', id='referencia', columnas=9, extra=0, resumen='saldos', prefResumen='tabla-resumen:conciliacion-bancaria:v1', filas=50, minFilas=3),
@@ -62,7 +62,7 @@ return {n,malas:[...t.querySelectorAll(':scope > tbody > tr, :scope > tfoot > tr
 
 async def main():
  ap=argparse.ArgumentParser();ap.add_argument('--pantalla',required=True,choices=PANTALLAS);ap.add_argument('--salida',default='/tmp/tablas-tramo3.json');ap.add_argument('--capturas',default='/tmp/tablas-tramo3-capturas');ap.add_argument('--zooms',default='100,125,150')
- args=ap.parse_args();cfg=PANTALLAS[args.pantalla];cap=Path(args.capturas);cap.mkdir(parents=True,exist_ok=True);res=[];errores=[];bloqueadas=[];prefs=[];extra={};fallosFilas=[]
+ args=ap.parse_args();cfg=PANTALLAS[args.pantalla];cap=Path(args.capturas);cap.mkdir(parents=True,exist_ok=True);res=[];errores=[];bloqueadas=[];prefs=[];extra={};fallosFilas=[];solicitudesSimuladas=[]
  sinAcc=bool(cfg.get('sinAcciones'));minFilas=cfg.get('minFilas',5)
  async with async_playwright() as p:
   b=await p.chromium.launch(headless=True)
@@ -73,6 +73,7 @@ async def main():
     # Read real discarded requests and present the first 70 as pending only in this browser response.
     respuesta=await route.fetch(url=q.url.replace('estado=eq.pendiente','estado=eq.descartada'))
     filas=(await respuesta.json())[:cfg['simularSolicitudes']]
+    solicitudesSimuladas[:]=filas
     await route.fulfill(status=200,content_type='application/json',headers={'content-range':f'0-{len(filas)-1}/{len(filas)}'},body=json.dumps(filas))
    elif q.method=='GET' and 'preferencias_usuario' in q.url and 'clave=eq.tabla-' in q.url: await route.fulfill(status=200,content_type='application/json',body='[]')
    elif q.method in ('GET','HEAD','OPTIONS') or '/auth/v1/token' in q.url or '/rpc/' in q.url or '/object/sign/' in q.url: await route.continue_()
@@ -181,7 +182,22 @@ async def main():
      assert len(asuntos)>0 and all(a['titulo']==a['texto'] and a['lineas']=='2' for a in asuntos),asuntos
      assert any(a['recortado'] for a in asuntos),'la simulación no contiene un asunto que pruebe el recorte'
      primero=zona.locator('tbody button.line-clamp-2[aria-expanded]').first;await primero.click();await expect(primero).to_have_attribute('aria-expanded','true')
-     await expect(zona.locator('tr[data-tabla-fila="detalle"]')).to_have_count(1);await primero.click();await expect(primero).to_have_attribute('aria-expanded','false')
+     await expect(zona.locator('tr[data-tabla-fila="detalle"]')).to_have_count(1)
+     detalle=zona.locator('tr[data-tabla-fila="detalle"]')
+     await expect(detalle.get_by_text('Adjuntos y avisos',exact=True)).to_be_visible()
+     resumen=await primero.locator('xpath=ancestor::tr').locator('[data-solicitud-resumen]').inner_text()
+     contenido=await detalle.locator('[data-solicitud-documentos]').inner_text()
+     assert re.fullmatch(r'\d+ adjuntos? · \d+ avisos?',resumen),resumen
+     asuntoPrimero=await primero.inner_text()
+     origen=next(x for x in solicitudesSimuladas if x.get('asunto')==asuntoPrimero)
+     adjuntos=origen.get('adjuntos') or [];avisos=origen.get('advertencias') or []
+     assert resumen==f'{len(adjuntos)} adjunto{"" if len(adjuntos)==1 else "s"} · {len(avisos)} aviso{"" if len(avisos)==1 else "s"}',resumen
+     assert all(a['nombre'] in contenido for a in adjuntos),contenido
+     assert all(a in contenido for a in avisos),contenido
+     extra['adjuntosAvisos']={'resumen':resumen,'detalleConservado':True}
+     await page.screenshot(path=str(cap/'adjuntos-avisos-detalle.png'),animations='disabled')
+     await primero.click();await expect(primero).to_have_attribute('aria-expanded','false')
+     await expect(zona.locator('[data-solicitud-documentos]')).to_have_count(0)
      extra['asuntos']={'total':len(asuntos),'recortados':sum(a['recortado'] for a in asuntos),'maximoLineas':2,'detalleAbreYCIerra':True}
     if args.pantalla=='arancel':
      # Search, filters and paging behave as before; the header stays fixed on every page.

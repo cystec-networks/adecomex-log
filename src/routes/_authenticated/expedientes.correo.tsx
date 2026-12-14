@@ -260,17 +260,9 @@ function BandejaCorreo() {
                         {ve("falta") && <td className="px-2 py-1.5">
                           {falta.length === 0 ? <Badge variant="outline" className="text-[11px]">Completo</Badge> :
                             <div className="flex flex-wrap gap-1">{falta.map((f) => <Badge key={f} className="bg-warning/15 text-warning-foreground border-warning/40 text-[11px]" variant="outline">{f}</Badge>)}</div>}
-                          {(s.advertencias ?? []).map((a: string) => avisoInformativoCorreo(a)
-                            ? <div key={a} className="mt-1 flex gap-1 text-[11px] text-muted-foreground"><Info className="mt-px h-3 w-3 shrink-0" /><span>Informativo: {a}</span></div>
-                            : <div key={a} className="mt-1 text-[11px] text-warning-foreground">⚠ {a}</div>)}
-                          {(Array.isArray(s.adjuntos) ? s.adjuntos as { nombre: string; tipo: string; storage_path?: string; error?: string; procesando?: boolean }[] : []).map((d, i) => (
-                            <div key={i} className="mt-1 text-[11px] text-muted-foreground">📎 {d.tipo === "Otro" ? "Otros documentos" : d.tipo}: {d.nombre}
-                              {d.storage_path && <DocumentoPreviewButton path={d.storage_path} nombreOriginal={d.nombre} tipoDocumento={d.tipo} label="Ver adjunto" className="ml-1 h-6" />}
-                              {d.procesando && combinados.some((c) => c.solicitud_id === s.id && c.nombre === d.nombre && (c.estado === "pendiente" || c.estado === "procesando"))
-                                ? <div className="text-primary">⏳ Procesando documento combinado…</div>
-                                : d.error && <div className="text-warning-foreground">⚠ {d.error}</div>}
-                            </div>
-                          ))}
+                          <div data-solicitud-resumen className="mt-1 whitespace-nowrap text-[11px] text-muted-foreground">
+                            {Array.isArray(s.adjuntos) ? s.adjuntos.length : 0} adjunto{Array.isArray(s.adjuntos) && s.adjuntos.length === 1 ? "" : "s"} · {(s.advertencias ?? []).length} aviso{(s.advertencias ?? []).length === 1 ? "" : "s"}
+                          </div>
                         </td>}
                         <td data-tabla-acciones className="px-2 py-1.5 text-right">
                           <div className="flex items-center justify-end gap-1 whitespace-nowrap">
@@ -285,6 +277,20 @@ function BandejaCorreo() {
                       </tr>
                       {abierto === s.id && (
                         <tr key={`${s.id}-txt`} data-tabla-fila="detalle"><td colSpan={columnas.cantidad + 1} className="px-3 py-2"><div className="tabla-grupo-contenido">
+                          <div data-solicitud-documentos className="mb-3">
+                            <div className="text-[12px] font-medium">Adjuntos y avisos</div>
+                          {(s.advertencias ?? []).map((a: string) => avisoInformativoCorreo(a)
+                            ? <div key={a} className="mt-1 flex gap-1 text-[11px] text-muted-foreground"><Info className="mt-px h-3 w-3 shrink-0" /><span>Informativo: {a}</span></div>
+                            : <div key={a} className="mt-1 text-[11px] text-warning-foreground">⚠ {a}</div>)}
+                          {(Array.isArray(s.adjuntos) ? s.adjuntos as { nombre: string; tipo: string; storage_path?: string; error?: string; procesando?: boolean }[] : []).map((d, i) => (
+                            <div key={i} className="mt-1 text-[11px] text-muted-foreground">📎 {d.tipo === "Otro" ? "Otros documentos" : d.tipo}: {d.nombre}
+                              {d.storage_path && <DocumentoPreviewButton path={d.storage_path} nombreOriginal={d.nombre} tipoDocumento={d.tipo} label="Ver adjunto" className="ml-1 h-6" />}
+                              {d.procesando && combinados.some((c) => c.solicitud_id === s.id && c.nombre === d.nombre && (c.estado === "pendiente" || c.estado === "procesando"))
+                                ? <div className="text-primary">⏳ Procesando documento combinado…</div>
+                                : d.error && <div className="text-warning-foreground">⚠ {d.error}</div>}
+                            </div>
+                          ))}
+                          </div>
                           <div className="text-[11px] text-muted-foreground mb-1">Mensaje procesado</div>
                           <pre className="whitespace-pre-wrap text-[12px]">{s.mensaje_aislado}</pre>
                           <details className="mt-2"><summary className="text-[11px] cursor-pointer text-muted-foreground">Correo completo</summary><pre className="whitespace-pre-wrap text-[11px] mt-1">{s.cuerpo}</pre></details>
