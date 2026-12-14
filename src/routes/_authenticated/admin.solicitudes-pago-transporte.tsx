@@ -975,7 +975,7 @@ function SolicitudesPagoTransportePage() {
 
 
 
-    </div>
+    </PaginaTabla>
 
   );
 }

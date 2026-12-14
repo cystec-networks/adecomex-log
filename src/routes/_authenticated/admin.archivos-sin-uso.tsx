@@ -23,6 +23,11 @@ import { nombreArchivo } from "@/lib/codigo-siga";
 import { formatoTamanoArchivo } from "@/lib/documento-tamano";
 import { fmtFechaHora } from "@/lib/documento-versiones";
 import { DIAS_RESTAURACION, diasParaRestaurar, puedeRestaurar } from "@/lib/documentos-papelera";
+import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla, TramoTabla } from "@/components/tabla-zona";
+import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
+import { BotonResumenTabla, CuerpoResumenTabla, useResumenTabla } from "@/components/tabla-resumen";
+import type { ColumnaTabla } from "@/lib/tabla-columnas";
+import { useCurrentUser } from "@/lib/auth-hooks";
 import { enLotes, grupoArchivoSinUso, resumenPorGrupo, totalSeleccion, type ArchivoSinUso } from "@/lib/archivos-sin-uso";
 
 const TITULO = "Limpiar archivos sin uso | ADECOMEX";
@@ -54,6 +59,28 @@ type FilaConservada = { id: string; storage_path: string; motivo: string | null;
 
 const tam = (b: number | null | undefined) => formatoTamanoArchivo(b ?? 0) ?? "—";
 const mensaje = (e: unknown) => (e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String((e as { message: unknown }).message) : String(e));
+/** El archivo y sus acciones siempre a la vista; el resto lo elige cada persona con «Columnas». */
+const COLUMNAS_VISTA = [
+  { id: "archivo", etiqueta: "Archivo", fija: true },
+  { id: "expediente", etiqueta: "Expediente" },
+  { id: "tamano", etiqueta: "Tamaño" },
+  { id: "subido", etiqueta: "Subido" },
+  { id: "acciones", etiqueta: "Acciones", fija: true },
+] as const satisfies readonly ColumnaTabla[];
+const COLUMNAS_PAPELERA = [
+  { id: "archivo", etiqueta: "Archivo", fija: true },
+  { id: "tamano", etiqueta: "Tamaño" },
+  { id: "enviado", etiqueta: "Enviado" },
+  { id: "motivo", etiqueta: "Motivo" },
+  { id: "restaurable", etiqueta: "Restaurable", fija: true },
+  { id: "ver", etiqueta: "Ver", fija: true },
+] as const satisfies readonly ColumnaTabla[];
+const COLUMNAS_CONSERVADOS = [
+  { id: "archivo", etiqueta: "Archivo", fija: true },
+  { id: "motivo", etiqueta: "Motivo" },
+  { id: "desde", etiqueta: "Desde" },
+  { id: "acciones", etiqueta: "Acciones", fija: true },
+] as const satisfies readonly ColumnaTabla[];
 const SIN_FILAS: ArchivoSinUso[] = [];
 const SIN_PAPELERA: FilaPapelera[] = [];
 const SIN_CONSERVADOS: FilaConservada[] = [];
@@ -102,30 +129,30 @@ function ArchivosSinUso() {
   const bytesPapelera = (papelera.data ?? []).reduce((s, f) => s + (f.tamano ?? 0), 0);
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-3 p-3 md:p-4">
+    <PaginaTabla className="mx-auto w-full max-w-6xl p-3 md:p-4">
       <MarcoEncabezado>
         <h1 className="text-base font-semibold">Limpiar archivos sin uso</h1>
         <p className="text-[12px] text-muted-foreground">
           Archivos guardados que ningún documento, factura, permiso, gasto, correo, versión ni Papelera usa. Al enviarlos a la Papelera no se mueven: se pueden restaurar durante {DIAS_RESTAURACION} días y el espacio se libera cuando el Administrador los borra definitivamente. No aparecen los subidos en los últimos 2 días ni los marcados como «Conservar».
         </p>
       </MarcoEncabezado>
-      <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="h-auto flex-wrap">
+      <Tabs value={tab} onValueChange={setTab} className="tabla-tramo">
+        <TabsList className="h-auto flex-wrap self-start">
           <TabsTrigger value="vista">Vista previa ({sinUso.data?.length ?? "…"})</TabsTrigger>
           <TabsTrigger value="papelera">Papelera de archivos ({nPapelera}{nPapelera ? ` · ${tam(bytesPapelera)}` : ""})</TabsTrigger>
           <TabsTrigger value="conservados">Conservados ({conservados.data?.length ?? 0})</TabsTrigger>
         </TabsList>
-        <TabsContent value="vista">
+        <TabsContent value="vista" className="tabla-tramo">
           <VistaPrevia filas={sinUso.data ?? SIN_FILAS} cargando={sinUso.isLoading} error={sinUso.error} onCambio={refrescar} onEnviado={() => setTab("papelera")} />
         </TabsContent>
-        <TabsContent value="papelera">
+        <TabsContent value="papelera" className="tabla-tramo">
           <PapeleraArchivos filas={papelera.data ?? SIN_PAPELERA} cargando={papelera.isLoading} onCambio={refrescar} />
         </TabsContent>
-        <TabsContent value="conservados">
+        <TabsContent value="conservados" className="tabla-tramo">
           <Conservados filas={conservados.data ?? SIN_CONSERVADOS} onCambio={refrescar} />
         </TabsContent>
       </Tabs>
-    </div>
+    </PaginaTabla>
   );
 }
 
@@ -141,6 +168,10 @@ function VistaPrevia({ filas, cargando, error, onCambio, onEnviado }: { filas: A
   const grupos = useMemo(() => resumenPorGrupo(filas), [filas]);
   const totalBytes = filas.reduce((s, f) => s + (f.tamano ?? 0), 0);
   const alternar = (ruta: string) => setDesmarcados((prev) => { const n = new Set(prev); if (n.has(ruta)) n.delete(ruta); else n.add(ruta); return n; });
+  const { user: usuarioActual } = useCurrentUser();
+  const columnas = useColumnasTabla(usuarioActual?.id, "archivos-sin-uso", COLUMNAS_VISTA);
+  const { ve } = columnas;
+  const resumenTabla = useResumenTabla(usuarioActual?.id, "archivos-sin-uso");
 
   const enviar = async () => {
     setEnviando(true);
@@ -167,7 +198,8 @@ function VistaPrevia({ filas, cargando, error, onCambio, onEnviado }: { filas: A
   if (error) return <div className="py-6 text-center text-sm text-destructive">No se pudo revisar: {mensaje(error)}</div>;
   if (!filas.length) return <div className="py-6 text-center text-sm text-muted-foreground">No hay archivos sin uso.</div>;
   return (
-    <div className="space-y-3">
+    <TramoTabla>
+      <CuerpoResumenTabla resumen={resumenTabla} className="space-y-2">
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-md border p-2">
           <div className="text-[11px] text-muted-foreground">Archivos sin uso</div>
@@ -185,7 +217,9 @@ function VistaPrevia({ filas, cargando, error, onCambio, onEnviado }: { filas: A
           {grupos.slice(3).map((g) => `${g.grupo}: ${g.archivos} · ${tam(g.bytes)}`).join(" · ")}
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-2">
+      </CuerpoResumenTabla>
+      <TarjetaTabla>
+      <BarraTabla>
         <Button size="sm" variant="outline" onClick={() => setDesmarcados(new Set())}>Marcar todos</Button>
         <Button size="sm" variant="outline" onClick={() => setDesmarcados(new Set(filas.map((f) => f.storage_path)))}>Desmarcar todos</Button>
         <div className="ml-auto flex items-center gap-2">
@@ -193,29 +227,32 @@ function VistaPrevia({ filas, cargando, error, onCambio, onEnviado }: { filas: A
           <Button size="sm" variant="destructive" disabled={!total.archivos} onClick={() => setConfirmar(true)}>
             <Trash2 className="mr-1 h-4 w-4" />Enviar a la Papelera
           </Button>
+          <BotonResumenTabla resumen={resumenTabla} nombre="resumen" />
+          <ColumnasTablaMenu {...columnas} />
         </div>
-      </div>
-      <div className="overflow-x-auto rounded-md border">
+      </BarraTabla>
+      <ContenidoTabla className="p-0">
+      <ZonaTabla aria-label="Archivos sin uso">
         <table className="w-full min-w-[44rem] text-[12px]">
-          <thead className="border-b bg-muted/20 text-[11px] text-muted-foreground">
+          <thead className="text-[11px] text-muted-foreground">
             <tr>
-              <th className="w-8 px-2 py-1.5"></th>
+              <th className="w-8 px-2 py-1.5"><span className="sr-only">Seleccionar</span></th>
               <th className="py-1.5 text-left">Archivo</th>
-              <th className="text-left">Expediente</th>
-              <th className="text-right">Tamaño</th>
-              <th className="px-2 text-left">Subido</th>
-              <th className="px-2 py-1.5 text-right">Acciones</th>
+              {ve("expediente") && <th className="text-left">Expediente</th>}
+              {ve("tamano") && <th className="text-right">Tamaño</th>}
+              {ve("subido") && <th className="px-2 text-left">Subido</th>}
+              <th data-tabla-acciones className="px-2 py-1.5 text-right">Acciones</th>
             </tr>
           </thead>
           <tbody>
             {filas.map((f) => (
-              <tr key={f.storage_path} className="border-b last:border-0 align-top">
+              <tr key={f.storage_path} className="align-top">
                 <td className="px-2 py-1.5"><Checkbox checked={seleccion.has(f.storage_path)} onCheckedChange={() => alternar(f.storage_path)} aria-label={`Seleccionar ${nombreArchivo(f.storage_path)}`} /></td>
                 <td className="max-w-[26rem] py-1.5 pr-2"><NombreArchivo ruta={f.storage_path} /></td>
-                <td className="whitespace-nowrap py-1.5 pr-2">{f.expediente_numero ?? <span className="text-muted-foreground">—</span>}</td>
-                <td className="whitespace-nowrap py-1.5 text-right">{tam(f.tamano)}</td>
-                <td className="whitespace-nowrap px-2 py-1.5">{fmtFechaHora(f.subido_en)}</td>
-                <td className="whitespace-nowrap px-2 py-1.5 text-right">
+                {ve("expediente") && <td className="whitespace-nowrap py-1.5 pr-2">{f.expediente_numero ?? <span className="text-muted-foreground">—</span>}</td>}
+                {ve("tamano") && <td className="whitespace-nowrap py-1.5 text-right">{tam(f.tamano)}</td>}
+                {ve("subido") && <td className="whitespace-nowrap px-2 py-1.5">{fmtFechaHora(f.subido_en)}</td>}
+                <td data-tabla-acciones className="whitespace-nowrap px-2 py-1.5 text-right">
                   <DocumentoPreviewButton path={f.storage_path} variant="ghost" size="sm" label="Ver" />
                   <Button variant="ghost" size="sm" className="h-7 px-2 text-[12px]" onClick={() => { setConservar(f); setMotivoConservar(""); }}>
                     <ShieldCheck className="mr-1 h-3.5 w-3.5" />Conservar
@@ -225,7 +262,9 @@ function VistaPrevia({ filas, cargando, error, onCambio, onEnviado }: { filas: A
             ))}
           </tbody>
         </table>
-      </div>
+      </ZonaTabla>
+      </ContenidoTabla>
+      </TarjetaTabla>
 
       <Dialog open={confirmar} onOpenChange={(o) => { if (!enviando) setConfirmar(o); }}>
         <DialogContent className="max-w-lg">
@@ -262,7 +301,7 @@ function VistaPrevia({ filas, cargando, error, onCambio, onEnviado }: { filas: A
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </TramoTabla>
   );
 }
 
@@ -276,6 +315,9 @@ function PapeleraArchivos({ filas, cargando, onCambio }: { filas: FilaPapelera[]
   const bytes = elegidas.reduce((s, f) => s + (f.tamano ?? 0), 0);
   const todas = filas.length > 0 && elegidas.length === filas.length;
   const alternar = (id: string) => setSel((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const { user: usuarioActual } = useCurrentUser();
+  const columnas = useColumnasTabla(usuarioActual?.id, "archivos-papelera", COLUMNAS_PAPELERA);
+  const { ve } = columnas;
 
   const restaurar = async () => {
     setOcupado(true);
@@ -308,8 +350,9 @@ function PapeleraArchivos({ filas, cargando, onCambio }: { filas: FilaPapelera[]
   if (!filas.length) return <div className="py-6 text-center text-sm text-muted-foreground">No hay archivos en la Papelera.</div>;
   const vencidas = elegidas.some((f) => !puedeRestaurar(f.eliminado_en));
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
+    <TramoTabla>
+      <TarjetaTabla>
+      <BarraTabla>
         <Button size="sm" variant="outline" onClick={() => setSel(todas ? new Set() : new Set(filas.map((f) => f.id)))}>{todas ? "Desmarcar todos" : "Marcar todos"}</Button>
         <span className="text-[12px] text-muted-foreground">{elegidas.length} seleccionados · {tam(bytes)}</span>
         <div className="ml-auto flex flex-wrap gap-2">
@@ -319,42 +362,46 @@ function PapeleraArchivos({ filas, cargando, onCambio }: { filas: FilaPapelera[]
           <Button size="sm" variant="destructive" disabled={!elegidas.length || ocupado} onClick={() => { setBorrar(true); setTexto(""); }}>
             <Trash2 className="mr-1 h-4 w-4" />Borrar definitivamente
           </Button>
+          <ColumnasTablaMenu {...columnas} />
         </div>
-      </div>
-      <div className="overflow-x-auto rounded-md border">
+      </BarraTabla>
+      <ContenidoTabla className="p-0">
+      <ZonaTabla aria-label="Papelera de archivos">
         <table className="w-full min-w-[44rem] text-[12px]">
-          <thead className="border-b bg-muted/20 text-[11px] text-muted-foreground">
+          <thead className="text-[11px] text-muted-foreground">
             <tr>
-              <th className="w-8 px-2 py-1.5"></th>
+              <th className="w-8 px-2 py-1.5"><span className="sr-only">Seleccionar</span></th>
               <th className="py-1.5 text-left">Archivo</th>
-              <th className="text-right">Tamaño</th>
-              <th className="px-2 text-left">Enviado</th>
-              <th className="text-left">Motivo</th>
+              {ve("tamano") && <th className="text-right">Tamaño</th>}
+              {ve("enviado") && <th className="px-2 text-left">Enviado</th>}
+              {ve("motivo") && <th className="text-left">Motivo</th>}
               <th className="px-2 text-left">Restaurable</th>
-              <th className="px-2 py-1.5 text-right">Ver</th>
+              <th data-tabla-acciones className="px-2 py-1.5 text-right">Ver</th>
             </tr>
           </thead>
           <tbody>
             {filas.map((f) => {
               const dias = diasParaRestaurar(f.eliminado_en);
               return (
-                <tr key={f.id} className="border-b last:border-0 align-top">
+                <tr key={f.id} className="align-top">
                   <td className="px-2 py-1.5"><Checkbox checked={sel.has(f.id)} onCheckedChange={() => alternar(f.id)} aria-label={`Seleccionar ${nombreArchivo(f.storage_path)}`} /></td>
                   <td className="max-w-[24rem] py-1.5 pr-2"><NombreArchivo ruta={f.storage_path} /></td>
-                  <td className="whitespace-nowrap py-1.5 text-right">{tam(f.tamano)}</td>
-                  <td className="whitespace-nowrap px-2 py-1.5">
+                  {ve("tamano") && <td className="whitespace-nowrap py-1.5 text-right">{tam(f.tamano)}</td>}
+                  {ve("enviado") && <td className="whitespace-nowrap px-2 py-1.5">
                     <div>{fmtFechaHora(f.eliminado_en)}</div>
                     <div className="text-[11px] text-muted-foreground">{f.eliminado_por ? nombres[f.eliminado_por] ?? "Usuario" : "—"}</div>
-                  </td>
-                  <td className="max-w-[12rem] whitespace-normal break-words py-1.5 pr-2">{f.motivo || <span className="text-muted-foreground">—</span>}</td>
+                  </td>}
+                  {ve("motivo") && <td className="max-w-[12rem] whitespace-normal break-words py-1.5 pr-2">{f.motivo || <span className="text-muted-foreground">—</span>}</td>}
                   <td className="whitespace-nowrap px-2 py-1.5">{dias > 0 ? (dias > 1 ? `${dias} días` : "Último día") : <span className="text-destructive">Vencido</span>}</td>
-                  <td className="whitespace-nowrap px-2 py-1.5 text-right"><DocumentoPreviewButton path={f.storage_path} variant="ghost" size="sm" label="Ver" /></td>
+                  <td data-tabla-acciones className="whitespace-nowrap px-2 py-1.5 text-right"><DocumentoPreviewButton path={f.storage_path} variant="ghost" size="sm" label="Ver" /></td>
                 </tr>
               );
             })}
           </tbody>
         </table>
-      </div>
+      </ZonaTabla>
+      </ContenidoTabla>
+      </TarjetaTabla>
       <Dialog open={borrar} onOpenChange={(o) => { if (!ocupado) setBorrar(o); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
@@ -373,11 +420,14 @@ function PapeleraArchivos({ filas, cargando, onCambio }: { filas: FilaPapelera[]
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </TramoTabla>
   );
 }
 
 function Conservados({ filas, onCambio }: { filas: FilaConservada[]; onCambio: () => void }) {
+  const { user: usuarioActual } = useCurrentUser();
+  const columnas = useColumnasTabla(usuarioActual?.id, "archivos-conservados", COLUMNAS_CONSERVADOS);
+  const { ve } = columnas;
   const quitar = async (f: FilaConservada) => {
     try {
       const { error } = await supabase.rpc("archivo_quitar_conservado", { _id: f.id });
@@ -388,23 +438,30 @@ function Conservados({ filas, onCambio }: { filas: FilaConservada[]; onCambio: (
   };
   if (!filas.length) return <div className="py-6 text-center text-sm text-muted-foreground">No hay archivos marcados para conservar.</div>;
   return (
-    <div className="overflow-x-auto rounded-md border">
+    <TramoTabla>
+    <TarjetaTabla>
+    <BarraTabla>
+      <span className="text-[12px] text-muted-foreground">{filas.length} archivo(s) conservados</span>
+      <div className="ml-auto"><ColumnasTablaMenu {...columnas} /></div>
+    </BarraTabla>
+    <ContenidoTabla className="p-0">
+    <ZonaTabla aria-label="Archivos conservados">
       <table className="w-full min-w-[36rem] text-[12px]">
-        <thead className="border-b bg-muted/20 text-[11px] text-muted-foreground">
+        <thead className="text-[11px] text-muted-foreground">
           <tr>
             <th className="px-2 py-1.5 text-left">Archivo</th>
-            <th className="text-left">Motivo</th>
-            <th className="px-2 text-left">Desde</th>
-            <th className="px-2 py-1.5 text-right">Acciones</th>
+            {ve("motivo") && <th className="text-left">Motivo</th>}
+            {ve("desde") && <th className="px-2 text-left">Desde</th>}
+            <th data-tabla-acciones className="px-2 py-1.5 text-right">Acciones</th>
           </tr>
         </thead>
         <tbody>
           {filas.map((f) => (
-            <tr key={f.id} className="border-b last:border-0 align-top">
+            <tr key={f.id} className="align-top">
               <td className="max-w-[26rem] px-2 py-1.5"><NombreArchivo ruta={f.storage_path} /></td>
-              <td className="max-w-[14rem] whitespace-normal break-words py-1.5 pr-2">{f.motivo || <span className="text-muted-foreground">—</span>}</td>
-              <td className="whitespace-nowrap px-2 py-1.5">{fmtFechaHora(f.creado_en)}</td>
-              <td className="whitespace-nowrap px-2 py-1.5 text-right">
+              {ve("motivo") && <td className="max-w-[14rem] whitespace-normal break-words py-1.5 pr-2">{f.motivo || <span className="text-muted-foreground">—</span>}</td>}
+              {ve("desde") && <td className="whitespace-nowrap px-2 py-1.5">{fmtFechaHora(f.creado_en)}</td>}
+              <td data-tabla-acciones className="whitespace-nowrap px-2 py-1.5 text-right">
                 <DocumentoPreviewButton path={f.storage_path} variant="ghost" size="sm" label="Ver" />
                 <Button variant="ghost" size="sm" className="h-7 px-2 text-[12px]" onClick={() => quitar(f)}><Archive className="mr-1 h-3.5 w-3.5" />Quitar</Button>
               </td>
@@ -412,6 +469,9 @@ function Conservados({ filas, onCambio }: { filas: FilaConservada[]; onCambio: (
           ))}
         </tbody>
       </table>
-    </div>
+    </ZonaTabla>
+    </ContenidoTabla>
+    </TarjetaTabla>
+    </TramoTabla>
   );
 }

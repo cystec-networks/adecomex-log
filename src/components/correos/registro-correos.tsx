@@ -7,7 +7,10 @@ import { DocumentoPreviewButton } from "@/components/documento-preview-dialog";
 import { avisoInformativoCorreo, motivoSinAvisoInformativo } from "@/lib/correo-cliente";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent } from "@/components/ui/card";
+import { TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
+import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
+import type { ColumnaTabla } from "@/lib/tabla-columnas";
+import { useCurrentUser } from "@/lib/auth-hooks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -60,11 +63,24 @@ function Retencion({ c }: { c: CorreoRecibido }) {
   );
 }
 
+/** Remitente/Asunto y Destino (enlace o «Crear solicitud») siempre a la vista; el resto lo elige cada persona. */
+const COLUMNAS = [
+  { id: "intento", etiqueta: "Último intento" },
+  { id: "remitente", etiqueta: "Remitente / Asunto", fija: true },
+  { id: "resultado", etiqueta: "Resultado" },
+  { id: "motivo", etiqueta: "Motivo" },
+  { id: "intentos", etiqueta: "Intentos" },
+  { id: "destino", etiqueta: "Destino", fija: true },
+] as const satisfies readonly ColumnaTabla[];
+
 /** Auditoría: cada correo entregado por el script con su resultado, para comprobar que ninguno se pierde. */
 export function RegistroCorreos({ filtroInicial, correoDestacado }: { filtroInicial?: string; correoDestacado?: string }) {
   const [filtro, setFiltro] = useState<string>(correoDestacado ? "enlazado" : FILTROS.some((f) => f.id === filtroInicial) ? filtroInicial! : "principal");
   const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
   const [confirmarQuitar, setConfirmarQuitar] = useState(false);
+  const { user: usuarioActual } = useCurrentUser();
+  const columnas = useColumnasTabla(usuarioActual?.id, "correos-registro", COLUMNAS);
+  const { ve } = columnas;
   useEffect(() => { if (filtroInicial || correoDestacado) document.getElementById("registro-correos")?.scrollIntoView({ block: "start" }); }, [filtroInicial, correoDestacado]);
   useEffect(() => { setSeleccion(new Set()); }, [filtro]);
   const { data = [], isLoading, isError } = useQuery({ queryKey: ["registro-correos", filtro, correoDestacado], refetchInterval: 60_000,
@@ -129,8 +145,9 @@ export function RegistroCorreos({ filtroInicial, correoDestacado }: { filtroInic
   const alternar = (id: string) => setSeleccion((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   return (
-    <section className="space-y-2" id="registro-correos">
-      <div className="flex flex-wrap items-center gap-2">
+    <section className="tabla-tramo" id="registro-correos">
+      <TarjetaTabla>
+      <BarraTabla>
         <h2 className="font-display text-[14px] font-bold flex items-center gap-2"><ListChecks className="h-4 w-4" />Registro de correos recibidos</h2>
         <div className="flex flex-wrap gap-1">
           {correoDestacado && (
@@ -154,21 +171,22 @@ export function RegistroCorreos({ filtroInicial, correoDestacado }: { filtroInic
             Quitar del registro ({seleccion.size})
           </Button>
         )}
-      </div>
-      <p className="text-[11px] text-muted-foreground">
+        <div className={seleccion.size > 0 ? "" : "ml-auto"}><ColumnasTablaMenu {...columnas} /></div>
+      </BarraTabla>
+      <p className="px-3 pb-2 text-[11px] text-muted-foreground">
         Últimos 200 correos que el buzón entregó a la plataforma. Solo crean solicitud los correos con documentos de importación en PDF que no corresponden a un Expediente. Un correo con error se reintenta automáticamente. Si la IA está detenida (límite diario o créditos agotados), el correo y sus PDF quedan «En cola» y se procesan solos en orden de llegada.
         {filtro === "descartada" && ` Si un correo descartado sí era un embarque, usa «Crear solicitud». Los adjuntos guardados se borran a los ${DIAS_ADJUNTOS_DESCARTADOS} días y la línea a los ${DIAS_REGISTRO_DESCARTADOS}.`}
       </p>
-      <Card>
-        <CardContent className="p-0 overflow-auto">
+        <ContenidoTabla className="p-0">
           {isLoading ? <p className="p-6 text-sm text-muted-foreground">Cargando…</p> : isError ? <p className="p-6 text-sm text-destructive">No se pudo cargar el registro.</p> : data.length === 0 ? (
             <p className="p-6 text-sm text-muted-foreground text-center">Sin correos registrados con este filtro.</p>
           ) : (
+            <ZonaTabla aria-label="Registro de correos recibidos">
             <table className="w-full text-[12px]">
-              <thead className="bg-muted/30 text-left text-muted-foreground">
+              <thead className="text-left text-muted-foreground">
                 <tr>
                   <th className="pl-2 py-1.5 w-6"><Checkbox aria-label="Seleccionar todos" checked={todos} onCheckedChange={(v) => setSeleccion(v ? new Set(ids) : new Set())} /></th>
-                  <th className="px-2 py-1.5">Último intento</th><th className="px-2">Remitente / Asunto</th><th className="px-2">Resultado</th><th className="px-2">Motivo</th><th className="px-2 text-center">Intentos</th><th className="px-2">Destino</th>
+                  {ve("intento") && <th className="px-2 py-1.5">Último intento</th>}<th className="px-2 py-1.5">Remitente / Asunto</th>{ve("resultado") && <th className="px-2">Resultado</th>}{ve("motivo") && <th className="px-2">Motivo</th>}{ve("intentos") && <th className="px-2 text-center">Intentos</th>}<th data-tabla-acciones className="px-2 text-left">Destino</th>
                 </tr>
               </thead>
               <tbody>
@@ -183,14 +201,14 @@ export function RegistroCorreos({ filtroInicial, correoDestacado }: { filtroInic
                   const nuevoGrupo = grupo != null && (i === 0 || grupoDe(data[i - 1]) !== grupo);
                   return [
                     nuevoGrupo ? (
-                      <tr key={`g-${grupo}`} className="border-t bg-muted/20"><td colSpan={7} className="px-2 py-1 text-[11px] font-medium text-muted-foreground">{GRUPO_DESCARTE[grupo!]}</td></tr>
+                      <tr key={`g-${grupo}`} data-tabla-fila="grupo"><td colSpan={columnas.cantidad + 1} className="px-2 py-1 text-[11px] font-medium text-muted-foreground"><div className="tabla-grupo-contenido">{GRUPO_DESCARTE[grupo!]}</div></td></tr>
                     ) : null,
-                    <tr key={c.id} className={`border-t align-top ${filtro === "enlazado" ? "bg-primary/5" : ""}`}>
+                    <tr key={c.id} className={`align-top ${filtro === "enlazado" ? "bg-primary/5" : ""}`}>
                       <td className="pl-2 py-1.5"><Checkbox aria-label="Seleccionar correo" checked={seleccion.has(c.id)} onCheckedChange={() => alternar(c.id)} /></td>
-                      <td className="px-2 py-1.5 whitespace-nowrap">
+                      {ve("intento") && <td className="px-2 py-1.5 whitespace-nowrap">
                         {fechaHora(c.ultimo_intento_at)}
                         {c.fecha_correo && <div className="text-[11px] text-muted-foreground" title="Fecha y hora en que llegó el correo a Gmail">Llegó {fechaHora(c.fecha_correo)}</div>}
-                      </td>
+                      </td>}
                       <td className="px-2 py-1.5 min-w-0 max-w-[420px]">
                         <div className="text-[11px] text-muted-foreground truncate" title={c.remitente}>{c.remitente_correo ?? c.remitente}</div>
                         <div className="break-words">{c.asunto || "(sin asunto)"}</div>
@@ -198,8 +216,8 @@ export function RegistroCorreos({ filtroInicial, correoDestacado }: { filtroInic
                           ? <div key={a} className="flex gap-1 text-[11px] text-muted-foreground"><Info className="mt-px h-3 w-3 shrink-0" /><span>Informativo: {a}</span></div>
                           : <div key={a} className="text-[11px] text-warning-foreground">⚠ {a}</div>)}
                       </td>
-                      <td className="px-2 py-1.5"><Badge className={`text-[11px] whitespace-nowrap ${TONO[r.tono]}`}>{r.etiqueta}</Badge></td>
-                      <td className="px-2 py-1.5 max-w-[360px] break-words space-y-1">
+                      {ve("resultado") && <td className="px-2 py-1.5"><Badge className={`text-[11px] whitespace-nowrap ${TONO[r.tono]}`}>{r.etiqueta}</Badge></td>}
+                      {ve("motivo") && <td className="px-2 py-1.5 max-w-[360px] break-words space-y-1">
                         <div>{atascado ? "El proceso se interrumpió sin terminar; se reintentará." : motivoSinAvisoInformativo(c.motivo) || "—"}</div>
                         {c.resultado === "descartada" && <Retencion c={c} />}
                         {pendientes.map((p) => (
@@ -212,9 +230,9 @@ export function RegistroCorreos({ filtroInicial, correoDestacado }: { filtroInic
                             </div>
                           </div>
                         ))}
-                      </td>
-                      <td className="px-2 py-1.5 text-center">{c.intentos}</td>
-                      <td className="px-2 py-1.5 whitespace-nowrap">
+                      </td>}
+                      {ve("intentos") && <td className="px-2 py-1.5 text-center">{c.intentos}</td>}
+                      <td data-tabla-acciones className="px-2 py-1.5 whitespace-nowrap">
                         {c.expediente_id && c.resultado === "adjuntada" ? <Link to="/expedientes/$id" params={{ id: c.expediente_id }} search={{ ficha: "docs" }} className="text-primary hover:underline expediente-numero">{c.expediente_numero}</Link>
                           : c.solicitud_id && c.resultado !== "descartada" ? <span className="text-muted-foreground">Solicitud por correo</span>
                           : c.resultado === "en_cola" ? (
@@ -238,9 +256,10 @@ export function RegistroCorreos({ filtroInicial, correoDestacado }: { filtroInic
                 })}
               </tbody>
             </table>
+            </ZonaTabla>
           )}
-        </CardContent>
-      </Card>
+        </ContenidoTabla>
+      </TarjetaTabla>
       <AlertDialog open={confirmarQuitar} onOpenChange={setConfirmarQuitar}>
         <AlertDialogContent>
           <AlertDialogHeader>

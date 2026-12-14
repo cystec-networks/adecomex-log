@@ -6,6 +6,11 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
+import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
+import { BotonResumenTabla, CuerpoResumenTabla, useResumenTabla } from "@/components/tabla-resumen";
+import type { ColumnaTabla } from "@/lib/tabla-columnas";
+import { useCurrentUser } from "@/lib/auth-hooks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -184,7 +189,24 @@ function parseLinea(linea: string): ParsedLinea | null {
   };
 }
 
+/** Descripción y Acción siempre a la vista; el resto lo elige cada persona con «Columnas». */
+const COLUMNAS = [
+  { id: "fecha", etiqueta: "Fecha" },
+  { id: "descripcion", etiqueta: "Descripción", fija: true },
+  { id: "referencia", etiqueta: "Referencia" },
+  { id: "tipo", etiqueta: "Tipo" },
+  { id: "monto", etiqueta: "Monto" },
+  { id: "balance", etiqueta: "Balance calculado" },
+  { id: "estado", etiqueta: "Estado" },
+  { id: "sugerencia", etiqueta: "Sugerencia del Diario" },
+  { id: "accion", etiqueta: "Acción", fija: true },
+] as const satisfies readonly ColumnaTabla[];
+
 function ConciliacionBancariaPage() {
+  const { user: usuarioActual } = useCurrentUser();
+  const columnas = useColumnasTabla(usuarioActual?.id, "conciliacion-bancaria", COLUMNAS);
+  const { ve } = columnas;
+  const resumenTabla = useResumenTabla(usuarioActual?.id, "conciliacion-bancaria");
   const qc = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -431,20 +453,21 @@ function ConciliacionBancariaPage() {
   });
 
   return (
-    <div className="p-4 md:p-6 space-y-5">
-      <MarcoEncabezado className="flex flex-wrap items-center gap-3">
+    <PaginaTabla className="p-4">
+      <MarcoEncabezado className="flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-2">
           <Landmark className="h-5 w-5 text-primary" />
-          <h1 className="text-2xl font-display font-bold">Conciliación Bancaria</h1>
+          <h1 className="text-lg font-display font-bold">Conciliación Bancaria</h1>
         </div>
         <div className="flex-1" />
+        <BotonResumenTabla resumen={resumenTabla} nombre="saldos" />
         <input
           ref={fileRef} type="file" accept=".txt,text/plain" className="hidden"
           onChange={(e) => { const f = e.target.files?.[0]; if (f) onImportar(f); }}
         />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline"><Layers className="h-4 w-4 mr-2" /> Acciones en bloque <ChevronDown className="h-4 w-4 ml-1" /></Button>
+            <Button variant="outline" size="sm"><Layers className="h-4 w-4 mr-2" /> Acciones en bloque <ChevronDown className="h-4 w-4 ml-1" /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => setBloque("pendientes-auto")}>
@@ -457,16 +480,17 @@ function ConciliacionBancariaPage() {
             <DropdownMenuItem onSelect={() => setBloque("automaticos")}>Conciliaciones automáticas (deshacer)</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button variant="outline" onClick={() => setReglasOpen(true)}>
+        <Button variant="outline" size="sm" onClick={() => setReglasOpen(true)}>
           <Settings2 className="h-4 w-4 mr-2" /> Reglas y cuentas
         </Button>
-        <Button onClick={() => fileRef.current?.click()} disabled={importando}>
+        <Button size="sm" onClick={() => fileRef.current?.click()} disabled={importando}>
           <Upload className="h-4 w-4 mr-2" />
           {importando && !previa ? "Leyendo archivo…" : "Importar movimientos (.txt)"}
         </Button>
       </MarcoEncabezado>
 
       {/* Resumen */}
+      <CuerpoResumenTabla resumen={resumenTabla} className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Total créditos</CardTitle></CardHeader>
@@ -506,23 +530,25 @@ function ConciliacionBancariaPage() {
       </div>
 
       <BalanceInicialCard config={config ?? null} cargando={cargandoConfig} balanceActual={balanceActual} />
+      </CuerpoResumenTabla>
 
 
       {/* Filtros */}
-      <Card>
-        <CardContent className="pt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-1">
-            <Label>Desde</Label>
-            <Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
+      <TarjetaTabla>
+        <BarraTabla>
+          <h2 className="mr-auto text-sm font-semibold">Movimientos ({filtrados.length})</h2>
+          <div className="flex items-center gap-1">
+            <Label className="text-xs">Desde</Label>
+            <Input type="date" className="h-8 w-[9.5rem]" value={desde} onChange={(e) => setDesde(e.target.value)} />
           </div>
-          <div className="space-y-1">
-            <Label>Hasta</Label>
-            <Input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} />
+          <div className="flex items-center gap-1">
+            <Label className="text-xs">Hasta</Label>
+            <Input type="date" className="h-8 w-[9.5rem]" value={hasta} onChange={(e) => setHasta(e.target.value)} />
           </div>
-          <div className="space-y-1">
-            <Label>Tipo</Label>
+          <div className="flex items-center gap-1">
+            <Label className="text-xs">Tipo</Label>
             <Select value={fTipo} onValueChange={setFTipo}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-8 w-[7.5rem]" aria-label="Tipo"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="todos">Todos</SelectItem>
                 <SelectItem value="credito">Crédito</SelectItem>
@@ -530,10 +556,10 @@ function ConciliacionBancariaPage() {
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1">
-            <Label>Estado</Label>
+          <div className="flex items-center gap-1">
+            <Label className="text-xs">Estado</Label>
             <Select value={fEstado} onValueChange={setFEstado}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-8 w-[12rem]" aria-label="Estado"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="todos">Todos</SelectItem>
                 <SelectItem value="conciliado">Conciliado</SelectItem>
@@ -544,42 +570,37 @@ function ConciliacionBancariaPage() {
               </SelectContent>
             </Select>
           </div>
-        </CardContent>
-      </Card>
-
-      {/* Tabla */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base">Movimientos ({filtrados.length})</CardTitle>
-        </CardHeader>
-        <CardContent className="overflow-auto max-h-[70vh]">
+          <ColumnasTablaMenu {...columnas} />
+        </BarraTabla>
+        <ContenidoTabla className="p-0">
+          <ZonaTabla aria-label="Movimientos bancarios">
           <table className="w-full text-sm">
-            <thead className="sticky-table-header">
-              <tr className="border-b text-left text-muted-foreground">
-                <th className="py-2 pr-3">Fecha</th>
-                <th className="py-2 pr-3">Descripción</th>
-                <th className="py-2 pr-3">Referencia</th>
-                <th className="py-2 pr-3">Tipo</th>
-                <th className="py-2 pr-3 text-right">Monto</th>
-                <th className="py-2 pr-3 text-right">Balance calculado</th>
-                <th className="py-2 pr-3">Estado</th>
-                <th className="py-2 pr-3">Sugerencia del Diario</th>
-                <th className="py-2 pr-3 text-right">Acción</th>
+            <thead>
+              <tr className="text-left text-xs text-muted-foreground">
+                {ve("fecha") && <th className="px-3 py-2">Fecha</th>}
+                <th className="px-3 py-2">Descripción</th>
+                {ve("referencia") && <th className="px-3 py-2">Referencia</th>}
+                {ve("tipo") && <th className="px-3 py-2">Tipo</th>}
+                {ve("monto") && <th className="px-3 py-2 text-right">Monto</th>}
+                {ve("balance") && <th className="px-3 py-2 text-right whitespace-nowrap">Balance calculado</th>}
+                {ve("estado") && <th className="px-3 py-2">Estado</th>}
+                {ve("sugerencia") && <th className="px-3 py-2 whitespace-nowrap">Sugerencia del Diario</th>}
+                <th data-tabla-acciones className="px-2 py-2 text-right">Acción</th>
               </tr>
             </thead>
             <tbody>
               {isLoading && (
-                <tr><td colSpan={9} className="py-6 text-center text-muted-foreground">Cargando…</td></tr>
+                <tr><td colSpan={columnas.cantidad} className="py-6 text-center text-muted-foreground">Cargando…</td></tr>
               )}
               {!isLoading && filtrados.length === 0 && (
-                <tr><td colSpan={9} className="py-6 text-center text-muted-foreground">
+                <tr><td colSpan={columnas.cantidad} className="py-6 text-center text-muted-foreground">
                   No hay movimientos. Importa un archivo .txt del banco.
                 </td></tr>
               )}
               {filtrados.map((m) => (
-                <tr key={m.id} className="border-b last:border-0 align-top">
-                  <td className="py-2 pr-3 whitespace-nowrap">{fmtLocalDate(m.fecha)}</td>
-                  <td className="py-2 pr-3 max-w-[320px]">
+                <tr key={m.id} className="align-top">
+                  {ve("fecha") && <td className="px-3 py-1.5 whitespace-nowrap">{fmtLocalDate(m.fecha)}</td>}
+                  <td className="px-3 py-1.5 max-w-[320px]">
                     {m.descripcion ?? "—"}
                     {(() => {
                       const t = m.tipo === "debito" ? cuentaCompartida(cuentaDestino(m.descripcion), cuentas) : null;
@@ -590,21 +611,21 @@ function ConciliacionBancariaPage() {
                       ) : null;
                     })()}
                   </td>
-                  <td className="py-2 pr-3 font-mono text-xs">{m.referencia ?? "—"}</td>
-                  <td className="py-2 pr-3">
+                  {ve("referencia") && <td className="px-3 py-1.5 font-mono text-xs">{m.referencia ?? "—"}</td>}
+                  {ve("tipo") && <td className="px-3 py-1.5">
                     <Badge variant="outline" className={m.tipo === "credito"
                       ? "border-emerald-500 text-emerald-600"
                       : "border-destructive text-destructive"}>
                       {m.tipo === "credito" ? "Crédito" : "Débito"}
                     </Badge>
-                  </td>
-                  <td className={`py-2 pr-3 text-right font-medium ${m.tipo === "credito" ? "text-emerald-600" : "text-destructive"}`}>
+                  </td>}
+                  {ve("monto") && <td className={`px-3 py-1.5 text-right font-medium whitespace-nowrap ${m.tipo === "credito" ? "text-emerald-600" : "text-destructive"}`}>
                     {fmtRD(Number(m.monto))}
-                  </td>
-                  <td className="py-2 pr-3 text-right font-mono text-xs whitespace-nowrap">
+                  </td>}
+                  {ve("balance") && <td className="px-3 py-1.5 text-right font-mono text-xs whitespace-nowrap">
                     {balancePorMov.has(m.id) ? fmtRD(balancePorMov.get(m.id)!) : "—"}
-                  </td>
-                  <td className="py-2 pr-3">
+                  </td>}
+                  {ve("estado") && <td className="px-3 py-1.5">
                     {m.conciliado ? (
                       <div className="space-y-0.5">
                         <Badge className="bg-emerald-600 hover:bg-emerald-600">Conciliado ✓</Badge>
@@ -630,8 +651,8 @@ function ConciliacionBancariaPage() {
                         )}
                       </div>
                     )}
-                  </td>
-                  <td className="py-2 pr-3 min-w-[220px]">
+                  </td>}
+                  {ve("sugerencia") && <td className="px-3 py-1.5 min-w-[220px]">
                     <CeldaSugerencia
                       m={m}
                       sugerencias={sugerencias.get(m.id)}
@@ -642,16 +663,16 @@ function ConciliacionBancariaPage() {
                       onVincularComision={(pagoId) => marcarRapido.mutate({ movimientoId: m.id, tipo: "comision", vinculado: pagoId })}
                       onAbrir={(pestana) => setDebSel({ mov: m, pestana })}
                     />
-                  </td>
-                  <td className="py-2 pr-3 text-right whitespace-nowrap">
+                  </td>}
+                  <td data-tabla-acciones className="px-2 py-1.5 text-right whitespace-nowrap">
                     {m.conciliado ? (
-                      <Button size="sm" variant="ghost" onClick={() => (
+                      <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => (
                         ["diario", "ignorado", "comision"].includes(m.conciliado_tipo ?? "") ? setDeshacerSel(m) : desvincular.mutate(m.id)
                       )}>
                         <Unlink className="h-4 w-4 mr-1" /> Deshacer
                       </Button>
                     ) : (
-                      <Button size="sm" variant="outline" onClick={() => (
+                      <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => (
                         m.tipo === "debito" ? setDebSel({ mov: m, pestana: "diario" }) : setMovSel(m)
                       )}>
                         <Link2 className="h-4 w-4 mr-1" /> {m.tipo === "debito" ? "Opciones" : "Conciliar"}
@@ -662,8 +683,9 @@ function ConciliacionBancariaPage() {
               ))}
             </tbody>
           </table>
-        </CardContent>
-      </Card>
+          </ZonaTabla>
+        </ContenidoTabla>
+      </TarjetaTabla>
 
       <PreviaImportacionDialog previa={previa} importando={importando} onConfirmar={confirmarImportacion} onClose={() => setPrevia(null)} />
       <ConciliarDialog mov={movSel} onClose={() => setMovSel(null)} />
@@ -692,7 +714,7 @@ function ConciliacionBancariaPage() {
         onClose={() => setResultadoAuto(null)}
         onVerRevision={() => { setFEstado("revision"); setResultadoAuto(null); }}
       />
-    </div>
+    </PaginaTabla>
   );
 }
 

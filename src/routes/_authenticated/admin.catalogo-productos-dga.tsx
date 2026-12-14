@@ -10,6 +10,11 @@ import { tasasSugeridasArancel } from "@/lib/catalogo-arancelario";
 import { ArancelProductoAviso } from "@/components/arancel-producto-aviso";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
+import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
+import { BotonResumenTabla, CuerpoResumenTabla, useResumenTabla } from "@/components/tabla-resumen";
+import type { ColumnaTabla } from "@/lib/tabla-columnas";
+import { useCurrentUser } from "@/lib/auth-hooks";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
@@ -52,8 +57,29 @@ export const Route = createFileRoute("/_authenticated/admin/catalogo-productos-d
 
 
 
+/** Código y Acciones siempre a la vista; el resto lo elige cada persona con «Columnas». */
+const COLUMNAS = [
+  { id: "codigo", etiqueta: "Código Producto", fija: true },
+  { id: "partida", etiqueta: "Partida" },
+  { id: "nombre", etiqueta: "Nombre" },
+  { id: "marca", etiqueta: "Marca" },
+  { id: "modelo", etiqueta: "Modelo" },
+  { id: "unidad", etiqueta: "Unidad" },
+  { id: "pais", etiqueta: "País" },
+  { id: "regimen", etiqueta: "Régimen" },
+  { id: "estado", etiqueta: "Estado" },
+  { id: "gravamen", etiqueta: "Grav. %" },
+  { id: "isc", etiqueta: "ISC %" },
+  { id: "itbis", etiqueta: "ITBIS %" },
+  { id: "acciones", etiqueta: "Acciones", fija: true },
+] as const satisfies readonly ColumnaTabla[];
+
 function CatalogoProductosDgaPage() {
   const qc = useQueryClient();
+  const { user: usuarioActual } = useCurrentUser();
+  const columnas = useColumnasTabla(usuarioActual?.id, "productos-dga", COLUMNAS);
+  const { ve } = columnas;
+  const resumenTabla = useResumenTabla(usuarioActual?.id, "productos-dga");
   const fileRef = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
   const [subiendo, setSubiendo] = useState(false);
@@ -164,14 +190,15 @@ function CatalogoProductosDgaPage() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <PaginaTabla className="p-4">
       <MarcoEncabezado>
-        <h1 className="text-2xl font-semibold flex items-center gap-2"><PackageSearch className="h-6 w-6" /> Catálogo de Productos DGA</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="text-lg font-semibold flex items-center gap-2"><PackageSearch className="h-5 w-5" /> Catálogo de Productos DGA</h1>
+        <p className="text-xs text-muted-foreground">
           Histórico de productos ya declarados en SIGA. Se alimenta <b>únicamente</b> con los archivos .xlsx que subas desde el reporte de la DGA — no hay datos precargados.
         </p>
       </MarcoEncabezado>
 
+      <CuerpoResumenTabla resumen={resumenTabla}>
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Cargar reporte .xlsx de la DGA</CardTitle>
@@ -195,59 +222,63 @@ function CatalogoProductosDgaPage() {
           <Badge variant="secondary">{total ?? 0} producto(s) en el histórico</Badge>
         </CardContent>
       </Card>
+      </CuerpoResumenTabla>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-3">
-          <div>
-            <CardTitle className="text-base">Productos cargados</CardTitle>
-            <CardDescription>Mostrando hasta 100 resultados.</CardDescription>
+      <TarjetaTabla>
+        <BarraTabla>
+          <div className="mr-auto min-w-0">
+            <h2 className="text-sm font-semibold">Productos cargados</h2>
+            <p className="text-xs text-muted-foreground">Mostrando hasta 100 resultados.</p>
           </div>
-          <div className="relative w-72">
+          <div className="relative w-72 max-w-full">
             <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre, partida, marca…" className="pl-9 h-9" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre, partida, marca…" className="pl-9 h-8" />
             {isFetching && <Loader2 className="h-4 w-4 absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-muted-foreground" />}
           </div>
-        </CardHeader>
-        <CardContent className="overflow-auto max-h-[70vh]">
-          <table className="w-full text-sm min-w-[1100px]">
-            <thead className="sticky-table-header bg-muted/50 text-[10.5px] uppercase tracking-wide text-muted-foreground">
+          <BotonResumenTabla resumen={resumenTabla} nombre="carga" />
+          <ColumnasTablaMenu {...columnas} />
+        </BarraTabla>
+        <ContenidoTabla className="p-0">
+          <ZonaTabla aria-label="Productos cargados">
+          <table className="w-full text-sm">
+            <thead className="text-[11px] uppercase tracking-wide text-muted-foreground">
               <tr>
-                <th className="px-2 py-2 text-left">Código Producto</th>
-                <th className="px-2 py-2 text-left">Partida</th>
-                <th className="px-2 py-2 text-left">Nombre</th>
-                <th className="px-2 py-2 text-left">Marca</th>
-                <th className="px-2 py-2 text-left">Modelo</th>
-                <th className="px-2 py-2 text-left">Unidad</th>
-                <th className="px-2 py-2 text-left">País</th>
-                <th className="px-2 py-2 text-left">Régimen</th>
-                <th className="px-2 py-2 text-left">Estado</th>
-                <th className="px-2 py-2 text-right bg-amber-50">Grav. %</th>
-                <th className="px-2 py-2 text-right bg-amber-50">ISC %</th>
-                <th className="px-2 py-2 text-right bg-amber-50">ITBIS %</th>
-                <th className="px-2 py-2 w-20"></th>
+                <th className="px-2 py-2 text-left whitespace-nowrap">Código Producto</th>
+                {ve("partida") && <th className="px-2 py-2 text-left whitespace-nowrap">Partida</th>}
+                {ve("nombre") && <th className="px-2 py-2 text-left whitespace-nowrap">Nombre</th>}
+                {ve("marca") && <th className="px-2 py-2 text-left whitespace-nowrap">Marca</th>}
+                {ve("modelo") && <th className="px-2 py-2 text-left whitespace-nowrap">Modelo</th>}
+                {ve("unidad") && <th className="px-2 py-2 text-left whitespace-nowrap">Unidad</th>}
+                {ve("pais") && <th className="px-2 py-2 text-left whitespace-nowrap">País</th>}
+                {ve("regimen") && <th className="px-2 py-2 text-left whitespace-nowrap">Régimen</th>}
+                {ve("estado") && <th className="px-2 py-2 text-left whitespace-nowrap">Estado</th>}
+                {ve("gravamen") && <th className="px-2 py-2 text-right whitespace-nowrap">Grav. %</th>}
+                {ve("isc") && <th className="px-2 py-2 text-right whitespace-nowrap">ISC %</th>}
+                {ve("itbis") && <th className="px-2 py-2 text-right whitespace-nowrap">ITBIS %</th>}
+                <th data-tabla-acciones className="px-2 py-2 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {rows.length === 0 ? (
-                <tr><td colSpan={13} className="px-3 py-8 text-center text-xs text-muted-foreground">
+                <tr><td colSpan={columnas.cantidad} className="px-3 py-8 text-center text-xs text-muted-foreground">
                   {q ? "Sin resultados." : "Aún no has cargado productos. Sube tu primer archivo .xlsx."}
                 </td></tr>
               ) : rows.map((r: any) => (
-                <tr key={r.codigo_producto} className="border-t">
-                  <td className="px-2 py-2 font-mono text-xs">{r.codigo_producto}</td>
-                  <td className="px-2 py-2 font-mono text-xs">{r.partida_arancelaria || "—"}</td>
-                  <td className="px-2 py-2 max-w-[280px] truncate" title={r.nombre_producto || ""}>{r.nombre_producto || "—"}</td>
-                  <td className="px-2 py-2 text-xs">{r.marca || "—"}</td>
-                  <td className="px-2 py-2 text-xs">{r.modelo || "—"}</td>
-                  <td className="px-2 py-2 text-xs">{r.unidad || "—"}</td>
-                  <td className="px-2 py-2 text-xs">{r.pais || "—"}</td>
-                  <td className="px-2 py-2 text-xs">{r.regimen || "—"}</td>
-                  <td className="px-2 py-2 text-xs">{r.estado || "—"}</td>
-                  <td className="px-2 py-2 text-xs text-right tabular-nums bg-amber-50/40">{celdaTasa(r.pct_gravamen, r.partida_arancelaria, "gravamen")}</td>
-                  <td className="px-2 py-2 text-xs text-right tabular-nums bg-amber-50/40">{r.aplica_isc && r.pct_isc != null ? `${Number(r.pct_isc)}%` : "—"}</td>
-                  <td className="px-2 py-2 text-xs text-right tabular-nums bg-amber-50/40">{celdaTasa(r.pct_itbis, r.partida_arancelaria, "itbis")}</td>
-                  <td className="px-2 py-2 text-right whitespace-nowrap">
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditar({
+                <tr key={r.codigo_producto}>
+                  <td className="px-2 py-1.5 font-mono text-xs whitespace-nowrap">{r.codigo_producto}</td>
+                  {ve("partida") && <td className="px-2 py-1.5 font-mono text-xs whitespace-nowrap">{r.partida_arancelaria || "—"}</td>}
+                  {ve("nombre") && <td className="px-2 py-1.5 max-w-[280px] truncate" title={r.nombre_producto || ""}>{r.nombre_producto || "—"}</td>}
+                  {ve("marca") && <td className="px-2 py-1.5 text-xs max-w-[180px] truncate" title={r.marca || ""}>{r.marca || "—"}</td>}
+                  {ve("modelo") && <td className="px-2 py-1.5 text-xs max-w-[180px] truncate" title={r.modelo || ""}>{r.modelo || "—"}</td>}
+                  {ve("unidad") && <td className="px-2 py-1.5 text-xs max-w-[180px] truncate" title={r.unidad || ""}>{r.unidad || "—"}</td>}
+                  {ve("pais") && <td className="px-2 py-1.5 text-xs max-w-[180px] truncate" title={r.pais || ""}>{r.pais || "—"}</td>}
+                  {ve("regimen") && <td className="px-2 py-1.5 text-xs max-w-[180px] truncate" title={r.regimen || ""}>{r.regimen || "—"}</td>}
+                  {ve("estado") && <td className="px-2 py-1.5 text-xs max-w-[180px] truncate" title={r.estado || ""}>{r.estado || "—"}</td>}
+                  {ve("gravamen") && <td className="px-2 py-1.5 text-xs text-right tabular-nums bg-amber-50/40">{celdaTasa(r.pct_gravamen, r.partida_arancelaria, "gravamen")}</td>}
+                  {ve("isc") && <td className="px-2 py-1.5 text-xs text-right tabular-nums bg-amber-50/40">{r.aplica_isc && r.pct_isc != null ? `${Number(r.pct_isc)}%` : "—"}</td>}
+                  {ve("itbis") && <td className="px-2 py-1.5 text-xs text-right tabular-nums bg-amber-50/40">{celdaTasa(r.pct_itbis, r.partida_arancelaria, "itbis")}</td>}
+                  <td data-tabla-acciones className="px-2 py-1 text-right whitespace-nowrap">
+                    <Button variant="ghost" size="icon" className="h-7 w-7" title="Editar" aria-label="Editar" onClick={() => setEditar({
                       ...r,
                       pct_gravamen: r.pct_gravamen != null ? String(r.pct_gravamen) : "",
                       pct_isc: r.pct_isc != null ? String(r.pct_isc) : "",
@@ -256,7 +287,7 @@ function CatalogoProductosDgaPage() {
                     })}>
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setBorrar(r.codigo_producto)}>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" title="Eliminar" aria-label="Eliminar" onClick={() => setBorrar(r.codigo_producto)}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </td>
@@ -264,8 +295,9 @@ function CatalogoProductosDgaPage() {
               ))}
             </tbody>
           </table>
-        </CardContent>
-      </Card>
+          </ZonaTabla>
+        </ContenidoTabla>
+      </TarjetaTabla>
 
       <Dialog open={!!editar} onOpenChange={(v) => !v && setEditar(null)}>
         <DialogContent className="max-w-2xl">
@@ -363,6 +395,6 @@ function CatalogoProductosDgaPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </PaginaTabla>
   );
 }

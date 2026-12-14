@@ -1048,6 +1048,11 @@
   .marco-contenido:has(> .tabla-pagina) { height: 100%; min-height: 0; }
   .tabla-pagina { height: 100%; min-height: min-content; }
   .tabla-pagina > .tabla-tarjeta { display: flex; flex-direction: column; flex: 1 1 0; min-height: min-content; overflow: hidden; }
+  /* Tabs or sections between the page and the card pass the remaining height down. */
+  .tabla-pagina > .tabla-tramo, .tabla-tramo > .tabla-tramo { display: flex; flex-direction: column; gap: 0.5rem; flex: 1 1 0; min-height: min-content; min-width: 0; margin-top: 0; }
+  .tabla-tramo > * { flex-shrink: 0; min-width: 0; }
+  .tabla-tramo > .tabla-tramo { flex: 1 1 0; }
+  .tabla-tramo > .tabla-tarjeta { display: flex; flex-direction: column; flex: 1 1 0; min-height: min-content; overflow: hidden; }
   .tabla-tarjeta > :not(.tabla-contenido) { flex-shrink: 0; }
   .tabla-contenido { display: flex; flex-direction: column; flex: 1 1 0; min-height: var(--tabla-alto-minimo); }
   .tabla-zona-marco { flex: 1 1 0; min-height: var(--tabla-alto-minimo); height: auto; }

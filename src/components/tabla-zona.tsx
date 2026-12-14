@@ -21,6 +21,14 @@ export function ContenidoTabla({ className, ...props }: ComponentProps<typeof Ca
   return <CardContent className={cn("tabla-contenido", className)} {...props} />;
 }
 
+/**
+ * Wrapper between the page and its table card (tabs, a tab panel, a section with its own toolbar):
+ * it takes the remaining height and passes it down, so the card inside still reaches the foot.
+ */
+export function TramoTabla({ className, ...props }: ComponentProps<"div">) {
+  return <div className={cn("tabla-tramo", className)} {...props} />;
+}
+
 /** Compact one-line toolbar (title, filters, Columnas) so more rows fit above the fold. */
 export function BarraTabla({ className, ...props }: ComponentProps<"div">) {
   return <div className={cn("tabla-barra-superior", className)} {...props} />;
