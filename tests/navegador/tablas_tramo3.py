@@ -177,6 +177,11 @@ async def main():
      extra['solicitudes']=await page.get_by_role('tabpanel').inner_text()
      await page.get_by_role('tab',name=cfg['pestana'],exact=True).click();await expect(zona).to_be_visible()
     if args.pantalla=='correos-solicitudes':
+     avisosDestacados=await zona.locator('[data-solicitud-avisos]').evaluate_all("""bs=>bs.map(b=>({n:Number(b.dataset.solicitudAvisos),fondo:getComputedStyle(b).backgroundColor,peso:getComputedStyle(b).fontWeight}))""")
+     assert len(avisosDestacados)==70,avisosDestacados
+     assert any(x['n']>0 for x in avisosDestacados),avisosDestacados
+     assert all(x['fondo'] not in ('rgba(0, 0, 0, 0)','transparent') and int(x['peso'])>=600 for x in avisosDestacados if x['n']>0),avisosDestacados
+     extra['avisosDestacados']=sum(x['n']>0 for x in avisosDestacados)
      # Every visible subject is clamped to two lines, keeps its full native hover text and still expands the message.
      asuntos=await zona.locator('tbody button.line-clamp-2[aria-expanded]').evaluate_all("""bs=>bs.map(b=>({titulo:b.title,texto:b.textContent,lineas:getComputedStyle(b).webkitLineClamp,recortado:b.scrollHeight>b.clientHeight+1}))""")
      assert len(asuntos)>0 and all(a['titulo']==a['texto'] and a['lineas']=='2' for a in asuntos),asuntos
@@ -186,6 +191,7 @@ async def main():
      detalle=zona.locator('tr[data-tabla-fila="detalle"]')
      await expect(detalle.get_by_text('Adjuntos y avisos',exact=True)).to_be_visible()
      resumen=await primero.locator('xpath=ancestor::tr').locator('[data-solicitud-resumen]').inner_text()
+     resumen=' '.join(resumen.split())
      contenido=await detalle.locator('[data-solicitud-documentos]').inner_text()
      assert re.fullmatch(r'\d+ adjuntos? · \d+ avisos?',resumen),resumen
      asuntoPrimero=await primero.inner_text()

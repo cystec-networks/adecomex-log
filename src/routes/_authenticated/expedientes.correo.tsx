@@ -261,7 +261,11 @@ function BandejaCorreo() {
                           {falta.length === 0 ? <Badge variant="outline" className="text-[11px]">Completo</Badge> :
                             <div className="flex flex-wrap gap-1">{falta.map((f) => <Badge key={f} className="bg-warning/15 text-warning-foreground border-warning/40 text-[11px]" variant="outline">{f}</Badge>)}</div>}
                           <div data-solicitud-resumen className="mt-1 whitespace-nowrap text-[11px] text-muted-foreground">
-                            {Array.isArray(s.adjuntos) ? s.adjuntos.length : 0} adjunto{Array.isArray(s.adjuntos) && s.adjuntos.length === 1 ? "" : "s"} · {(s.advertencias ?? []).length} aviso{(s.advertencias ?? []).length === 1 ? "" : "s"}
+                            {Array.isArray(s.adjuntos) ? s.adjuntos.length : 0} adjunto{Array.isArray(s.adjuntos) && s.adjuntos.length === 1 ? "" : "s"} · {" "}
+                            <span data-solicitud-avisos={(s.advertencias ?? []).length}
+                              className={(s.advertencias ?? []).length > 0 ? "inline-flex rounded border border-warning/40 bg-warning/15 px-1.5 font-semibold text-warning-foreground" : "text-muted-foreground"}>
+                              {(s.advertencias ?? []).length} aviso{(s.advertencias ?? []).length === 1 ? "" : "s"}
+                            </span>
                           </div>
                         </td>}
                         <td data-tabla-acciones className="px-2 py-1.5 text-right">
