@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Clock, Eye, FilePlus2, Info, ListChecks, Loader2, Paperclip, Replace, Trash2, X } from "lucide-react";
 import { DocumentoPreviewButton } from "@/components/documento-preview-dialog";
+import { nombreOriginalVistaPrevia } from "@/lib/documento-vista-previa";
 import { avisoInformativoCorreo, motivoSinAvisoInformativo } from "@/lib/correo-cliente";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -144,6 +145,16 @@ export function RegistroCorreos({ filtroInicial, correoDestacado }: { filtroInic
   });
 
   const [descarte, setDescarte] = useState<{ registroId: string; ruta: string; nombre: string; tipo: string } | null>(null);
+  const [reemplazo, setReemplazo] = useState<{ registroId: string; ruta: string; nombre: string; tipo: string; expedienteId: string | null } | null>(null);
+  // Mismo documento que el reemplazo cambiará en el servidor: el más reciente de esa casilla con archivo. Solo lectura, bajo los permisos de quien mira.
+  const actualReemplazo = useQuery({
+    queryKey: ["correo-casilla-actual", reemplazo?.expedienteId, reemplazo?.tipo], enabled: !!reemplazo?.expedienteId, staleTime: 0,
+    queryFn: async () => {
+      const { data: d, error } = await supabase.from("documentos").select("storage_path").eq("expediente_id", reemplazo!.expedienteId!).eq("tipo", reemplazo!.tipo).not("storage_path", "is", null).order("created_at", { ascending: false }).limit(1);
+      if (error) throw error;
+      return d?.[0]?.storage_path ? nombreOriginalVistaPrevia(d[0].storage_path) : null;
+    },
+  });
   const ids = useMemo(() => data.map((c) => c.id), [data]);
   const todos = ids.length > 0 && ids.every((i) => seleccion.has(i));
   const [asuntosAbiertos, setAsuntosAbiertos] = useState<Set<string>>(new Set());
@@ -238,7 +249,7 @@ export function RegistroCorreos({ filtroInicial, correoDestacado }: { filtroInic
                                 <DocumentoPreviewButton path={p.storage_path} nombreOriginal={p.nombre} tipoDocumento={p.tipo} expedienteNumero={c.expediente_numero} size="icon" variant="ghost" className="h-6 w-6" title={`Ver ${p.nombre}`}><Eye className="h-3.5 w-3.5" /></DocumentoPreviewButton>
                               </span></TooltipTrigger><TooltipContent>Ver</TooltipContent></Tooltip>
                               <Tooltip><TooltipTrigger asChild>
-                                <Button size="icon" variant="ghost" className="h-6 w-6 shrink-0" aria-label={`Reemplazar el archivo de ${p.tipo} por ${p.nombre}`} disabled={decidir.isPending} onClick={() => decidir.mutate({ registroId: c.id, ruta: p.storage_path, accion: "reemplazar" })}><Replace className="h-3.5 w-3.5" /></Button>
+                                <Button size="icon" variant="ghost" className="h-6 w-6 shrink-0" aria-label={`Reemplazar el archivo de ${p.tipo} por ${p.nombre}`} disabled={decidir.isPending} data-correo-reemplazar onClick={() => setReemplazo({ registroId: c.id, ruta: p.storage_path, nombre: p.nombre, tipo: p.tipo, expedienteId: c.expediente_id ?? null })}><Replace className="h-3.5 w-3.5" /></Button>
                               </TooltipTrigger><TooltipContent>Reemplazar</TooltipContent></Tooltip>
                               <span className="ml-1 min-w-0 flex-1 truncate text-[11px]" title={`La casilla ${p.tipo} ya tiene un archivo. Llegó ${p.nombre}`}><b>{p.tipo}</b>: {p.nombre}</span>
                               {/* Descartar: rojo, separado de Ver y Reemplazar, y siempre con confirmación. */}
@@ -278,6 +289,24 @@ export function RegistroCorreos({ filtroInicial, correoDestacado }: { filtroInic
           )}
         </ContenidoTabla>
       </TarjetaTabla>
+      <AlertDialog open={!!reemplazo} onOpenChange={(o) => { if (!o) setReemplazo(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Reemplazar el archivo de {reemplazo?.tipo}?</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-1.5 text-[13px] text-muted-foreground">
+                <div>Archivo actual: <b data-reemplazo-actual className="break-all text-foreground">{actualReemplazo.isLoading ? "Consultando…" : actualReemplazo.isError ? "No se pudo consultar el nombre" : actualReemplazo.data ?? "La casilla ya no tiene archivo; se cargará como nuevo"}</b></div>
+                <div>Archivo nuevo del correo: <b data-reemplazo-nuevo className="break-all text-foreground">{reemplazo?.nombre}</b></div>
+                <div>El archivo actual se conserva en el Historial de versiones del documento.</div>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { if (reemplazo) decidir.mutate({ registroId: reemplazo.registroId, ruta: reemplazo.ruta, accion: "reemplazar" }); setReemplazo(null); }}>Reemplazar</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={!!descarte} onOpenChange={(o) => { if (!o) setDescarte(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>

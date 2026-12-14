@@ -63,6 +63,7 @@ const AVISOS: Array<[archivo: string, marca: string, motivo: string]> = [
   ["components/conciliacion/automatica-dialogs.tsx", "¿Deshacer toda la conciliación automática?", `${CONFIRMACION} deshacer la conciliación automática.`],
   ["components/conciliacion/deshacer-dialog.tsx", "¿Deshacer la conciliación?", `${CONFIRMACION} deshacer una conciliación.`],
   ["components/correos/registro-correos.tsx", "del registro?", `${CONFIRMACION} quitar correos del registro.`],
+  ["components/correos/registro-correos.tsx", "¿Reemplazar el archivo de", `${CONFIRMACION} reemplazar el archivo de una casilla ocupada.`],
   ["components/correos/registro-correos.tsx", "¿Descartar este archivo?", `${CONFIRMACION} descartar un archivo llegado a una casilla ocupada.`],
   ["routes/_authenticated/academia.estudiantes.tsx", "Eliminar estudiante", `${CONFIRMACION} eliminar un estudiante.`],
   ["routes/_authenticated/admin.catalogo-productos-dga.tsx", "¿Eliminar producto del histórico?", `${CONFIRMACION} eliminar un producto del histórico.`],
