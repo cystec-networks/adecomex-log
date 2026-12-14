@@ -1,11 +1,12 @@
 import { leerPaginado } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
+import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla } from "@/components/tabla-zona";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -236,7 +237,7 @@ function SolicitudesPagoTransferenciaPage() {
   const netoForm = Number(form.monto || 0) - Number(form.descuento_cxc || 0);
 
   return (
-    <div className="p-4 md:p-6 space-y-4">
+    <PaginaTabla className="p-4 md:p-6">
       <MarcoEncabezado className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="font-display text-2xl font-bold">Solicitudes de Pago por Transferencia</h1>
@@ -249,7 +250,7 @@ function SolicitudesPagoTransferenciaPage() {
         </Button>
       </MarcoEncabezado>
 
-      <Card>
+      <TarjetaTabla>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Listado</CardTitle>
           <CardDescription>{filtered.length} solicitud(es)</CardDescription>
@@ -262,7 +263,8 @@ function SolicitudesPagoTransferenciaPage() {
             />
           </div>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
+        <ContenidoTabla>
+          <ZonaTabla aria-label="Solicitudes de pago por transferencia" data-testid="tabla-transferencias">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -274,7 +276,7 @@ function SolicitudesPagoTransferenciaPage() {
                 <th className="py-2 pr-3 text-right">Monto</th>
                 <th className="py-2 pr-3 text-right">Descuento CxC</th>
                 <th className="py-2 pr-3 text-right">Neto a Pagar</th>
-                <th className="py-2 text-right">Acciones</th>
+                <th data-tabla-acciones className="py-2 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -300,7 +302,7 @@ function SolicitudesPagoTransferenciaPage() {
                   <td className={cn("py-1.5 pr-3 text-right font-semibold", neto(r) < 0 && "text-destructive")}>
                     {fmtMoney(neto(r))}
                   </td>
-                  <td className="py-1.5 text-right">
+                  <td data-tabla-acciones className="py-1.5 text-right">
                     <div className="flex justify-end gap-1">
                       <Button size="icon" variant="ghost" title="Editar" disabled={r.estado === "anulada"} onClick={() => abrirEdicion(r)}>
                         <Pencil className="h-4 w-4" />
@@ -329,8 +331,9 @@ function SolicitudesPagoTransferenciaPage() {
               ))}
             </tbody>
           </table>
-        </CardContent>
-      </Card>
+          </ZonaTabla>
+        </ContenidoTabla>
+      </TarjetaTabla>
 
       <Dialog open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="max-w-2xl">
@@ -456,6 +459,6 @@ function SolicitudesPagoTransferenciaPage() {
         onOpenChange={(o) => !o && setPdfId(null)}
         tipo="transferencia"
       />
-    </div>
+    </PaginaTabla>
   );
 }

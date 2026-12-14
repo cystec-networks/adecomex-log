@@ -1004,3 +1004,35 @@
 .cxp-tabla td.cxp-vacio { padding: 1.5rem; text-align: center; }
 .cxp-tabla .cxp-grupo td { --fila-fondo: color-mix(in oklab, var(--muted) 70%, var(--card)); white-space: normal; font-size: 0.8125rem; }
 .cxp-tabla .cxp-grupo-boton { position: sticky; left: 0.5rem; width: calc(100cqw - 1rem); max-width: 100%; }
+
+/* Opt-in table pages: a single bounded region, never a second page scrollbar. */
+.tabla-pagina { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; overflow-x: clip; }
+.tabla-pagina > * { flex-shrink: 0; min-width: 0; }
+.tabla-tarjeta { min-width: 0; }
+.tabla-contenido { min-width: 0; }
+.tabla-zona-marco { position: relative; isolation: isolate; overflow: hidden; height: calc(100dvh - 260px); min-height: 180px; }
+.tabla-zona { position: relative; height: 100%; width: 100%; }
+.tabla-zona-marco .tabla-barra { z-index: 10; }
+.tabla-zona-marco .tabla-barra[data-orientation="horizontal"] { height: 8px; }
+.tabla-zona-marco .tabla-barra[data-orientation="vertical"] { width: 8px; }
+.tabla-zona-marco .tabla-barra > div { background: var(--scrollbar-control, var(--muted-foreground)); min-width: 32px; min-height: 6px; }
+.tabla-zona-marco .tabla-barra[data-orientation="vertical"] > div { min-width: 6px; min-height: 32px; }
+.tabla-zona:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+/* Neutralize only Table's built-in wrapper inside an explicitly adopted zone. */
+.tabla-zona > div:has(> table) { position: static; overflow: visible; }
+.tabla-zona table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.tabla-zona thead { position: sticky; top: 0; z-index: 3; background: var(--muted); }
+.tabla-zona th { background: var(--muted); border-bottom: 1px solid var(--border); }
+.tabla-zona td { border-bottom: 1px solid var(--border); }
+.tabla-zona [data-tabla-acciones] { position: sticky; right: 0; z-index: 2; background: var(--card); box-shadow: -1px 0 0 var(--border); white-space: nowrap; }
+.tabla-zona th[data-tabla-acciones] { z-index: 4; background: var(--muted); }
+.tabla-zona [data-tabla-acciones] > div { flex-wrap: nowrap; }
+@media (min-width: 1000px) {
+  main:has(.tabla-pagina) { overflow: hidden; }
+  .marco-contenido:has(> .tabla-pagina) { height: 100%; min-height: 0; }
+  .tabla-pagina { height: 100%; min-height: 0; }
+  .tabla-pagina > .tabla-tarjeta { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: hidden; }
+  .tabla-tarjeta > :not(.tabla-contenido) { flex-shrink: 0; }
+  .tabla-contenido { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+  .tabla-zona-marco { flex: 1 1 0; min-height: 0; height: auto; }
+}
