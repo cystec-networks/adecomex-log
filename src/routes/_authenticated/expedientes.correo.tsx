@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla, TramoTabla } from "@/components/tabla-zona";
 import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
+import { usePestanaCorreosRecordada } from "@/components/correos/pestana-correos";
+import { pestanaCorreos, type PestanaCorreos } from "@/lib/correos-pestana";
 import type { ColumnaTabla } from "@/lib/tabla-columnas";
 import { useCurrentUser } from "@/lib/auth-hooks";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -67,8 +69,9 @@ function BandejaCorreo() {
   const { user: usuarioActual } = useCurrentUser();
   const columnas = useColumnasTabla(usuarioActual?.id, "correos-solicitudes", COLUMNAS);
   const { ve } = columnas;
-  // Pestaña elegida a mano; sin elección abre Solicitudes si hay pendientes, y Registro si no o si el enlace lo pide.
-  const [pestanaElegida, setPestanaElegida] = useState<string | null>(registro || correo ? "registro" : null);
+  // Pestaña pulsada en esta visita; sin ella decide `pestanaCorreos` (pendientes, enlace y última elegida en la cuenta).
+  const [pestanaElegida, setPestanaElegida] = useState<PestanaCorreos | null>(null);
+  const pestanaRecordada = usePestanaCorreosRecordada(usuarioActual?.id);
   const qc = useQueryClient();
   const nav = useNavigate();
   const { data: roles = [] } = useMyRoles();
@@ -174,7 +177,15 @@ function BandejaCorreo() {
     onError: (e: any) => toast.error(e.message),
   });
 
-  const pestana = pestanaElegida ?? (isLoading || data.length > 0 ? "solicitudes" : "registro");
+  const pestana = pestanaCorreos({
+    elegidaAhora: pestanaElegida, enlaceARegistro: Boolean(registro || correo),
+    cargando: isLoading || !pestanaRecordada.lista, pendientes: data.length, recordada: pestanaRecordada.recordada,
+  });
+  const elegirPestana = (valor: string) => {
+    const elegida: PestanaCorreos = valor === "registro" ? "registro" : "solicitudes";
+    setPestanaElegida(elegida);
+    pestanaRecordada.recordar(elegida);
+  };
   return (
     <PaginaTabla className="p-3 md:p-4 w-full max-w-[1600px] mx-auto">
       <MarcoEncabezado className="flex items-center gap-2 flex-wrap">
@@ -193,9 +204,15 @@ function BandejaCorreo() {
       </MarcoEncabezado>
       <p className="text-xs text-muted-foreground">Solo embarques nuevos con documentos de importación en PDF. Borradores pendientes de confirmar: no cuentan en reportes, Costos, Finanzas ni dashboards hasta «Confirmar y activar».</p>
       <AvisoDocumentosCombinados documentos={combinados} />
-      <Tabs value={pestana} onValueChange={setPestanaElegida} className="tabla-tramo">
+      <Tabs value={pestana} onValueChange={elegirPestana} className="tabla-tramo">
         <TabsList className="h-auto flex-wrap self-start">
-          <TabsTrigger value="solicitudes">Solicitudes ({isLoading ? "…" : data.length})</TabsTrigger>
+          <TabsTrigger value="solicitudes" className="gap-1.5" title={isLoading ? undefined : data.length > 0 ? `${data.length} solicitud${data.length === 1 ? "" : "es"} pendiente${data.length === 1 ? "" : "s"} de confirmar` : "Sin solicitudes pendientes"}>
+            Solicitudes
+            <span data-pendientes={isLoading ? undefined : data.length > 0 ? "si" : "no"}
+              className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums leading-none ${!isLoading && data.length > 0 ? "bg-brand-red text-white" : "bg-muted-foreground/15 text-muted-foreground"}`}>
+              {isLoading ? "…" : data.length}
+            </span>
+          </TabsTrigger>
           <TabsTrigger value="registro">Registro de correos</TabsTrigger>
         </TabsList>
         <TabsContent value="solicitudes" className="tabla-tramo">
