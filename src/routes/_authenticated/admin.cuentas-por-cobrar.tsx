@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
 import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
+import { BotonResumenTabla, CuerpoResumenTabla, useResumenTabla } from "@/components/tabla-resumen";
 import type { ColumnaTabla } from "@/lib/tabla-columnas";
 import { useCurrentUser } from "@/lib/auth-hooks";
 import { Button } from "@/components/ui/button";
@@ -121,6 +122,7 @@ function CuentasPorCobrarPage() {
   const { user: usuarioActual } = useCurrentUser();
   const columnas = useColumnasTabla(usuarioActual?.id, "cuentas-por-cobrar", COLUMNAS);
   const { ve } = columnas;
+  const resumenSaldos = useResumenTabla(usuarioActual?.id, "cuentas-por-cobrar");
   // La flecha del historial ocupa una columna propia, sin título, delante del eNCF.
   const totalColumnas = columnas.cantidad + 1;
 
@@ -318,10 +320,12 @@ function CuentasPorCobrarPage() {
       <MarcoEncabezado className="flex flex-wrap items-center gap-2">
         <HandCoins className="h-5 w-5 text-primary" />
         <h1 className="text-2xl font-display font-bold">Cuentas por Cobrar</h1>
-        <Button className="ml-auto" onClick={() => abrirAplicar()}>Aplicar pago</Button>
+        <BotonResumenTabla resumen={resumenSaldos} nombre="saldos" className="ml-auto" />
+        <Button onClick={() => abrirAplicar()}>Aplicar pago</Button>
       </MarcoEncabezado>
 
 
+      <CuerpoResumenTabla resumen={resumenSaldos} className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {BUCKETS.map((b) => (
           <Card
@@ -340,6 +344,7 @@ function CuentasPorCobrarPage() {
       </div>
 
       <EstadoCuentaCard filas={enriquecidas} />
+      </CuerpoResumenTabla>
 
 
 

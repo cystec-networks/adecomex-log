@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
 import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
+import { BotonResumenTabla, CuerpoResumenTabla, useResumenTabla } from "@/components/tabla-resumen";
 import { useCurrentUser } from "@/lib/auth-hooks";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -272,6 +273,7 @@ function Transportes() {
   const { user: usuarioActual } = useCurrentUser();
   const menuColumnas = useColumnasTabla(usuarioActual?.id, "transportes", COLUMNAS_MENU);
   const columnas = ordenColumnas.orden.filter((id) => menuColumnas.ve(id));
+  const resumen = useResumenTabla(usuarioActual?.id, "transportes");
   const celdasTotales = celdasFilaTotales(columnas);
 
   return (
@@ -301,12 +303,15 @@ function Transportes() {
             <Button size="icon" variant="outline" onClick={() => setAncla((a) => moverPeriodo(modo, a, 1))} disabled={modo === "todo"} title="Período siguiente" aria-label="Período siguiente"><ChevronRight className="h-4 w-4" /></Button>
           </div>
           <span className="text-sm font-semibold">{etiquetaPeriodo}</span>
-          {ordenKpi.personalizado && (
-            <Button variant="ghost" size="sm" className="ml-auto h-8 text-xs" onClick={ordenKpi.restablecer}>
-              <RotateCcw className="mr-1 h-3.5 w-3.5" /> Restablecer recuadros
-            </Button>
-          )}
-          <div className="@container basis-full">
+          <div className="ml-auto flex items-center gap-2">
+            {ordenKpi.personalizado && resumen.abierto && (
+              <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={ordenKpi.restablecer}>
+                <RotateCcw className="mr-1 h-3.5 w-3.5" /> Restablecer recuadros
+              </Button>
+            )}
+            <BotonResumenTabla resumen={resumen} nombre="totales" />
+          </div>
+          <CuerpoResumenTabla resumen={resumen} className="@container basis-full">
             <FilaRecuadrosOrdenable
               ariaLabel="Totales del período"
               orden={ordenKpi.orden}
@@ -320,7 +325,7 @@ function Transportes() {
                 "descuento-cxc": <RecuadroTotal id="descuento-cxc" totales={totales} periodo={etiquetaPeriodo} />,
               }}
             />
-          </div>
+          </CuerpoResumenTabla>
         </CardHeader>
       </Card>
 

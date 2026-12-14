@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
 import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
+import { BotonResumenTabla, CuerpoResumenTabla, useResumenTabla } from "@/components/tabla-resumen";
 import type { ColumnaTabla } from "@/lib/tabla-columnas";
 import { useCurrentUser } from "@/lib/auth-hooks";
 import { Button } from "@/components/ui/button";
@@ -292,6 +293,7 @@ function FacturacionPage() {
   const { user: usuarioActual } = useCurrentUser();
   const columnas = useColumnasTabla(usuarioActual?.id, "facturacion-ecf", COLUMNAS);
   const { ve } = columnas;
+  const resumen = useResumenTabla(usuarioActual?.id, "facturacion-ecf");
   const totalMonto = filtered.reduce((s: number, f: any) => s + Number(f.monto_total || 0), 0);
 
   return (
@@ -304,6 +306,7 @@ function FacturacionPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <BotonResumenTabla resumen={resumen} nombre="aviso" />
           {(pendientesCount ?? 0) > 0 && (
             <Button variant="outline" asChild className="border-amber-300 text-amber-700 hover:bg-amber-50">
               <Link to="/admin/facturacion/pendientes">
@@ -317,6 +320,7 @@ function FacturacionPage() {
         </div>
       </MarcoEncabezado>
 
+      <CuerpoResumenTabla resumen={resumen}>
       <div className="rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800 flex gap-2">
         <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0" />
         <span>
@@ -325,6 +329,7 @@ function FacturacionPage() {
           oficial de la DGII siempre prevalece.
         </span>
       </div>
+      </CuerpoResumenTabla>
 
       <TarjetaTabla>
         <BarraTabla className="items-end">

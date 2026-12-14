@@ -26,7 +26,8 @@ export const CLAVE_COLUMNAS_TRANSPORTES = "transportes-columnas-orden";
 
 /**
  * Menú «Columnas» del listado: ninguna columna se quita, solo empieza oculta.
- * Visibles de inicio las del seguimiento diario; Estado se oculta porque la
+ * Visibles de inicio las del seguimiento diario (Placa / Ctn y Salida incluidas,
+ * confirmadas por el dueño); Estado se oculta porque la
  * tabla ya viene agrupada por estado, y Total Pagado / Descuento CxC siguen
  * en los recuadros de totales. N° Viaje y Acciones no se pueden ocultar.
  */
@@ -36,10 +37,10 @@ export const COLUMNAS_TRANSPORTES_MENU = [
   { id: "cliente", etiqueta: "Cliente" },
   { id: "tipo", etiqueta: "Tipo", ocultaInicio: true },
   { id: "transportista", etiqueta: "Transportista" },
-  { id: "placa", etiqueta: "Placa / Ctn", ocultaInicio: true },
+  { id: "placa", etiqueta: "Placa / Ctn" },
   { id: "origen", etiqueta: "Origen", ocultaInicio: true },
   { id: "destino", etiqueta: "Destino" },
-  { id: "fecha_salida", etiqueta: "Salida", ocultaInicio: true },
+  { id: "fecha_salida", etiqueta: "Salida" },
   { id: "eta", etiqueta: "ETA" },
   { id: "flete", etiqueta: "Flete" },
   { id: "pagado", etiqueta: "Total Pagado", ocultaInicio: true },
