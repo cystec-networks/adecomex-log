@@ -14,6 +14,7 @@ import type { ColumnaTabla } from "@/lib/tabla-columnas";
 import { useCurrentUser } from "@/lib/auth-hooks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -142,6 +143,7 @@ export function RegistroCorreos({ filtroInicial, correoDestacado }: { filtroInic
     onError: (e: Error) => toast.error(e.message || "No se pudo aplicar la decisión"),
   });
 
+  const [descarte, setDescarte] = useState<{ registroId: string; ruta: string; nombre: string; tipo: string } | null>(null);
   const ids = useMemo(() => data.map((c) => c.id), [data]);
   const todos = ids.length > 0 && ids.every((i) => seleccion.has(i));
   const [asuntosAbiertos, setAsuntosAbiertos] = useState<Set<string>>(new Set());
@@ -231,11 +233,18 @@ export function RegistroCorreos({ filtroInicial, correoDestacado }: { filtroInic
                         {/* Casilla ocupada: una línea por archivo, con las tres decisiones como iconos con nombre. */}
                         {pendientes.length > 0 && <div data-correo-casillas className="w-0 min-w-full rounded-md border border-warning/40 bg-warning/10 px-1 py-0.5">
                           {pendientes.map((p) => (
-                            <div key={p.storage_path} data-correo-casilla className="flex items-center gap-0.5" title={`La casilla ${p.tipo} ya tiene un archivo. Llegó ${p.nombre}`}>
-                              <DocumentoPreviewButton path={p.storage_path} nombreOriginal={p.nombre} tipoDocumento={p.tipo} expedienteNumero={c.expediente_numero} size="icon" variant="ghost" className="h-6 w-6 shrink-0" title={`Ver ${p.nombre}`}><Eye className="h-3.5 w-3.5" /></DocumentoPreviewButton>
-                              <Button size="icon" variant="ghost" className="h-6 w-6 shrink-0" title={`Reemplazar el archivo de ${p.tipo} por este`} aria-label={`Reemplazar ${p.tipo}`} disabled={decidir.isPending} onClick={() => decidir.mutate({ registroId: c.id, ruta: p.storage_path, accion: "reemplazar" })}><Replace className="h-3.5 w-3.5" /></Button>
-                              <Button size="icon" variant="ghost" className="h-6 w-6 shrink-0" title="Descartar este archivo; el Expediente no cambia" aria-label={`Descartar ${p.nombre}`} disabled={decidir.isPending} onClick={() => decidir.mutate({ registroId: c.id, ruta: p.storage_path, accion: "descartar" })}><X className="h-3.5 w-3.5" /></Button>
-                              <span className="ml-1 min-w-0 flex-1 truncate text-[11px]"><b>{p.tipo}</b>: {p.nombre}</span>
+                            <div key={p.storage_path} data-correo-casilla className="flex items-center gap-0.5">
+                              <Tooltip><TooltipTrigger asChild><span className="inline-flex shrink-0">
+                                <DocumentoPreviewButton path={p.storage_path} nombreOriginal={p.nombre} tipoDocumento={p.tipo} expedienteNumero={c.expediente_numero} size="icon" variant="ghost" className="h-6 w-6" title={`Ver ${p.nombre}`}><Eye className="h-3.5 w-3.5" /></DocumentoPreviewButton>
+                              </span></TooltipTrigger><TooltipContent>Ver</TooltipContent></Tooltip>
+                              <Tooltip><TooltipTrigger asChild>
+                                <Button size="icon" variant="ghost" className="h-6 w-6 shrink-0" aria-label={`Reemplazar el archivo de ${p.tipo} por ${p.nombre}`} disabled={decidir.isPending} onClick={() => decidir.mutate({ registroId: c.id, ruta: p.storage_path, accion: "reemplazar" })}><Replace className="h-3.5 w-3.5" /></Button>
+                              </TooltipTrigger><TooltipContent>Reemplazar</TooltipContent></Tooltip>
+                              <span className="ml-1 min-w-0 flex-1 truncate text-[11px]" title={`La casilla ${p.tipo} ya tiene un archivo. Llegó ${p.nombre}`}><b>{p.tipo}</b>: {p.nombre}</span>
+                              {/* Descartar: rojo, separado de Ver y Reemplazar, y siempre con confirmación. */}
+                              <Tooltip><TooltipTrigger asChild>
+                                <Button data-correo-descartar size="icon" variant="ghost" className="ml-2 h-6 w-6 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive" aria-label={`Descartar ${p.nombre}`} disabled={decidir.isPending} onClick={() => setDescarte({ registroId: c.id, ruta: p.storage_path, nombre: p.nombre, tipo: p.tipo })}><X className="h-3.5 w-3.5" /></Button>
+                              </TooltipTrigger><TooltipContent>Descartar</TooltipContent></Tooltip>
                             </div>
                           ))}
                         </div>}
@@ -269,6 +278,20 @@ export function RegistroCorreos({ filtroInicial, correoDestacado }: { filtroInic
           )}
         </ContenidoTabla>
       </TarjetaTabla>
+      <AlertDialog open={!!descarte} onOpenChange={(o) => { if (!o) setDescarte(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Descartar este archivo?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Se descartará <b className="break-all">{descarte?.nombre}</b>, que llegó para la casilla <b>{descarte?.tipo}</b>. El Expediente no cambia y conserva el archivo que ya tiene.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => { if (descarte) decidir.mutate({ registroId: descarte.registroId, ruta: descarte.ruta, accion: "descartar" }); setDescarte(null); }}>Descartar</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={confirmarQuitar} onOpenChange={setConfirmarQuitar}>
         <AlertDialogContent>
           <AlertDialogHeader>
