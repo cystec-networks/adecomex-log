@@ -2,7 +2,7 @@ import { leerTodasLasFilas } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Fragment, useState } from "react";
+import { Fragment, useState, type CSSProperties } from "react";
 import { AvisoDocumentosCombinados, useDocumentosCombinados } from "@/components/documentos-combinados-aviso";
 import { toast } from "sonner";
 import { ArrowLeft, CheckCircle2, Info, Mail, Trash2, FilePlus2, Link2 } from "lucide-react";
@@ -53,6 +53,9 @@ export const Route = createFileRoute("/_authenticated/expedientes/correo")({
 });
 
 /** Remitente y Acciones siempre a la vista; el resto lo elige cada persona con «Columnas». */
+// Encabezado + cinco solicitudes: cada fila ocupa cliente (1 línea) y asunto (2 líneas).
+const ALTO_MINIMO_SOLICITUDES = { "--tabla-alto-minimo": "21rem" } as CSSProperties;
+
 const COLUMNAS = [
   { id: "recibido", etiqueta: "Recibido" },
   { id: "remitente", etiqueta: "Remitente / Cliente", fija: true },
@@ -215,7 +218,7 @@ function BandejaCorreo() {
           </TabsTrigger>
           <TabsTrigger value="registro">Registro de correos</TabsTrigger>
         </TabsList>
-        <TabsContent value="solicitudes" className="tabla-tramo">
+        <TabsContent value="solicitudes" className="tabla-tramo" style={ALTO_MINIMO_SOLICITUDES}>
       <TarjetaTabla>
         {!isLoading && data.length > 0 && <BarraTabla>
           <span className="text-[12px] text-muted-foreground">{data.length} solicitud{data.length === 1 ? "" : "es"} pendiente{data.length === 1 ? "" : "s"}</span>
@@ -228,8 +231,8 @@ function BandejaCorreo() {
             <ZonaTabla aria-label="Solicitudes recibidas por correo">
             <table className="w-full text-[12px]">
               <thead className="text-left text-muted-foreground">
-                <tr><th className="px-2 py-1.5 w-8"><Checkbox aria-label="Seleccionar todas" checked={data.length > 0 && seleccionadas.length === data.length ? true : seleccionadas.length > 0 ? "indeterminate" : false}
-                  onCheckedChange={(v) => setSeleccion(v === true ? new Set(data.map((s: any) => s.id)) : new Set())} /></th>{ve("recibido") && <th className="px-2 py-1.5">Recibido</th>}<th className="px-2 py-1.5">Remitente / Cliente</th>{ve("bl") && <th className="px-2">BL/AWB</th>}{ve("eta") && <th className="px-2">ETA</th>}{ve("producto") && <th className="px-2">Producto</th>}{ve("cantidad") && <th className="px-2">Cantidad</th>}{ve("falta") && <th className="px-2">Falta</th>}<th data-tabla-acciones className="px-2 text-right">Acciones</th></tr>
+                <tr><th className="px-2 py-1 w-8"><Checkbox aria-label="Seleccionar todas" checked={data.length > 0 && seleccionadas.length === data.length ? true : seleccionadas.length > 0 ? "indeterminate" : false}
+                  onCheckedChange={(v) => setSeleccion(v === true ? new Set(data.map((s: any) => s.id)) : new Set())} /></th>{ve("recibido") && <th className="px-2 py-1">Recibido</th>}<th className="px-2 py-1">Remitente / Cliente</th>{ve("bl") && <th className="px-2">BL/AWB</th>}{ve("eta") && <th className="px-2">ETA</th>}{ve("producto") && <th className="px-2">Producto</th>}{ve("cantidad") && <th className="px-2">Cantidad</th>}{ve("falta") && <th className="px-2">Falta</th>}<th data-tabla-acciones className="px-2 text-right">Acciones</th></tr>
               </thead>
               <tbody>
                 {data.map((s) => {
@@ -244,23 +247,23 @@ function BandejaCorreo() {
                   return (
                     <Fragment key={s.id}>
                       <tr className={`align-top ${seleccion.has(s.id) ? "bg-muted/40" : ""}`}>
-                        <td className="px-2 py-1.5"><Checkbox aria-label={`Seleccionar ${s.asunto ?? "solicitud"}`} checked={seleccion.has(s.id)} onCheckedChange={(v) => alternar(s.id, v === true)} /></td>
-                        {ve("recibido") && <td className="px-2 py-1.5 whitespace-nowrap">{new Date(s.created_at).toLocaleString("es-DO", { timeZone: "America/Santo_Domingo" })}</td>}
-                        <td className="px-2 py-1.5">
-                          <div data-solicitud-remitente title={ayudaRemitente} className="flex max-w-[18rem] items-center gap-1">
+                        <td className="px-2 py-1"><Checkbox aria-label={`Seleccionar ${s.asunto ?? "solicitud"}`} checked={seleccion.has(s.id)} onCheckedChange={(v) => alternar(s.id, v === true)} /></td>
+                        {ve("recibido") && <td className="px-2 py-1 whitespace-nowrap">{new Date(s.created_at).toLocaleString("es-DO", { timeZone: "America/Santo_Domingo" })}</td>}
+                        <td className="px-2 py-1">
+                          <div data-solicitud-remitente title={ayudaRemitente} className="flex max-w-[18rem] items-center gap-1 leading-4">
                             <span className={`truncate ${sinRegistrar ? "font-medium text-warning-text" : ""}`}>{clienteFila}</span>
                             {notaCliente && <Info aria-hidden className="h-3 w-3 shrink-0 text-muted-foreground" />}
                           </div>
-                          {s.asunto && <button type="button" className="line-clamp-2 w-full text-left text-[11px] text-primary underline" title={s.asunto} aria-expanded={abierto === s.id} onClick={() => setAbierto(abierto === s.id ? null : s.id)}>{s.asunto}</button>}
+                          {s.asunto && <button type="button" className="line-clamp-2 w-full text-left text-[11px] leading-4 text-primary underline" title={s.asunto} aria-expanded={abierto === s.id} onClick={() => setAbierto(abierto === s.id ? null : s.id)}>{s.asunto}</button>}
                         </td>
-                        {ve("bl") && <td className="px-2 py-1.5 font-mono">{s.bl_awb ?? "—"}</td>}
-                        {ve("eta") && <td className="px-2 py-1.5 whitespace-nowrap">{s.eta ? fmtLocalDate(s.eta) : "—"}</td>}
-                        {ve("producto") && <td className="px-2 py-1.5"><div data-solicitud-producto title={s.producto ?? undefined} className="line-clamp-2 max-w-[14rem]">{s.producto ?? "—"}</div></td>}
-                        {ve("cantidad") && <td className="px-2 py-1.5">{s.cantidad ?? "—"}</td>}
+                        {ve("bl") && <td className="px-2 py-1 font-mono">{s.bl_awb ?? "—"}</td>}
+                        {ve("eta") && <td className="px-2 py-1 whitespace-nowrap">{s.eta ? fmtLocalDate(s.eta) : "—"}</td>}
+                        {ve("producto") && <td className="px-2 py-1"><div data-solicitud-producto title={s.producto ?? undefined} className="line-clamp-2 max-w-[14rem]">{s.producto ?? "—"}</div></td>}
+                        {ve("cantidad") && <td className="px-2 py-1">{s.cantidad ?? "—"}</td>}
 
-                        {ve("falta") && <td className="px-2 py-1.5">
+                        {ve("falta") && <td className="px-2 py-1">
                           {falta.length === 0 ? <Badge variant="outline" className="text-[11px]">Completo</Badge> :
-                            <div className="flex flex-wrap gap-1">{falta.map((f) => <Badge key={f} className="bg-warning/15 text-warning-foreground border-warning/40 text-[11px]" variant="outline">{f}</Badge>)}</div>}
+                            <div data-solicitud-falta className="flex flex-nowrap gap-1">{falta.map((f) => <Badge key={f} className="shrink-0 whitespace-nowrap bg-warning/15 text-warning-foreground border-warning/40 text-[11px]" variant="outline">{f}</Badge>)}</div>}
                           <div data-solicitud-resumen className="mt-1 whitespace-nowrap text-[11px] text-muted-foreground">
                             {Array.isArray(s.adjuntos) ? s.adjuntos.length : 0} adjunto{Array.isArray(s.adjuntos) && s.adjuntos.length === 1 ? "" : "s"} · {" "}
                             <span data-solicitud-avisos={(s.advertencias ?? []).length}
@@ -269,7 +272,7 @@ function BandejaCorreo() {
                             </span>
                           </div>
                         </td>}
-                        <td data-tabla-acciones className="px-2 py-1.5 text-right">
+                        <td data-tabla-acciones className="px-2 py-1 text-right">
                           <div className="flex items-center justify-end gap-1 whitespace-nowrap">
                           <Button size="sm" className="h-7 px-2 mr-1" asChild>
                             <Link to="/expedientes/$id" params={{ id: "nuevo" }} search={{ nuevo: "", solicitud: "", correo: s.id }}><CheckCircle2 className="h-3.5 w-3.5 mr-1" />Confirmar y activar</Link>

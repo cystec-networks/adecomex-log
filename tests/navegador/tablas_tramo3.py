@@ -155,6 +155,7 @@ async def main():
     zona=await abrir(page,recargar=True)
     n0=cfg['columnas']+cfg['extra'];await expect(zona.locator('table > thead > tr > th')).to_have_count(n0)
     s0=await page.evaluate(SPANS);assert not s0['malas'],s0
+    prod=await zona.locator('[data-solicitud-producto]').evaluate_all("""bs=>bs.map(b=>({titulo:b.title,texto:b.textContent,lineas:getComputedStyle(b).webkitLineClamp,recortado:b.scrollHeight>b.clientHeight+1}))""") if args.pantalla=='correos-solicitudes' else []
     await page.get_by_role('button',name='Columnas',exact=True).click()
     await page.get_by_role('menuitemcheckbox',name=cfg['ocultar'],exact=True).click()
     await expect(page.get_by_role('menuitemcheckbox',name=cfg['ocultar'],exact=True)).to_have_attribute('aria-checked','false')
@@ -207,7 +208,6 @@ async def main():
      correos=[(x.get('remitente_correo') or x.get('remitente')) for x in solicitudesSimuladas]
      assert all((not c) or any(c in x['titulo'] for x in rem) for c in correos),'falta un correo de remitente en la ayuda'
      assert max(x['alto'] for x in rem)<=24,max(x['alto'] for x in rem)
-     prod=await zona.locator('[data-solicitud-producto]').evaluate_all("""bs=>bs.map(b=>({titulo:b.title,texto:b.textContent,lineas:getComputedStyle(b).webkitLineClamp,recortado:b.scrollHeight>b.clientHeight+1}))""")
      assert len(prod)==70 and all(x['lineas']=='2' and (x['texto']=='—' or x['titulo']==x['texto']) for x in prod),prod[:3]
      ficha=await detalle.locator('[data-solicitud-remitente-detalle]').inner_text()
      filaRem=await primero.locator('xpath=ancestor::tr').locator('[data-solicitud-remitente]').get_attribute('title')
