@@ -1,12 +1,16 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, CSSProperties } from "react";
 import * as ScrollAreaPrimitive from "@radix-ui/react-scroll-area";
 import { ScrollBar } from "@/components/ui/scroll-area";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 /** Opt-in page layout: existing tables keep their rows, permissions and handlers. */
-export function PaginaTabla({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("tabla-pagina", className)} {...props} />;
+export function PaginaTabla({ className, altoMinimo, style, ...props }: ComponentProps<"div"> & {
+  /** Header + five rows of this table when its rows are taller than one line (default 16.5rem). */
+  altoMinimo?: string;
+}) {
+  const estilo = altoMinimo ? ({ ...style, "--tabla-alto-minimo": altoMinimo } as CSSProperties) : style;
+  return <div className={cn("tabla-pagina", className)} style={estilo} {...props} />;
 }
 
 export function TarjetaTabla({ className, ...props }: ComponentProps<typeof Card>) {

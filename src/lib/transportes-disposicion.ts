@@ -24,6 +24,30 @@ export const COLUMNAS_TRANSPORTES_IDS = [
 export type ColumnaTransportesId = (typeof COLUMNAS_TRANSPORTES_IDS)[number];
 export const CLAVE_COLUMNAS_TRANSPORTES = "transportes-columnas-orden";
 
+/**
+ * Menú «Columnas» del listado: ninguna columna se quita, solo empieza oculta.
+ * Visibles de inicio las del seguimiento diario; Estado se oculta porque la
+ * tabla ya viene agrupada por estado, y Total Pagado / Descuento CxC siguen
+ * en los recuadros de totales. N° Viaje y Acciones no se pueden ocultar.
+ */
+export const COLUMNAS_TRANSPORTES_MENU = [
+  { id: "numero_viaje", etiqueta: "N° Viaje", fija: true },
+  { id: "expediente", etiqueta: "Expediente" },
+  { id: "cliente", etiqueta: "Cliente" },
+  { id: "tipo", etiqueta: "Tipo", ocultaInicio: true },
+  { id: "transportista", etiqueta: "Transportista" },
+  { id: "placa", etiqueta: "Placa / Ctn", ocultaInicio: true },
+  { id: "origen", etiqueta: "Origen", ocultaInicio: true },
+  { id: "destino", etiqueta: "Destino" },
+  { id: "fecha_salida", etiqueta: "Salida", ocultaInicio: true },
+  { id: "eta", etiqueta: "ETA" },
+  { id: "flete", etiqueta: "Flete" },
+  { id: "pagado", etiqueta: "Total Pagado", ocultaInicio: true },
+  { id: "ganancia", etiqueta: "Ganancia" },
+  { id: "descuento-cxc", etiqueta: "Descuento CxC", ocultaInicio: true },
+  { id: "estado", etiqueta: "Estado", ocultaInicio: true },
+] as const satisfies readonly { id: ColumnaTransportesId; etiqueta: string; fija?: boolean; ocultaInicio?: boolean }[];
+
 /** Columnas con importe en la fila de totales. */
 export const COLUMNAS_CON_TOTAL = new Set<ColumnaTransportesId>(["flete", "pagado", "ganancia", "descuento-cxc"]);
 

@@ -3,7 +3,11 @@ import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardTitle } from "@/components/ui/card";
+import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
+import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
+import type { ColumnaTabla } from "@/lib/tabla-columnas";
+import { useCurrentUser } from "@/lib/auth-hooks";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -20,6 +24,19 @@ import { PERMISO_ESTADOS, PERMISO_TIPOS } from "@/components/permiso-form";
 import { estadoBadgePermiso } from "@/components/transporte-form";
 import { useGruposColapsados, EstadoDivider } from "@/lib/grupos-colapsados";
 
+/** N° de permiso y Acciones siempre a la vista; el resto lo elige cada persona con «Columnas». */
+const COLUMNAS = [
+  { id: "numero", etiqueta: "N° Permiso VUCE", fija: true },
+  { id: "expediente", etiqueta: "Expediente" },
+  { id: "cliente", etiqueta: "Cliente" },
+  { id: "tipo", etiqueta: "Tipo" },
+  { id: "institucion", etiqueta: "Institución" },
+  { id: "estado", etiqueta: "Estado" },
+  { id: "solicitud", etiqueta: "Solicitud" },
+  { id: "emision", etiqueta: "Emisión" },
+  { id: "vence", etiqueta: "Vence" },
+  { id: "acciones", etiqueta: "Acciones", fija: true },
+] as const satisfies readonly ColumnaTabla[];
 
 export const Route = createFileRoute("/_authenticated/permisos/")({
   head: () => ({ meta: [
@@ -43,6 +60,9 @@ function Permisos() {
   const [estado, setEstado] = useState("todos");
   const [cliente, setCliente] = useState("todos");
   const [toTrash, setToTrash] = useState<{ id: string; numero: string } | null>(null);
+  const { user: usuarioActual } = useCurrentUser();
+  const columnas = useColumnasTabla(usuarioActual?.id, "permisos-vuce", COLUMNAS);
+  const { ve } = columnas;
 
   const { data } = useQuery({
     queryKey: ["permisos"],
@@ -110,7 +130,6 @@ function Permisos() {
   const rows = [...filtered].sort(cmp);
 
   const PERMISOS_CERRADOS = ["aprobado", "rechazado", "vencido"];
-  const COL_SPAN = 10;
   const { esColapsado, toggleGrupo } = useGruposColapsados("permisos-grupos-colapsados", PERMISOS_CERRADOS);
   const ordenGrupos = PERMISO_ESTADOS.map((s: { v: string }) => s.v);
   const grupos: [string, any[]][] = (() => {
@@ -152,7 +171,7 @@ function Permisos() {
   };
 
   return (
-    <div className="p-4 md:p-6 space-y-6 max-w-[1600px] mx-auto">
+    <PaginaTabla className="mx-auto w-full max-w-[1600px] p-4">
       <MarcoEncabezado className="flex items-center gap-3 flex-wrap">
         <div className="flex-1 min-w-[240px]">
           <h1 className="font-display text-2xl font-bold flex items-center gap-2"><FileCheck2 className="h-6 w-6" /> Permisos VUCE</h1>
@@ -161,50 +180,51 @@ function Permisos() {
         <Button asChild><Link to="/permisos/nuevo"><Plus className="h-4 w-4 mr-1" /> Nuevo permiso VUCE</Link></Button>
       </MarcoEncabezado>
 
-      <Card className="overflow-hidden">
-        <CardHeader className="flex-row items-center gap-3 flex-wrap">
-          <CardTitle className="text-base flex-1 min-w-[160px]">{rows.length} permisos VUCE</CardTitle>
+      <TarjetaTabla>
+        <BarraTabla>
+          <CardTitle className="text-base flex-1 min-w-[120px] whitespace-nowrap">{rows.length} permisos VUCE</CardTitle>
           <Select value={estado} onValueChange={setEstado}>
-            <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-8 w-40"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="todos">Todos los estados</SelectItem>
               {PERMISO_ESTADOS.map((s: { v: string; l: string }) => <SelectItem key={s.v} value={s.v}>{s.l}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={cliente} onValueChange={setCliente}>
-            <SelectTrigger className="w-56"><SelectValue placeholder="Cliente" /></SelectTrigger>
+            <SelectTrigger className="h-8 w-48"><SelectValue placeholder="Cliente" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="todos">Todos los clientes</SelectItem>
               {(clientes ?? []).map((c: any) => <SelectItem key={c.id} value={c.id}>{c.nombre}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Input placeholder="Buscar…" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />
-        </CardHeader>
-        <CardContent className="p-0">
+          <Input placeholder="Buscar…" value={q} onChange={(e) => setQ(e.target.value)} className="h-8 min-w-0 max-w-xs flex-1 basis-32" />
+          <ColumnasTablaMenu {...columnas} />
+        </BarraTabla>
+        <ContenidoTabla className="p-0">
           {rows.length === 0 ? (
             <div className="px-4 py-8 text-center text-muted-foreground text-sm">Sin permisos VUCE.</div>
           ) : (
-            <div className="overflow-auto max-h-[70vh]">
-              <table className="w-full text-[13px] border-collapse">
-                <thead className="sticky-table-header bg-muted/30 border-b">
+            <ZonaTabla aria-label="Permisos VUCE">
+              <table className="w-full text-[13px]">
+                <thead>
                   <tr>
                     <Th k="numero" className="whitespace-nowrap">N° Permiso VUCE</Th>
-                    <Th k="expediente" className="whitespace-nowrap">Expediente</Th>
-                    <Th k="cliente" className="whitespace-nowrap">Cliente</Th>
-                    <Th k="tipo" className="whitespace-nowrap">Tipo</Th>
-                    <Th k="institucion_emisora" className="whitespace-nowrap">Institución</Th>
-                    <Th k="estado" align="center" className="whitespace-nowrap">Estado</Th>
-                    <Th k="fecha_solicitud" align="right" className="whitespace-nowrap">Solic.</Th>
-                    <Th k="fecha_emision" align="right" className="whitespace-nowrap">Emisión</Th>
-                    <Th k="fecha_vencimiento" align="right" className="whitespace-nowrap">Vence</Th>
-                    <th className="px-2"></th>
+                    {ve("expediente") && <Th k="expediente" className="whitespace-nowrap">Expediente</Th>}
+                    {ve("cliente") && <Th k="cliente" className="whitespace-nowrap">Cliente</Th>}
+                    {ve("tipo") && <Th k="tipo" className="whitespace-nowrap">Tipo</Th>}
+                    {ve("institucion") && <Th k="institucion_emisora" className="whitespace-nowrap">Institución</Th>}
+                    {ve("estado") && <Th k="estado" align="center" className="whitespace-nowrap">Estado</Th>}
+                    {ve("solicitud") && <Th k="fecha_solicitud" align="right" className="whitespace-nowrap">Solic.</Th>}
+                    {ve("emision") && <Th k="fecha_emision" align="right" className="whitespace-nowrap">Emisión</Th>}
+                    {ve("vence") && <Th k="fecha_vencimiento" align="right" className="whitespace-nowrap">Vence</Th>}
+                    <th data-tabla-acciones className="px-2 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Acciones</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody>
                   {grupos.map(([est, gRows]) => (
                     <Fragment key={est}>
                       <EstadoDivider
-                        colSpan={COL_SPAN}
+                        colSpan={columnas.cantidad}
                         count={gRows.length}
                         colapsado={esColapsado(est)}
                         onToggle={() => toggleGrupo(est)}
@@ -215,19 +235,19 @@ function Permisos() {
                           <td className="px-3 py-2 whitespace-nowrap">
                             <Link to="/permisos/$id" params={{ id: p.id }} className="font-semibold text-primary hover:underline">{p.numero}</Link>
                           </td>
-                          <td className="px-3 py-2 whitespace-nowrap">
+                          {ve("expediente") && <td className="px-3 py-2 whitespace-nowrap">
                             {p.expedientes?.numero ? (
                               <Link to="/expedientes/$id" params={{ id: p.expediente_id }} className="expediente-numero hover:underline">{p.expedientes.numero} ↗</Link>
                             ) : "—"}
-                          </td>
-                          <td className="px-3 py-2 whitespace-nowrap">{p.clientes?.nombre ?? "—"}</td>
-                          <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{PERMISO_TIPOS.find((t: { v: string; l: string }) => t.v === p.tipo)?.l ?? "—"}</td>
-                          <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{p.institucion_emisora ?? "—"}</td>
-                          <td className="px-3 py-2 text-center whitespace-nowrap">{estadoBadgePermiso(p.estado, p.estado_vuce)}</td>
-                          <td className="px-3 py-2 text-right tabular-nums text-muted-foreground whitespace-nowrap">{fmt(p.fecha_solicitud)}</td>
-                          <td className="px-3 py-2 text-right tabular-nums text-muted-foreground whitespace-nowrap">{fmt(p.fecha_emision)}</td>
-                          <td className={`px-3 py-2 text-right tabular-nums whitespace-nowrap ${venceProximo(p.fecha_vencimiento) ? "text-amber-600 font-medium dark:text-amber-400" : "text-muted-foreground"}`}>{fmt(p.fecha_vencimiento)}</td>
-                          <td className="px-2 py-2 text-right whitespace-nowrap">
+                          </td>}
+                          {ve("cliente") && <td className="px-3 py-2 whitespace-nowrap">{p.clientes?.nombre ?? "—"}</td>}
+                          {ve("tipo") && <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{PERMISO_TIPOS.find((t: { v: string; l: string }) => t.v === p.tipo)?.l ?? "—"}</td>}
+                          {ve("institucion") && <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{p.institucion_emisora ?? "—"}</td>}
+                          {ve("estado") && <td className="px-3 py-2 text-center whitespace-nowrap">{estadoBadgePermiso(p.estado, p.estado_vuce)}</td>}
+                          {ve("solicitud") && <td className="px-3 py-2 text-right tabular-nums text-muted-foreground whitespace-nowrap">{fmt(p.fecha_solicitud)}</td>}
+                          {ve("emision") && <td className="px-3 py-2 text-right tabular-nums text-muted-foreground whitespace-nowrap">{fmt(p.fecha_emision)}</td>}
+                          {ve("vence") && <td className={`px-3 py-2 text-right tabular-nums whitespace-nowrap ${venceProximo(p.fecha_vencimiento) ? "text-amber-600 font-medium dark:text-amber-400" : "text-muted-foreground"}`}>{fmt(p.fecha_vencimiento)}</td>}
+                          <td data-tabla-acciones className="px-2 py-2 text-right whitespace-nowrap">
                             <Button variant="ghost" size="icon" className="h-8 w-8" asChild title="Editar">
                               <Link to="/permisos/$id" params={{ id: p.id }}><Pencil className="h-4 w-4" /></Link>
                             </Button>
@@ -243,10 +263,10 @@ function Permisos() {
 
                 </tbody>
               </table>
-            </div>
+            </ZonaTabla>
           )}
-        </CardContent>
-      </Card>
+        </ContenidoTabla>
+      </TarjetaTabla>
 
       <AlertDialog open={!!toTrash} onOpenChange={(o) => !o && setToTrash(null)}>
         <AlertDialogContent>
@@ -263,6 +283,6 @@ function Permisos() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </PaginaTabla>
   );
 }

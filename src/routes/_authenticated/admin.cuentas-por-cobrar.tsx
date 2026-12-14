@@ -7,6 +7,10 @@ import { Fragment, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
+import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
+import type { ColumnaTabla } from "@/lib/tabla-columnas";
+import { useCurrentUser } from "@/lib/auth-hooks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,6 +28,20 @@ import { ChevronDown, ChevronRight, HandCoins, FileText } from "lucide-react";
 import { fmtLocalDate, daysFromToday } from "@/lib/dates";
 import { fmtRD } from "@/lib/facturas-ecf";
 
+
+/** eNCF (con su flecha de historial) y Acciones siempre a la vista; el resto lo elige cada persona con «Columnas». */
+const COLUMNAS = [
+  { id: "encf", etiqueta: "eNCF", fija: true },
+  { id: "cliente", etiqueta: "Cliente" },
+  { id: "emision", etiqueta: "Emisión" },
+  { id: "vence", etiqueta: "Vence pago" },
+  { id: "monto", etiqueta: "Monto" },
+  { id: "pagado", etiqueta: "Pagado" },
+  { id: "saldo", etiqueta: "Saldo" },
+  { id: "estado", etiqueta: "Estado" },
+  { id: "dias", etiqueta: "Días vencido" },
+  { id: "acciones", etiqueta: "Acciones", fija: true },
+] as const satisfies readonly ColumnaTabla[];
 
 export const Route = createFileRoute("/_authenticated/admin/cuentas-por-cobrar")({
   ssr: false,
@@ -100,6 +118,11 @@ function CuentasPorCobrarPage() {
   const [fBucket, setFBucket] = useState<Bucket | "todos">("todos");
   const [soloSaldo, setSoloSaldo] = useState(true);
   const [expandido, setExpandido] = useState<Record<string, boolean>>({});
+  const { user: usuarioActual } = useCurrentUser();
+  const columnas = useColumnasTabla(usuarioActual?.id, "cuentas-por-cobrar", COLUMNAS);
+  const { ve } = columnas;
+  // La flecha del historial ocupa una columna propia, sin título, delante del eNCF.
+  const totalColumnas = columnas.cantidad + 1;
 
   const [aplicarOpen, setAplicarOpen] = useState(false);
   const [payCliente, setPayCliente] = useState("");
@@ -291,7 +314,7 @@ function CuentasPorCobrarPage() {
   });
 
   return (
-    <div className="p-6 space-y-6">
+    <PaginaTabla altoMinimo="20.5rem" className="p-4">
       <MarcoEncabezado className="flex flex-wrap items-center gap-2">
         <HandCoins className="h-5 w-5 text-primary" />
         <h1 className="text-2xl font-display font-bold">Cuentas por Cobrar</h1>
@@ -306,10 +329,10 @@ function CuentasPorCobrarPage() {
             onClick={() => setFBucket((prev) => (prev === b.key ? "todos" : b.key))}
             className={`cursor-pointer transition-all ${b.cls} ${fBucket === b.key ? "ring-2 ring-primary" : ""}`}
           >
-            <CardHeader className="pb-2">
+            <CardHeader className="p-3 pb-1">
               <CardTitle className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{b.label}</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-3 pt-0">
               <div className="text-lg font-bold">{fmtRD(totalesBucket[b.key])}</div>
             </CardContent>
           </Card>
@@ -320,15 +343,15 @@ function CuentasPorCobrarPage() {
 
 
 
-      <Card>
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <TarjetaTabla>
+        <BarraTabla>
           <CardTitle className="text-base">Facturas emitidas</CardTitle>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="ml-auto flex flex-wrap items-center gap-3">
             <Input
               placeholder="Buscar cliente, RNC o eNCF…"
               value={fCliente}
               onChange={(e) => setFCliente(e.target.value)}
-              className="w-64"
+              className="h-8 w-64"
             />
             {fBucket !== "todos" && (
               <Button variant="ghost" size="sm" onClick={() => setFBucket("todos")}>Quitar filtro de antigüedad</Button>
@@ -337,31 +360,33 @@ function CuentasPorCobrarPage() {
               <Switch id="solo-saldo" checked={soloSaldo} onCheckedChange={setSoloSaldo} />
               <Label htmlFor="solo-saldo" className="text-sm">Solo con saldo pendiente</Label>
             </div>
+            <ColumnasTablaMenu {...columnas} />
           </div>
-        </CardHeader>
-        <CardContent className="overflow-auto max-h-[70vh]">
+        </BarraTabla>
+        <ContenidoTabla className="p-0">
+          <ZonaTabla aria-label="Facturas por cobrar">
           <table className="w-full text-sm">
-            <thead className="sticky-table-header">
-              <tr className="border-b text-left text-xs uppercase text-muted-foreground">
+            <thead>
+              <tr className="text-left text-xs uppercase text-muted-foreground">
                 <th className="py-2 w-8" />
                 <th className="py-2 px-2">eNCF</th>
-                <th className="py-2 px-2">Cliente</th>
-                <th className="py-2 px-2">Emisión</th>
-                <th className="py-2 px-2">Vence pago</th>
-                <th className="py-2 px-2 text-right">Monto</th>
-                <th className="py-2 px-2 text-right">Pagado</th>
-                <th className="py-2 px-2 text-right">Saldo</th>
-                <th className="py-2 px-2">Estado</th>
-                <th className="py-2 px-2 text-right">Días vencido</th>
-                <th className="py-2 px-2" />
+                {ve("cliente") && <th className="py-2 px-2">Cliente</th>}
+                {ve("emision") && <th className="py-2 px-2">Emisión</th>}
+                {ve("vence") && <th className="py-2 px-2 whitespace-nowrap">Vence pago</th>}
+                {ve("monto") && <th className="py-2 px-2 text-right">Monto</th>}
+                {ve("pagado") && <th className="py-2 px-2 text-right">Pagado</th>}
+                {ve("saldo") && <th className="py-2 px-2 text-right">Saldo</th>}
+                {ve("estado") && <th className="py-2 px-2">Estado</th>}
+                {ve("dias") && <th className="py-2 px-2 text-right whitespace-nowrap">Días vencido</th>}
+                <th data-tabla-acciones className="py-2 px-2 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {isLoading && (
-                <tr><td colSpan={11} className="py-6 text-center text-muted-foreground">Cargando…</td></tr>
+                <tr><td colSpan={totalColumnas} className="py-6 text-center text-muted-foreground">Cargando…</td></tr>
               )}
               {!isLoading && filtradas.length === 0 && (
-                <tr><td colSpan={11} className="py-6 text-center text-muted-foreground">Sin facturas para mostrar</td></tr>
+                <tr><td colSpan={totalColumnas} className="py-6 text-center text-muted-foreground">Sin facturas para mostrar</td></tr>
               )}
               {filtradas.map((f) => {
                 const ps = pagosPorFactura[f.id] ?? [];
@@ -376,7 +401,7 @@ function CuentasPorCobrarPage() {
                           {abierto ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                         </Button>
                       </td>
-                      <td className="py-2 px-2 font-mono text-xs">
+                      <td className="py-2 px-2 font-mono text-xs whitespace-nowrap">
                         <Link
                           to="/admin/facturacion"
                           search={{ editar: f.id }}
@@ -386,12 +411,12 @@ function CuentasPorCobrarPage() {
                         </Link>
                       </td>
 
-                      <td className="py-2 px-2">
-                        <div>{f.cliente_razon_social ?? "—"}</div>
+                      {ve("cliente") && <td className="max-w-[16rem] py-2 px-2">
+                        <div className="truncate" title={f.cliente_razon_social ?? undefined}>{f.cliente_razon_social ?? "—"}</div>
                         <div className="text-xs text-muted-foreground">{f.cliente_rnc ?? ""}</div>
-                      </td>
-                      <td className="py-2 px-2 text-xs">{fmtLocalDate(f.fecha_emision)}</td>
-                      <td className="py-2 px-2 text-xs">
+                      </td>}
+                      {ve("emision") && <td className="py-2 px-2 text-xs whitespace-nowrap">{fmtLocalDate(f.fecha_emision)}</td>}
+                      {ve("vence") && <td className="py-2 px-2 text-xs whitespace-nowrap">
                         {f.fecha_vencimiento_pago ? (
                           fmtLocalDate(f.fecha_vencimiento_pago)
                         ) : (
@@ -401,23 +426,23 @@ function CuentasPorCobrarPage() {
                             onChange={(e) => e.target.value && setVencimiento.mutate({ id: f.id, fecha: e.target.value })}
                           />
                         )}
-                      </td>
-                      <td className="py-2 px-2 text-right">{fmtRD(f.monto_total)}</td>
-                      <td className="py-2 px-2 text-right">{fmtRD(f.pagado)}</td>
-                      <td className="py-2 px-2 text-right font-semibold">{fmtRD(f.saldo)}</td>
-                      <td className="py-2 px-2">
+                      </td>}
+                      {ve("monto") && <td className="py-2 px-2 text-right whitespace-nowrap">{fmtRD(f.monto_total)}</td>}
+                      {ve("pagado") && <td className="py-2 px-2 text-right whitespace-nowrap">{fmtRD(f.pagado)}</td>}
+                      {ve("saldo") && <td className="py-2 px-2 text-right font-semibold whitespace-nowrap">{fmtRD(f.saldo)}</td>}
+                      {ve("estado") && <td className="py-2 px-2">
                         <Badge variant="outline" className={
                           f.estadoPago === "Pagada" ? "bg-emerald-100 text-emerald-800 border-emerald-300"
                             : f.estadoPago === "Parcial" ? "bg-amber-100 text-amber-800 border-amber-300"
                               : "bg-slate-100 text-slate-700 border-slate-300"
                         }>{f.estadoPago}</Badge>
-                      </td>
-                      <td className="py-2 px-2 text-right">
+                      </td>}
+                      {ve("dias") && <td className="py-2 px-2 text-right">
                         {f.diasVencido > 0
                           ? <span className="text-red-600 font-medium">{f.diasVencido}</span>
                           : <span className="text-muted-foreground">—</span>}
-                      </td>
-                      <td className="py-2 px-2 text-right">
+                      </td>}
+                      <td data-tabla-acciones className="py-2 px-2 text-right">
                         {f.saldo > 0 && (
                           <Button size="sm" variant="outline" onClick={() => abrirAplicar(f)}>
                             Registrar pago
@@ -427,9 +452,11 @@ function CuentasPorCobrarPage() {
 
                     </tr>
                     {abierto && (
-                      <tr className="bg-muted/30 border-b">
+                      <tr data-tabla-fila="detalle" className="bg-muted/30 border-b">
                         <td />
-                        <td colSpan={10} className="py-2 px-2">
+                        <td colSpan={totalColumnas - 1} className="py-2 px-2">
+                          {/* El historial se queda dentro del ancho visible aunque la tabla se desplace de lado. */}
+                          <div className="tabla-grupo-contenido">
                           {ps.length === 0 ? (
                             <div className="text-xs text-muted-foreground py-1">Sin pagos aplicados.</div>
                           ) : (
@@ -466,6 +493,7 @@ function CuentasPorCobrarPage() {
                               </tbody>
                             </table>
                           )}
+                          </div>
                         </td>
                       </tr>
                     )}
@@ -474,19 +502,21 @@ function CuentasPorCobrarPage() {
               })}
             </tbody>
             <tfoot>
-              <tr className="border-t-2 bg-muted/60 font-semibold text-sm">
-                <td className="py-2 px-2" colSpan={5}>Totales filtrados</td>
-                <td className="py-2 px-2 text-right">{fmtRD(filtradas.reduce((s, f) => s + f.monto_total, 0))}</td>
-                <td className="py-2 px-2 text-right">{fmtRD(filtradas.reduce((s, f) => s + f.pagado, 0))}</td>
-                <td className="py-2 px-2 text-right">{fmtRD(filtradas.reduce((s, f) => s + f.saldo, 0))}</td>
-                <td className="py-2 px-2" />
-                <td className="py-2 px-2 text-right text-muted-foreground">—</td>
-                <td className="py-2 px-2" />
+              <tr data-tabla-fila="total" className="border-t-2 bg-muted/60 font-semibold text-sm">
+                {/* La etiqueta ocupa la flecha, el eNCF y las columnas de texto que sigan visibles. */}
+                <td className="py-2 px-2 whitespace-nowrap" colSpan={2 + (["cliente", "emision", "vence"] as const).filter(ve).length}>Totales filtrados</td>
+                {ve("monto") && <td className="py-2 px-2 text-right whitespace-nowrap">{fmtRD(filtradas.reduce((s, f) => s + f.monto_total, 0))}</td>}
+                {ve("pagado") && <td className="py-2 px-2 text-right whitespace-nowrap">{fmtRD(filtradas.reduce((s, f) => s + f.pagado, 0))}</td>}
+                {ve("saldo") && <td className="py-2 px-2 text-right whitespace-nowrap">{fmtRD(filtradas.reduce((s, f) => s + f.saldo, 0))}</td>}
+                {ve("estado") && <td className="py-2 px-2" />}
+                {ve("dias") && <td className="py-2 px-2 text-right text-muted-foreground">—</td>}
+                <td data-tabla-acciones className="py-2 px-2" />
               </tr>
             </tfoot>
           </table>
-        </CardContent>
-      </Card>
+          </ZonaTabla>
+        </ContenidoTabla>
+      </TarjetaTabla>
 
       <Dialog open={aplicarOpen} onOpenChange={(o) => setAplicarOpen(o)}>
         <DialogContent className="max-w-3xl">
@@ -605,7 +635,7 @@ function CuentasPorCobrarPage() {
         </DialogContent>
       </Dialog>
 
-    </div>
+    </PaginaTabla>
   );
 }
 
@@ -764,10 +794,10 @@ function EstadoCuentaCard({ filas }: { filas: FilaCxC[] }) {
 
   return (
     <Card>
-      <CardHeader className="pb-3">
+      <CardHeader className="p-3 pb-1">
         <CardTitle className="text-base">Generar Estado de Cuenta</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-wrap items-end gap-3">
+      <CardContent className="flex flex-wrap items-end gap-3 p-3 pt-0">
         <div className="grid gap-1.5 min-w-64">
           <Label className="text-xs">Cliente</Label>
           <Select value={cliente} onValueChange={setCliente}>

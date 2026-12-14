@@ -53,7 +53,10 @@ export function useColumnasTabla<Id extends string>(usuarioId: string | undefine
   return { columnas, ve, cantidad: visibles.size, alternar, restablecer };
 }
 
-export function ColumnasTablaMenu<Id extends string>({ columnas, ve, alternar, restablecer }: ReturnType<typeof useColumnasTabla<Id>>) {
+export function ColumnasTablaMenu<Id extends string>({ columnas, ve, alternar, restablecer, alRestablecer }: ReturnType<typeof useColumnasTabla<Id>> & {
+  /** Extra reset of the same table (e.g. a dragged column order), so one «Restablecer columnas» restores everything. */
+  alRestablecer?: () => void;
+}) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -71,7 +74,7 @@ export function ColumnasTablaMenu<Id extends string>({ columnas, ve, alternar, r
             </DropdownMenuCheckboxItem>
           ))}
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={restablecer}><RotateCcw className="mr-2 h-4 w-4" aria-hidden /> Restablecer columnas</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => { restablecer(); alRestablecer?.(); }}><RotateCcw className="mr-2 h-4 w-4" aria-hidden /> Restablecer columnas</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

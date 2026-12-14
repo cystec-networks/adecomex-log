@@ -4,6 +4,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
+import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
+import { useCurrentUser } from "@/lib/auth-hooks";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -24,7 +27,7 @@ import {
   totalesPeriodoTransportes, type ModoPeriodo, type TotalesPeriodoTransportes,
 } from "@/lib/transporte-ganancia";
 import {
-  CLAVE_COLUMNAS_TRANSPORTES, CLAVE_KPI_TRANSPORTES, COLUMNAS_TRANSPORTES_IDS, KPI_TRANSPORTES_IDS,
+  CLAVE_COLUMNAS_TRANSPORTES, CLAVE_KPI_TRANSPORTES, COLUMNAS_TRANSPORTES_IDS, COLUMNAS_TRANSPORTES_MENU, KPI_TRANSPORTES_IDS,
   celdasFilaTotales, type ColumnaTransportesId, type KpiTransportesId,
 } from "@/lib/transportes-disposicion";
 import { EncabezadosOrdenables, FilaRecuadrosOrdenable, ThOrdenable, useOrdenPreferencia } from "@/components/orden-arrastrable";
@@ -68,6 +71,9 @@ function RecuadroTotal({ id, totales, periodo }: { id: KpiTransportesId; totales
   );
 }
 
+
+/** El menú «Columnas» enseña también Acciones, siempre visible, como en las demás tablas. */
+const COLUMNAS_MENU = [...COLUMNAS_TRANSPORTES_MENU, { id: "acciones", etiqueta: "Acciones", fija: true }] as const;
 
 export const Route = createFileRoute("/_authenticated/transportes/")({
   head: () => ({
@@ -262,11 +268,14 @@ function Transportes() {
     },
     estado: { etiqueta: "Estado", sort: "estado", align: "center", celda: (t) => <td className={`${td} text-center`}>{estadoBadgeTransporte(t.estado)}</td> },
   };
-  const columnas = ordenColumnas.orden;
+  // El orden arrastrado abarca todas las columnas; «Columnas» decide cuáles se muestran.
+  const { user: usuarioActual } = useCurrentUser();
+  const menuColumnas = useColumnasTabla(usuarioActual?.id, "transportes", COLUMNAS_MENU);
+  const columnas = ordenColumnas.orden.filter((id) => menuColumnas.ve(id));
   const celdasTotales = celdasFilaTotales(columnas);
 
   return (
-    <div className="p-4 md:p-6 space-y-6 max-w-[1600px] mx-auto">
+    <PaginaTabla className="mx-auto w-full max-w-[1600px] p-4">
       <MarcoEncabezado className="flex items-center gap-3 flex-wrap">
         <div className="flex-1 min-w-[240px]">
           <h1 className="font-display text-2xl font-bold flex items-center gap-2"><Truck className="h-6 w-6" /> Transportes</h1>
@@ -276,7 +285,7 @@ function Transportes() {
       </MarcoEncabezado>
 
       <Card className="overflow-hidden">
-        <CardHeader className="flex-row items-center gap-3 flex-wrap border-b pb-3">
+        <CardHeader className="flex-row items-center gap-3 flex-wrap p-3">
           <Tabs value={modo} onValueChange={(v) => setModo(v as ModoPeriodo)}>
             <TabsList>
               <TabsTrigger value="todo">Todo</TabsTrigger>
@@ -313,10 +322,13 @@ function Transportes() {
             />
           </div>
         </CardHeader>
-        <CardHeader className="flex-row items-center gap-3 flex-wrap">
-          <CardTitle className="text-base flex-1 min-w-[160px]">{rows.length} transportes</CardTitle>
+      </Card>
+
+      <TarjetaTabla>
+        <BarraTabla>
+          <CardTitle className="text-base flex-1 min-w-[120px] whitespace-nowrap">{rows.length} transportes</CardTitle>
           <Select value={estado} onValueChange={setEstado}>
-            <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-8 w-40"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="todos">Todos los estados</SelectItem>
               {estado.includes(",") && <SelectItem value={estado}>Estados del Dashboard</SelectItem>}
@@ -324,27 +336,25 @@ function Transportes() {
             </SelectContent>
           </Select>
           <Select value={cliente} onValueChange={setCliente}>
-            <SelectTrigger className="w-56"><SelectValue placeholder="Cliente" /></SelectTrigger>
+            <SelectTrigger className="h-8 w-48"><SelectValue placeholder="Cliente" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="todos">Todos los clientes</SelectItem>
               {(clientes ?? []).map((c: any) => <SelectItem key={c.id} value={c.id}>{c.nombre}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Input placeholder="Buscar…" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />
-          {ordenColumnas.personalizado && (
-            <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={ordenColumnas.restablecer}>
-              <RotateCcw className="mr-1 h-3.5 w-3.5" /> Restablecer columnas
-            </Button>
-          )}
-        </CardHeader>
-        <CardContent className="p-0">
+          <Input placeholder="Buscar…" value={q} onChange={(e) => setQ(e.target.value)} className="h-8 min-w-0 max-w-xs flex-1 basis-32" />
+          {/* Un solo «Restablecer columnas»: devuelve las columnas visibles y el orden arrastrado. */}
+          <ColumnasTablaMenu {...menuColumnas} alRestablecer={ordenColumnas.restablecer} />
+        </BarraTabla>
+        <ContenidoTabla className="p-0">
           {rows.length === 0 ? (
             <div className="px-4 py-8 text-center text-muted-foreground text-sm">{rango ? "Sin transportes en este período." : "Sin transportes."}</div>
           ) : (
-            <div className="overflow-auto max-h-[70vh]">
-              <table className="w-full text-[13px] border-collapse">
-                <thead className="sticky-table-header bg-muted/30 border-b">
-                  <EncabezadosOrdenables orden={columnas} onMover={ordenColumnas.mover}>
+            <ZonaTabla aria-label="Transportes">
+              {/* El reordenador envuelve la tabla: sus textos de accesibilidad no pueden vivir dentro de <thead>. */}
+              <EncabezadosOrdenables orden={columnas} onMover={ordenColumnas.mover}>
+              <table className="w-full text-[13px]">
+                <thead>
                     <tr>
                       {columnas.map((id) => {
                         const c = COLUMNAS[id];
@@ -354,11 +364,10 @@ function Transportes() {
                           </ThOrdenable>
                         );
                       })}
-                      <th className="px-2"></th>
+                      <th data-tabla-acciones className="px-2 py-2.5 text-right"><Etiqueta>Acciones</Etiqueta></th>
                     </tr>
-                  </EncabezadosOrdenables>
                 </thead>
-                <tbody className="divide-y">
+                <tbody>
                   {grupos.map(([est, gRows]) => (
                     <Fragment key={est}>
                       <EstadoDivider
@@ -371,7 +380,7 @@ function Transportes() {
                       {!esColapsado(est) && gRows.map((t: any) => (
                         <tr key={t.id} className="hover:bg-muted/30 transition-colors">
                           {columnas.map((id) => <Fragment key={id}>{COLUMNAS[id].celda(t)}</Fragment>)}
-                          <td className="px-2 py-2 text-right whitespace-nowrap">
+                          <td data-tabla-acciones className="px-2 py-2 text-right whitespace-nowrap">
                             <Button variant="ghost" size="icon" className="h-8 w-8" asChild title="Editar">
                               <Link to="/transportes/$id" params={{ id: t.id }}><Pencil className="h-4 w-4" /></Link>
                             </Button>
@@ -385,7 +394,7 @@ function Transportes() {
                     </Fragment>
                   ))}
                   {totales.map(([moneda, tot], i) => (
-                    <tr key={moneda} className={`bg-primary/10 font-bold ${i === 0 ? "border-t-2" : ""}`}>
+                    <tr key={moneda} data-tabla-fila="total" className={`bg-primary/10 font-bold ${i === 0 ? "border-t-2" : ""}`}>
                       {celdasTotales.map((c, j) => c.tipo === "total" ? (
                         <td key={j} className="px-3 py-2 text-right tabular-nums whitespace-nowrap">{COLUMNAS[c.id].total!(tot, moneda)}</td>
                       ) : c.tipo === "etiqueta" ? (
@@ -393,15 +402,16 @@ function Transportes() {
                           Total del período{totales.length > 1 ? ` (${moneda})` : ""}
                         </td>
                       ) : <td key={j} colSpan={c.colSpan} />)}
-                      <td />
+                      <td data-tabla-acciones />
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+              </EncabezadosOrdenables>
+            </ZonaTabla>
           )}
-        </CardContent>
-      </Card>
+        </ContenidoTabla>
+      </TarjetaTabla>
 
       <AlertDialog open={!!toTrash} onOpenChange={(o) => !o && setToTrash(null)}>
         <AlertDialogContent>
@@ -418,6 +428,6 @@ function Transportes() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </PaginaTabla>
   );
 }

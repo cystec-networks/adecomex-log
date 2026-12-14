@@ -1025,15 +1025,23 @@
 .tabla-zona:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 /* Neutralize only Table's built-in wrapper inside an explicitly adopted zone. */
 .tabla-zona > div:has(> table) { position: static; overflow: visible; }
-.tabla-zona table { width: 100%; border-collapse: separate; border-spacing: 0; }
-.tabla-zona thead { position: sticky; top: 0; z-index: 3; background: var(--muted); }
-.tabla-zona th { background: var(--muted); border-bottom: 1px solid var(--border); }
-.tabla-zona td { border-bottom: 1px solid var(--border); }
+/* Only the zone's own table: tables nested inside a cell (e.g. a payment history) keep their look. */
+.tabla-zona-marco { container: tabla-zona / inline-size; }
+.tabla-zona table:not(td *) { width: 100%; border-collapse: separate; border-spacing: 0; }
+.tabla-zona thead:not(td *) { position: sticky; top: 0; z-index: 3; background: var(--muted); }
+.tabla-zona th:not(td *) { background: var(--muted); border-bottom: 1px solid var(--border); }
+.tabla-zona td:not(td *) { border-bottom: 1px solid var(--border); }
 .tabla-zona [data-tabla-acciones] { position: sticky; right: 0; z-index: 2; background: var(--card); box-shadow: -1px 0 0 var(--border); white-space: nowrap; padding-left: 0.5rem; padding-right: calc(8px + 0.75rem); }
 .tabla-zona th[data-tabla-acciones] { z-index: 4; background: var(--muted); }
 /* Icon buttons set the row height: trim the cell padding so five rows fit at 125 % in every interface size. */
 .tabla-zona td[data-tabla-acciones] { padding-block: 0.125rem; }
 .tabla-zona [data-tabla-acciones] > div { flex-wrap: nowrap; }
+/* Group and total rows: opaque fills so the sticky Acciones cell never shows rows sliding under it. */
+.tabla-zona tr[data-tabla-fila="grupo"] > * { background: color-mix(in oklab, var(--muted) 70%, var(--card)); }
+.tabla-zona tr[data-tabla-fila="total"] > * { background: color-mix(in oklab, var(--primary) 10%, var(--card)); }
+.tabla-zona tr[data-tabla-fila="detalle"] > * { background: color-mix(in oklab, var(--muted) 35%, var(--card)); }
+/* A group's label and total stay inside the visible width while the columns scroll sideways. */
+.tabla-zona .tabla-grupo-contenido { position: sticky; left: 0.75rem; width: calc(100cqw - 1.5rem - 8px); max-width: 100%; }
 @media (min-width: 1000px) {
   /* Normally nothing scrolls but the zone; main scrolls only if the window is too short for the minimum. */
   main:has(.tabla-pagina) { overflow-x: hidden; overflow-y: auto; }

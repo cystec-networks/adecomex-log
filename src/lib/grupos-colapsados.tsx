@@ -44,9 +44,9 @@ export function EstadoDivider({
   colSpan: number;
 }) {
   return (
-    <tr className="bg-muted/40 cursor-pointer hover:bg-muted/60 border-b" onClick={onToggle}>
+    <tr data-tabla-fila="grupo" className="bg-muted/40 cursor-pointer hover:bg-muted/60 border-b" onClick={onToggle}>
       <td colSpan={colSpan} className="py-2 px-4">
-        <div className="flex items-center gap-3">
+        <div className="tabla-grupo-contenido flex items-center gap-3">
           <ChevronRight className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${colapsado ? "" : "rotate-90"}`} />
           <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap flex items-center gap-2">
             {label} <span className="text-muted-foreground/70">({count})</span>

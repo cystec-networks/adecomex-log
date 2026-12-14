@@ -8,13 +8,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
+import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
+import type { ColumnaTabla } from "@/lib/tabla-columnas";
+import { useCurrentUser } from "@/lib/auth-hooks";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AlertTriangle, ClipboardList, Plus, Trash2, ExternalLink, Link2 } from "lucide-react";
+import { AlertTriangle, ClipboardList, Paperclip, Plus, Trash2, ExternalLink, Link2 } from "lucide-react";
 import { VincularFacturaDialog } from "@/components/vincular-factura-dialog";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
@@ -24,6 +27,19 @@ import { TIPOS_COMPROBANTE, tipoLabel, tipoBadgeClass, fmtRD, precioBase } from 
 import { DocumentoPreviewButton } from "@/components/documento-preview-dialog";
 import { buildDocumentoComercialPdf } from "@/lib/pdf-documento-comercial";
 import { FileText } from "lucide-react";
+
+/** e-NCF y Acciones siempre a la vista; el resto lo elige cada persona con «Columnas». */
+const COLUMNAS = [
+  { id: "encf", etiqueta: "e-NCF", fija: true },
+  { id: "tipo", etiqueta: "Tipo" },
+  { id: "cliente", etiqueta: "Cliente" },
+  { id: "emision", etiqueta: "Emisión" },
+  { id: "precio", etiqueta: "Precio" },
+  { id: "itbis", etiqueta: "ITBIS" },
+  { id: "total", etiqueta: "Monto Total" },
+  { id: "vinculado", etiqueta: "Vinculado a" },
+  { id: "acciones", etiqueta: "Acciones", fija: true },
+] as const satisfies readonly ColumnaTabla[];
 
 export const Route = createFileRoute("/_authenticated/admin/facturacion")({
   ssr: false,
@@ -273,10 +289,13 @@ function FacturacionPage() {
     setPreviewUrl(doc.output("bloburl").toString());
   };
 
+  const { user: usuarioActual } = useCurrentUser();
+  const columnas = useColumnasTabla(usuarioActual?.id, "facturacion-ecf", COLUMNAS);
+  const { ve } = columnas;
   const totalMonto = filtered.reduce((s: number, f: any) => s + Number(f.monto_total || 0), 0);
 
   return (
-    <div className="p-6 max-w-[1600px] mx-auto space-y-4">
+    <PaginaTabla altoMinimo="18.5rem" className="mx-auto w-full max-w-[1600px] p-4">
       <MarcoEncabezado className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h1 className="font-display text-2xl font-bold">Facturación (e-CF)</h1>
@@ -298,25 +317,25 @@ function FacturacionPage() {
         </div>
       </MarcoEncabezado>
 
-      <div className="rounded-md bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800 flex gap-2">
+      <div className="rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800 flex gap-2">
         <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0" />
         <span>
           Este módulo NO genera, firma ni timbra comprobantes fiscales — únicamente registra facturas ya validadas por la DGII para consulta,
-          reportes y vinculación con Expedientes/Transportes.
+          reportes y vinculación con Expedientes/Transportes. Los totales calculados en este módulo son de referencia interna; el documento
+          oficial de la DGII siempre prevalece.
         </span>
       </div>
 
-      <Card>
-        <CardHeader className="pb-2">
-          <div className="flex flex-wrap gap-3 items-end">
+      <TarjetaTabla>
+        <BarraTabla className="items-end">
             <div className="space-y-1">
               <Label className="text-xs">Buscar</Label>
-              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="e-NCF, cliente, RNC…" className="w-56" />
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="e-NCF, cliente, RNC…" className="h-8 w-48" />
             </div>
             <div className="space-y-1">
               <Label className="text-xs">Cliente</Label>
               <Select value={clienteFiltro} onValueChange={setClienteFiltro}>
-                <SelectTrigger className="w-52"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="h-8 w-48"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__all__">Todos los clientes</SelectItem>
                   {(clientes ?? []).map((c: any) => (
@@ -328,7 +347,7 @@ function FacturacionPage() {
             <div className="space-y-1">
               <Label className="text-xs">Tipo</Label>
               <Select value={tipoFiltro} onValueChange={setTipoFiltro}>
-                <SelectTrigger className="w-52"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="h-8 w-48"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__all__">Todos</SelectItem>
                   {TIPOS_COMPROBANTE.map((t) => (
@@ -340,7 +359,7 @@ function FacturacionPage() {
             <div className="space-y-1">
               <Label className="text-xs">Vinculación</Label>
               <Select value={vincFiltro} onValueChange={(v) => setVincFiltro(v as typeof vincFiltro)}>
-                <SelectTrigger className="w-40" aria-label="Filtrar por vinculación"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="h-8 w-36" aria-label="Filtrar por vinculación"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__all__">Todas</SelectItem>
                   <SelectItem value="sin">Sin vincular</SelectItem>
@@ -350,43 +369,45 @@ function FacturacionPage() {
             </div>
             <div className="space-y-1">
               <Label className="text-xs">Desde</Label>
-              <Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
+              <Input type="date" className="h-8" value={desde} onChange={(e) => setDesde(e.target.value)} />
             </div>
             <div className="space-y-1">
               <Label className="text-xs">Hasta</Label>
-              <Input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} />
+              <Input type="date" className="h-8" value={hasta} onChange={(e) => setHasta(e.target.value)} />
             </div>
-            <div className="ml-auto text-right">
-              <div className="text-xs text-muted-foreground">{filtered.length} facturas</div>
-              <div className="text-lg font-bold text-primary">{fmtRD(totalMonto)}</div>
+            <div className="ml-auto flex items-end gap-3 text-right">
+              <div>
+                <div className="text-xs text-muted-foreground">{filtered.length} facturas</div>
+                <div className="text-lg font-bold leading-tight text-primary">{fmtRD(totalMonto)}</div>
+              </div>
+              <ColumnasTablaMenu {...columnas} />
             </div>
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-auto max-h-[70vh]">
+        </BarraTabla>
+        <ContenidoTabla className="p-0">
+          <ZonaTabla aria-label="Facturas e-CF">
             <table className="w-full text-sm">
-              <thead className="sticky-table-header text-xs text-muted-foreground border-b bg-muted/30">
+              <thead className="text-xs text-muted-foreground">
                 <tr>
                   <th className="text-left px-3 py-2">e-NCF</th>
-                  <th className="text-left">Tipo</th>
-                  <th className="text-left">Cliente</th>
-                  <th className="text-left">Emisión</th>
-                  <th className="text-right whitespace-nowrap px-3">Precio</th>
-                  <th className="text-right whitespace-nowrap px-3">ITBIS</th>
-                  <th className="text-right whitespace-nowrap px-3">Monto Total</th>
-                  <th className="text-left">Vinculado a</th>
-                  <th className="text-right px-3">Acciones</th>
+                  {ve("tipo") && <th className="text-left">Tipo</th>}
+                  {ve("cliente") && <th className="text-left">Cliente</th>}
+                  {ve("emision") && <th className="text-left">Emisión</th>}
+                  {ve("precio") && <th className="text-right whitespace-nowrap px-3">Precio</th>}
+                  {ve("itbis") && <th className="text-right whitespace-nowrap px-3">ITBIS</th>}
+                  {ve("total") && <th className="text-right whitespace-nowrap px-3">Monto Total</th>}
+                  {ve("vinculado") && <th className="text-left">Vinculado a</th>}
+                  <th data-tabla-acciones className="text-right px-3">Acciones</th>
                 </tr>
               </thead>
               <tbody>
-                {isLoading && <tr><td colSpan={9} className="px-4 py-8 text-center text-muted-foreground">Cargando…</td></tr>}
+                {isLoading && <tr><td colSpan={columnas.cantidad} className="px-4 py-8 text-center text-muted-foreground">Cargando…</td></tr>}
                 {!isLoading && filtered.length === 0 && (
-                  <tr><td colSpan={9} className="px-4 py-8 text-center text-muted-foreground">Sin facturas registradas.</td></tr>
+                  <tr><td colSpan={columnas.cantidad} className="px-4 py-8 text-center text-muted-foreground">Sin facturas registradas.</td></tr>
                 )}
                 {grupos.flatMap((grupo) => [
-                  <tr key={`mes-${grupo.mes}`} className="bg-muted/70 border-y border-border cursor-pointer hover:bg-muted" onClick={() => toggleGrupo(grupo.mes)} aria-expanded={estaAbierto(grupo.mes)}>
-                    <th colSpan={9} scope="rowgroup" className="px-3 py-2 text-left text-xs font-bold uppercase text-foreground">
-                      <div className="flex items-center justify-between gap-3">
+                  <tr key={`mes-${grupo.mes}`} data-tabla-fila="grupo" className="bg-muted/70 border-y border-border cursor-pointer hover:bg-muted" onClick={() => toggleGrupo(grupo.mes)} aria-expanded={estaAbierto(grupo.mes)}>
+                    <th colSpan={columnas.cantidad} scope="rowgroup" className="px-3 py-2 text-left text-xs font-bold uppercase text-foreground">
+                      <div className="tabla-grupo-contenido flex items-center justify-between gap-3">
                         <span>{estaAbierto(grupo.mes) ? "▾" : "▸"} {grupo.titulo} <span className="font-normal normal-case text-muted-foreground">— {grupo.facturas.length} {grupo.facturas.length === 1 ? "factura" : "facturas"}</span></span>
                         <span>{fmtRD(grupo.total)}</span>
                       </div>
@@ -396,7 +417,7 @@ function FacturacionPage() {
                   const { exps, trs } = destinosDe(f);
                   return (
                     <tr key={f.id} className="border-b last:border-0 hover:bg-muted/20">
-                      <td className="px-3 py-2 font-mono font-medium">
+                      <td className="px-3 py-2 font-mono font-medium whitespace-nowrap">
                         <Button variant="link" className="h-auto p-0 font-mono font-medium"
                           onClick={() => setEditId(f.id)}
                           title="Editar factura"
@@ -405,20 +426,20 @@ function FacturacionPage() {
                         </Button>
                       </td>
 
-                      <td>
+                      {ve("tipo") && <td>
                         <Badge variant="outline" className={tipoBadgeClass(f.tipo_comprobante)}>
                           {f.tipo_comprobante}
                         </Badge>
-                      </td>
-                      <td>
-                        <div className="font-medium">{f.cliente_razon_social ?? "—"}</div>
+                      </td>}
+                      {ve("cliente") && <td className="max-w-[16rem] pr-3">
+                        <div className="truncate font-medium" title={f.cliente_razon_social ?? undefined}>{f.cliente_razon_social ?? "—"}</div>
                         {f.cliente_rnc && <div className="text-xs text-muted-foreground">RNC {f.cliente_rnc}</div>}
-                      </td>
-                      <td className="text-muted-foreground">{fmtLocalDate(f.fecha_emision)}</td>
-                      <td className="text-right tabular-nums whitespace-nowrap px-3">{fmtRD(precioBase(f))}</td>
-                      <td className="text-right tabular-nums whitespace-nowrap px-3 text-muted-foreground">{fmtRD(f.total_itbis)}</td>
-                      <td className="text-right font-semibold tabular-nums whitespace-nowrap px-3">{fmtRD(f.monto_total)}</td>
-                      <td>
+                      </td>}
+                      {ve("emision") && <td className="whitespace-nowrap text-muted-foreground">{fmtLocalDate(f.fecha_emision)}</td>}
+                      {ve("precio") && <td className="text-right tabular-nums whitespace-nowrap px-3">{fmtRD(precioBase(f))}</td>}
+                      {ve("itbis") && <td className="text-right tabular-nums whitespace-nowrap px-3 text-muted-foreground">{fmtRD(f.total_itbis)}</td>}
+                      {ve("total") && <td className="text-right font-semibold tabular-nums whitespace-nowrap px-3">{fmtRD(f.monto_total)}</td>}
+                      {ve("vinculado") && <td>
                         <div className="flex flex-wrap gap-1">
                           {(exps ?? []).map((e) => (
                             <Link key={e.id} to="/expedientes/$id" params={{ id: e.id }}>
@@ -438,17 +459,18 @@ function FacturacionPage() {
                             <span className="text-xs text-muted-foreground">—</span>
                           )}
                         </div>
-                      </td>
-                      <td className="px-3 py-2 text-right whitespace-nowrap">
+                      </td>}
+                      <td data-tabla-acciones className="px-3 py-2 text-right whitespace-nowrap">
                         <Button size="sm" variant={exps.length || trs.length ? "ghost" : "outline"} className="h-7" onClick={() => setVincularId(f.id)} title="Vincular a Expedientes o Transportes">
                           <Link2 className="h-3.5 w-3.5 mr-1" /> Vincular
                         </Button>
                         {(f.facturas_ecf_lineas ?? []).length > 0 && (
                           <Button
-                            size="sm" variant="ghost" className="h-7"
+                            size="sm" variant="ghost" className="h-7 w-7 p-0"
+                            title="Generar PDF" aria-label="Generar PDF"
                             onClick={() => generarFacturaPdf(f)}
                           >
-                            <FileText className="h-3.5 w-3.5 mr-1" /> Generar PDF
+                            <FileText className="h-3.5 w-3.5" />
                           </Button>
                         )}
                         {f.pdf_url && (
@@ -458,13 +480,16 @@ function FacturacionPage() {
                             referencia={f.encf}
                             variant="ghost"
                             size="sm"
-                            className="h-7"
-                            label="Ver PDF adjunto"
-                          />
+                            className="h-7 w-7 p-0"
+                            title="Ver PDF adjunto"
+                          >
+                            <Paperclip className="h-3.5 w-3.5" aria-hidden /><span className="sr-only">Ver PDF adjunto</span>
+                          </DocumentoPreviewButton>
                         )}
                         <Button
                           size="sm" variant="ghost"
-                          className="h-7 text-destructive hover:text-destructive"
+                          className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+                          title="Enviar a papelera" aria-label="Enviar a papelera"
                           onClick={() => {
                             if (confirm(`¿Enviar la factura ${f.encf} a papelera?`)) enviarPapelera.mutate(f.id);
                           }}
@@ -478,13 +503,9 @@ function FacturacionPage() {
                 ])}
               </tbody>
             </table>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="text-xs text-muted-foreground">
-        Los totales calculados en este módulo son de referencia interna; el documento oficial de la DGII siempre prevalece.
-      </div>
+          </ZonaTabla>
+        </ContenidoTabla>
+      </TarjetaTabla>
 
       <Dialog open={!!previewUrl} onOpenChange={(o) => { if (!o) cerrarPreview(); }}>
         <DialogContent className="max-w-5xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0">
@@ -517,7 +538,7 @@ function FacturacionPage() {
         />
       )}
 
-    </div>
+    </PaginaTabla>
   );
 }
 
