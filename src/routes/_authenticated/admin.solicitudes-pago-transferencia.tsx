@@ -1,12 +1,15 @@
 import { leerPaginado } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
-import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla } from "@/components/tabla-zona";
+import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
+import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
+import type { ColumnaTabla } from "@/lib/tabla-columnas";
+import { useCurrentUser } from "@/lib/auth-hooks";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardDescription, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -70,6 +73,19 @@ type Row = {
 };
 
 const CATEGORIAS = CATEGORIAS_TRANSFERENCIA;
+
+/** Secuencia y Acciones siempre a la vista; el resto lo elige cada persona con «Columnas». */
+const COLUMNAS = [
+  { id: "secuencia", etiqueta: "Secuencia", fija: true },
+  { id: "fecha", etiqueta: "Fecha" },
+  { id: "categoria", etiqueta: "Categoría" },
+  { id: "beneficiario", etiqueta: "Beneficiario" },
+  { id: "concepto", etiqueta: "Concepto" },
+  { id: "monto", etiqueta: "Monto" },
+  { id: "descuento", etiqueta: "Descuento CxC" },
+  { id: "neto", etiqueta: "Neto a Pagar" },
+  { id: "acciones", etiqueta: "Acciones", fija: true },
+] as const satisfies readonly ColumnaTabla[];
 const SIN_VINCULO = "__none__";
 
 const fmtMoney = (n: number) =>
@@ -109,6 +125,9 @@ function SolicitudesPagoTransferenciaPage() {
   const [borrar, setBorrar] = useState<Row | null>(null);
   const [pdfId, setPdfId] = useState<string | null>(null);
   const [q, setQ] = useState("");
+  const { user: usuarioActual } = useCurrentUser();
+  const columnas = useColumnasTabla(usuarioActual?.id, "pagos-transferencia", COLUMNAS);
+  const { ve } = columnas;
 
   const { data: rows = [], isLoading } = useQuery({
     queryKey: ["solicitudes-pago-transferencia"],
@@ -251,57 +270,56 @@ function SolicitudesPagoTransferenciaPage() {
       </MarcoEncabezado>
 
       <TarjetaTabla>
-        <CardHeader className="pb-3">
+        <BarraTabla>
           <CardTitle className="text-base">Listado</CardTitle>
           <CardDescription>{filtered.length} solicitud(es)</CardDescription>
-          <div className="pt-2">
-            <Input
-              placeholder="Buscar por secuencia, beneficiario, concepto…"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              className="max-w-sm"
-            />
-          </div>
-        </CardHeader>
+          <Input
+            placeholder="Buscar por secuencia, beneficiario, concepto…"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            className="h-8 min-w-0 max-w-sm flex-1 basis-56"
+          />
+          <div className="ml-auto"><ColumnasTablaMenu {...columnas} /></div>
+        </BarraTabla>
         <ContenidoTabla>
           <ZonaTabla aria-label="Solicitudes de pago por transferencia" data-testid="tabla-transferencias">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
-                <th className="py-2 pr-3">Secuencia</th>
-                <th className="py-2 pr-3">Fecha</th>
-                <th className="py-2 pr-3">Categoría</th>
-                <th className="py-2 pr-3">Beneficiario</th>
-                <th className="py-2 pr-3">Concepto</th>
-                <th className="py-2 pr-3 text-right">Monto</th>
-                <th className="py-2 pr-3 text-right">Descuento CxC</th>
-                <th className="py-2 pr-3 text-right">Neto a Pagar</th>
+                <th className="py-2 pl-3 pr-3">Secuencia</th>
+                {ve("fecha") && <th className="py-2 pr-3">Fecha</th>}
+                {ve("categoria") && <th className="py-2 pr-3">Categoría</th>}
+                {ve("beneficiario") && <th className="py-2 pr-3">Beneficiario</th>}
+                {ve("concepto") && <th className="py-2 pr-3">Concepto</th>}
+                {ve("monto") && <th className="py-2 pr-3 text-right">Monto</th>}
+                {ve("descuento") && <th className="py-2 pr-3 text-right">Descuento CxC</th>}
+                {ve("neto") && <th className="py-2 pr-3 text-right">Neto a Pagar</th>}
                 <th data-tabla-acciones className="py-2 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={9} className="py-6 text-center text-muted-foreground">Cargando…</td></tr>
+                <tr><td colSpan={columnas.cantidad} className="py-6 text-center text-muted-foreground">Cargando…</td></tr>
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={9} className="py-6 text-center text-muted-foreground">Sin solicitudes</td></tr>
+                <tr><td colSpan={columnas.cantidad} className="py-6 text-center text-muted-foreground">Sin solicitudes</td></tr>
               ) : filtered.map((r) => (
                 <tr key={r.id} className={cn("border-b last:border-0 whitespace-nowrap", r.estado === "anulada" && "text-muted-foreground line-through decoration-muted-foreground/50")}>
-                  <td className="py-1.5 pr-3 font-mono font-medium">
+                  <td className="py-1.5 pl-3 pr-3 font-mono font-medium">
                     {r.secuencia}
                     {r.origen === "banco" && <Badge variant="outline" className="ml-1 px-1 py-0 text-[11px] font-normal no-underline">{r.retroactiva ? "Desde banco (retroactiva)" : "Desde banco"}</Badge>}
                     {r.estado === "anulada" && <Badge variant="secondary" className="ml-1 px-1 py-0 text-[11px] font-normal" title={r.anulado_motivo ?? undefined}>Anulada</Badge>}
                   </td>
-                  <td className="py-1.5 pr-3">{fmtLocalDate(r.fecha)}</td>
-                  <td className="py-1.5 pr-3">{r.categoria}</td>
-                  <td className="py-1.5 pr-3 max-w-[180px] truncate">{r.beneficiario}</td>
-                  <td className="py-1.5 pr-3 max-w-[240px] truncate">{r.concepto}</td>
-                  <td className="py-1.5 pr-3 text-right">{fmtMoney(Number(r.monto))}</td>
-                  <td className="py-1.5 pr-3 text-right text-destructive">
+                  {ve("fecha") && <td className="py-1.5 pr-3">{fmtLocalDate(r.fecha)}</td>}
+                  {ve("categoria") && <td className="py-1.5 pr-3">{r.categoria}</td>}
+                  {ve("beneficiario") && <td className="py-1.5 pr-3 max-w-[180px] truncate" title={r.beneficiario}>{r.beneficiario}</td>}
+                  {ve("concepto") && <td className="py-1.5 pr-3 max-w-[240px] truncate" title={r.concepto}>{r.concepto}</td>}
+                  {ve("monto") && <td className="py-1.5 pr-3 text-right">{fmtMoney(Number(r.monto))}</td>}
+                  {ve("descuento") && <td className="py-1.5 pr-3 text-right text-destructive">
                     {Number(r.descuento_cxc || 0) > 0 ? `-${fmtMoney(Number(r.descuento_cxc))}` : "—"}
-                  </td>
-                  <td className={cn("py-1.5 pr-3 text-right font-semibold", neto(r) < 0 && "text-destructive")}>
+                  </td>}
+                  {ve("neto") && <td className={cn("py-1.5 pr-3 text-right font-semibold", neto(r) < 0 && "text-destructive")}>
                     {fmtMoney(neto(r))}
-                  </td>
+                  </td>}
                   <td data-tabla-acciones className="py-1.5 text-right">
                     <div className="flex justify-end gap-1">
                       <Button size="icon" variant="ghost" title="Editar" disabled={r.estado === "anulada"} onClick={() => abrirEdicion(r)}>

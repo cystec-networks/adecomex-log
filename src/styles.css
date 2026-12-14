@@ -1010,7 +1010,12 @@
 .tabla-pagina > * { flex-shrink: 0; min-width: 0; }
 .tabla-tarjeta { min-width: 0; }
 .tabla-contenido { min-width: 0; }
-.tabla-zona-marco { position: relative; isolation: isolate; overflow: hidden; height: calc(100dvh - 260px); min-height: 180px; }
+/* Minimum = header + five rows + the horizontal bar, so filters above never squeeze the list. */
+.tabla-pagina { --tabla-alto-minimo: 16.5rem; --tabla-reserva-asistente: 4.5rem; }
+.tabla-barra-superior { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.5rem 0.75rem; min-width: 0; }
+.tabla-zona-marco { position: relative; isolation: isolate; overflow: hidden; height: calc(100dvh - 260px); min-height: var(--tabla-alto-minimo); }
+/* The assistant bubble floats over the bottom-right corner: keep a free band after the last row. */
+.tabla-zona-fin { height: var(--tabla-reserva-asistente); }
 .tabla-zona { position: relative; height: 100%; width: 100%; }
 .tabla-zona-marco .tabla-barra { z-index: 10; }
 .tabla-zona-marco .tabla-barra[data-orientation="horizontal"] { height: 8px; }
@@ -1024,15 +1029,18 @@
 .tabla-zona thead { position: sticky; top: 0; z-index: 3; background: var(--muted); }
 .tabla-zona th { background: var(--muted); border-bottom: 1px solid var(--border); }
 .tabla-zona td { border-bottom: 1px solid var(--border); }
-.tabla-zona [data-tabla-acciones] { position: sticky; right: 0; z-index: 2; background: var(--card); box-shadow: -1px 0 0 var(--border); white-space: nowrap; }
+.tabla-zona [data-tabla-acciones] { position: sticky; right: 0; z-index: 2; background: var(--card); box-shadow: -1px 0 0 var(--border); white-space: nowrap; padding-left: 0.5rem; padding-right: calc(8px + 0.75rem); }
 .tabla-zona th[data-tabla-acciones] { z-index: 4; background: var(--muted); }
+/* Icon buttons set the row height: trim the cell padding so five rows fit at 125 % in every interface size. */
+.tabla-zona td[data-tabla-acciones] { padding-block: 0.125rem; }
 .tabla-zona [data-tabla-acciones] > div { flex-wrap: nowrap; }
 @media (min-width: 1000px) {
-  main:has(.tabla-pagina) { overflow: hidden; }
+  /* Normally nothing scrolls but the zone; main scrolls only if the window is too short for the minimum. */
+  main:has(.tabla-pagina) { overflow-x: hidden; overflow-y: auto; }
   .marco-contenido:has(> .tabla-pagina) { height: 100%; min-height: 0; }
-  .tabla-pagina { height: 100%; min-height: 0; }
-  .tabla-pagina > .tabla-tarjeta { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: hidden; }
+  .tabla-pagina { height: 100%; min-height: min-content; }
+  .tabla-pagina > .tabla-tarjeta { display: flex; flex-direction: column; flex: 1 1 0; min-height: min-content; overflow: hidden; }
   .tabla-tarjeta > :not(.tabla-contenido) { flex-shrink: 0; }
-  .tabla-contenido { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
-  .tabla-zona-marco { flex: 1 1 0; min-height: 0; height: auto; }
+  .tabla-contenido { display: flex; flex-direction: column; flex: 1 1 0; min-height: var(--tabla-alto-minimo); }
+  .tabla-zona-marco { flex: 1 1 0; min-height: var(--tabla-alto-minimo); height: auto; }
 }
