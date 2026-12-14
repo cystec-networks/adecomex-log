@@ -250,7 +250,7 @@ function BandejaCorreo() {
                                 : <div><span className="font-medium text-warning-text">Cliente sin registrar</span>{s.cliente_nombre && <span className="block text-[11px] text-muted-foreground">Leído: {s.cliente_nombre}</span>}</div>;
                             })()}
                           <div className="text-[11px] text-muted-foreground">{s.remitente_correo ?? s.remitente}</div>
-                          {s.asunto && <button className="text-[11px] text-primary underline" onClick={() => setAbierto(abierto === s.id ? null : s.id)}>{s.asunto}</button>}
+                          {s.asunto && <button type="button" className="line-clamp-2 w-full text-left text-[11px] text-primary underline" title={s.asunto} aria-expanded={abierto === s.id} onClick={() => setAbierto(abierto === s.id ? null : s.id)}>{s.asunto}</button>}
                         </td>
                         {ve("bl") && <td className="px-2 py-1.5 font-mono">{s.bl_awb ?? "—"}</td>}
                         {ve("eta") && <td className="px-2 py-1.5 whitespace-nowrap">{s.eta ? fmtLocalDate(s.eta) : "—"}</td>}

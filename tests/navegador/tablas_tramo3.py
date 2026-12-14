@@ -20,6 +20,7 @@ PANTALLAS = {
  'productos': P(ruta='/admin/catalogo-productos-dga', zona='Productos cargados', pref='tabla-columnas:productos-dga:v1', ocultar='Marca', id='marca', columnas=13, extra=0, resumen='carga', prefResumen='tabla-resumen:productos-dga:v1', filas=8),
  'solicitudes': P(ruta='/admin/solicitudes-pago-transporte', zona='Solicitudes de Pago de Transporte', pref='tabla-columnas:solicitudes-pago-transporte:v1', ocultar='Ruta', id='ruta', columnas=9, extra=0, resumen='totales', prefResumen='tabla-resumen:solicitudes-pago-transporte:v1', filas=8),
  'correos': P(ruta='/expedientes/correo', pestana='Registro de correos', zona='Registro de correos recibidos', pref='tabla-columnas:correos-registro:v1', ocultar='Intentos', id='intentos', columnas=6, extra=1, resumen='nota', prefResumen='tabla-resumen:correos-registro:v1', filas=100, minFilas=2),
+ 'correos-solicitudes': P(ruta='/expedientes/correo', zona='Solicitudes recibidas por correo', pref='tabla-columnas:correos-solicitudes:v1', ocultar='Producto', id='producto', columnas=8, extra=1, resumen=None, prefResumen=None, filas=70, simularSolicitudes=70, minFilas=1, minFilas125=5),
  'archivos': P(ruta='/admin/archivos-sin-uso', zona='Archivos sin uso', pref='tabla-columnas:archivos-sin-uso:v1', ocultar='Subido', id='subido', columnas=5, extra=1, resumen='resumen', prefResumen='tabla-resumen:archivos-sin-uso:v1', filas=100),
  'arancel': P(ruta='/consulta-arancelaria', zona='Partidas del arancel', pref='tabla-columnas:consulta-arancelaria:v1', ocultar='Capítulo', id='capitulo', columnas=5, extra=0, resumen=None, prefResumen=None, filas=50, sinAcciones=True),
  'conciliacion': P(ruta='/admin/conciliacion-bancaria', zona='Movimientos bancarios', pref='tabla-columnas:conciliacion-bancaria:v1', ocultar='Referencia', id='referencia', columnas=9, extra=0, resumen='saldos', prefResumen='tabla-resumen:conciliacion-bancaria:v1', filas=50, minFilas=3),
@@ -61,14 +62,19 @@ return {n,malas:[...t.querySelectorAll(':scope > tbody > tr, :scope > tfoot > tr
 
 async def main():
  ap=argparse.ArgumentParser();ap.add_argument('--pantalla',required=True,choices=PANTALLAS);ap.add_argument('--salida',default='/tmp/tablas-tramo3.json');ap.add_argument('--capturas',default='/tmp/tablas-tramo3-capturas');ap.add_argument('--zooms',default='100,125,150')
- args=ap.parse_args();cfg=PANTALLAS[args.pantalla];cap=Path(args.capturas);cap.mkdir(parents=True,exist_ok=True);res=[];errores=[];bloqueadas=[];prefs=[];extra={}
+ args=ap.parse_args();cfg=PANTALLAS[args.pantalla];cap=Path(args.capturas);cap.mkdir(parents=True,exist_ok=True);res=[];errores=[];bloqueadas=[];prefs=[];extra={};fallosFilas=[]
  sinAcc=bool(cfg.get('sinAcciones'));minFilas=cfg.get('minFilas',5)
  async with async_playwright() as p:
   b=await p.chromium.launch(headless=True)
   async def guardia(route):
    q=route.request
    # The person's own saved column/summary choices must not change what the test expects: read them as «never chose».
-   if q.method=='GET' and 'preferencias_usuario' in q.url and 'clave=eq.tabla-' in q.url: await route.fulfill(status=200,content_type='application/json',body='[]')
+   if cfg.get('simularSolicitudes') and q.method=='GET' and '/rest/v1/solicitudes_correo' in q.url:
+    # Read real discarded requests and present the first 70 as pending only in this browser response.
+    respuesta=await route.fetch(url=q.url.replace('estado=eq.pendiente','estado=eq.descartada'))
+    filas=(await respuesta.json())[:cfg['simularSolicitudes']]
+    await route.fulfill(status=200,content_type='application/json',headers={'content-range':f'0-{len(filas)-1}/{len(filas)}'},body=json.dumps(filas))
+   elif q.method=='GET' and 'preferencias_usuario' in q.url and 'clave=eq.tabla-' in q.url: await route.fulfill(status=200,content_type='application/json',body='[]')
    elif q.method in ('GET','HEAD','OPTIONS') or '/auth/v1/token' in q.url or '/rpc/' in q.url or '/object/sign/' in q.url: await route.continue_()
    elif 'preferencias_usuario' in q.url:
     prefs.append(json.loads(q.post_data or 'null'));await route.fulfill(status=201,content_type='application/json',body='[]')
@@ -127,7 +133,8 @@ async def main():
        assert d['encabezadoFijo'],d
        if not estrecha:
         if alto==768: assert d['modo']=='ajustada' and d['barraALaVista'],('la barra no queda a la vista sin desplazar el área',d)
-        assert d['filasEnteras']>=minFilas,d
+        minimoExigido=cfg.get('minFilas125',minFilas) if zoom==125 else minFilas
+        if d['filasEnteras']<minimoExigido: fallosFilas.append({'zoom':zoom,'tamano':tam,'alto':alto,'menu':menu,'filas':d['filasEnteras'],'exigidas':minimoExigido})
         if d['modo']=='ajustada': assert d['zonaBottom']<=d['vh']+1 and d['vh']-d['zonaBottom']<=70,d
         else: assert d['altoZona']<=d['minimo']+2 and d['zonaBottom']<=d['vh']+1,d
        if d['desbordeTabla']>1: assert d['barraVisible'] and abs(d['barraBottom']-d['zonaBottom'])<=2,d
@@ -168,6 +175,14 @@ async def main():
      await page.get_by_role('tab',name='Solicitudes',exact=False).first.click()
      extra['solicitudes']=await page.get_by_role('tabpanel').inner_text()
      await page.get_by_role('tab',name=cfg['pestana'],exact=True).click();await expect(zona).to_be_visible()
+    if args.pantalla=='correos-solicitudes':
+     # Every visible subject is clamped to two lines, keeps its full native hover text and still expands the message.
+     asuntos=await zona.locator('tbody button.line-clamp-2[aria-expanded]').evaluate_all("""bs=>bs.map(b=>({titulo:b.title,texto:b.textContent,lineas:getComputedStyle(b).webkitLineClamp,recortado:b.scrollHeight>b.clientHeight+1}))""")
+     assert len(asuntos)>0 and all(a['titulo']==a['texto'] and a['lineas']=='2' for a in asuntos),asuntos
+     assert any(a['recortado'] for a in asuntos),'la simulación no contiene un asunto que pruebe el recorte'
+     primero=zona.locator('tbody button.line-clamp-2[aria-expanded]').first;await primero.click();await expect(primero).to_have_attribute('aria-expanded','true')
+     await expect(zona.locator('tr[data-tabla-fila="detalle"]')).to_have_count(1);await primero.click();await expect(primero).to_have_attribute('aria-expanded','false')
+     extra['asuntos']={'total':len(asuntos),'recortados':sum(a['recortado'] for a in asuntos),'maximoLineas':2,'detalleAbreYCIerra':True}
     if args.pantalla=='arancel':
      # Search, filters and paging behave as before; the header stays fixed on every page.
      pie=page.locator('footer').filter(has_text='partidas');total=await pie.locator('span').first.inner_text();assert '1–100' in total,total
@@ -238,10 +253,12 @@ async def main():
      extra['resumen']={'altoZonaAbierto':alto0,'altoZonaPlegado':alto1}
     await c.close()
    assert not errores,errores
-   Path(args.salida).write_text(json.dumps({'pantalla':args.pantalla,'mediciones':res,'errores':errores,'escriturasBloqueadas':bloqueadas,'preferenciasSimuladas':len(prefs),'extra':extra},indent=1,ensure_ascii=False))
+   Path(args.salida).write_text(json.dumps({'pantalla':args.pantalla,'mediciones':res,'errores':errores,'escriturasBloqueadas':bloqueadas,'preferenciasSimuladas':len(prefs),'extra':extra,'fallosFilas':fallosFilas},indent=1,ensure_ascii=False))
+   assert not fallosFilas,fallosFilas
    print('PASS',args.pantalla,len(res),'mediciones; minimo',sum(1 for x in res if x['modo']=='minimo'),'; errores',len(errores),'; escrituras bloqueadas',len(bloqueadas),'; extra',json.dumps(extra,ensure_ascii=False)[:600])
   except Exception:
-   if page:
+   if page and not page.is_closed():
+    print('URL',page.url,'ERRORES',errores,'BLOQUEADAS',bloqueadas[-10:])
     print((await page.locator('body').aria_snapshot())[:6000]);await page.screenshot(path=str(cap/f'fallo-{args.pantalla}.png'))
    raise
   finally: await b.close()
