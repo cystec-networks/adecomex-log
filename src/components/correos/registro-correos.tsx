@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
 import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
+import { BotonResumenTabla, CuerpoResumenTabla, useResumenTabla } from "@/components/tabla-resumen";
 import type { ColumnaTabla } from "@/lib/tabla-columnas";
 import { useCurrentUser } from "@/lib/auth-hooks";
 import { Badge } from "@/components/ui/badge";
@@ -81,6 +82,7 @@ export function RegistroCorreos({ filtroInicial, correoDestacado }: { filtroInic
   const { user: usuarioActual } = useCurrentUser();
   const columnas = useColumnasTabla(usuarioActual?.id, "correos-registro", COLUMNAS);
   const { ve } = columnas;
+  const notaTabla = useResumenTabla(usuarioActual?.id, "correos-registro");
   useEffect(() => { if (filtroInicial || correoDestacado) document.getElementById("registro-correos")?.scrollIntoView({ block: "start" }); }, [filtroInicial, correoDestacado]);
   useEffect(() => { setSeleccion(new Set()); }, [filtro]);
   const { data = [], isLoading, isError } = useQuery({ queryKey: ["registro-correos", filtro, correoDestacado], refetchInterval: 60_000,
@@ -142,6 +144,8 @@ export function RegistroCorreos({ filtroInicial, correoDestacado }: { filtroInic
 
   const ids = useMemo(() => data.map((c) => c.id), [data]);
   const todos = ids.length > 0 && ids.every((i) => seleccion.has(i));
+  const [asuntosAbiertos, setAsuntosAbiertos] = useState<Set<string>>(new Set());
+  const alternarAsunto = (id: string) => setAsuntosAbiertos((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const alternar = (id: string) => setSeleccion((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   return (
@@ -171,12 +175,14 @@ export function RegistroCorreos({ filtroInicial, correoDestacado }: { filtroInic
             Quitar del registro ({seleccion.size})
           </Button>
         )}
-        <div className={seleccion.size > 0 ? "" : "ml-auto"}><ColumnasTablaMenu {...columnas} /></div>
+        <div className={`flex items-center gap-2 ${seleccion.size > 0 ? "" : "ml-auto"}`}><BotonResumenTabla resumen={notaTabla} nombre="nota" /><ColumnasTablaMenu {...columnas} /></div>
       </BarraTabla>
+      <CuerpoResumenTabla resumen={notaTabla}>
       <p className="px-3 pb-2 text-[11px] text-muted-foreground">
         Últimos 200 correos que el buzón entregó a la plataforma. Solo crean solicitud los correos con documentos de importación en PDF que no corresponden a un Expediente. Un correo con error se reintenta automáticamente. Si la IA está detenida (límite diario o créditos agotados), el correo y sus PDF quedan «En cola» y se procesan solos en orden de llegada.
         {filtro === "descartada" && ` Si un correo descartado sí era un embarque, usa «Crear solicitud». Los adjuntos guardados se borran a los ${DIAS_ADJUNTOS_DESCARTADOS} días y la línea a los ${DIAS_REGISTRO_DESCARTADOS}.`}
       </p>
+      </CuerpoResumenTabla>
         <ContenidoTabla className="p-0">
           {isLoading ? <p className="p-6 text-sm text-muted-foreground">Cargando…</p> : isError ? <p className="p-6 text-sm text-destructive">No se pudo cargar el registro.</p> : data.length === 0 ? (
             <p className="p-6 text-sm text-muted-foreground text-center">Sin correos registrados con este filtro.</p>
@@ -209,9 +215,11 @@ export function RegistroCorreos({ filtroInicial, correoDestacado }: { filtroInic
                         {fechaHora(c.ultimo_intento_at)}
                         {c.fecha_correo && <div className="text-[11px] text-muted-foreground" title="Fecha y hora en que llegó el correo a Gmail">Llegó {fechaHora(c.fecha_correo)}</div>}
                       </td>}
-                      <td className="px-2 py-1.5 min-w-0 max-w-[420px]">
+                      <td className="px-2 py-1.5 min-w-[18rem] max-w-[36rem]">
                         <div className="text-[11px] text-muted-foreground truncate" title={c.remitente}>{c.remitente_correo ?? c.remitente}</div>
-                        <div className="break-words">{c.asunto || "(sin asunto)"}</div>
+                        {/* Asunto a dos líneas para que quepan más correos; un clic lo muestra completo. */}
+                        <button type="button" className={`w-full text-left break-words ${asuntosAbiertos.has(c.id) ? "block" : "line-clamp-2"}`} aria-expanded={asuntosAbiertos.has(c.id)}
+                          title={asuntosAbiertos.has(c.id) ? "Mostrar menos" : c.asunto || undefined} onClick={() => alternarAsunto(c.id)}>{c.asunto || "(sin asunto)"}</button>
                         {(c.advertencias ?? []).filter((a) => !a.startsWith("La casilla «")).slice(0, 3).map((a) => avisoInformativoCorreo(a)
                           ? <div key={a} className="flex gap-1 text-[11px] text-muted-foreground"><Info className="mt-px h-3 w-3 shrink-0" /><span>Informativo: {a}</span></div>
                           : <div key={a} className="text-[11px] text-warning-foreground">⚠ {a}</div>)}

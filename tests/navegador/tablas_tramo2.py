@@ -55,7 +55,9 @@ async def main():
   b=await p.chromium.launch(headless=True);c=await signed_in_context(b,viewport={'width':1366,'height':768})
   async def guardia(route):
    q=route.request
-   if q.method in ('GET','HEAD','OPTIONS') or '/auth/v1/token' in q.url or '/rpc/' in q.url or '/object/sign/' in q.url: await route.continue_()
+   # The person's own saved column/summary choices must not change what the test expects: read them as «never chose».
+   if q.method=='GET' and 'preferencias_usuario' in q.url and 'clave=eq.tabla-' in q.url: await route.fulfill(status=200,content_type='application/json',body='[]')
+   elif q.method in ('GET','HEAD','OPTIONS') or '/auth/v1/token' in q.url or '/rpc/' in q.url or '/object/sign/' in q.url: await route.continue_()
    elif 'preferencias_usuario' in q.url:
     prefs.append(json.loads(q.post_data or 'null'));await route.fulfill(status=201,content_type='application/json',body='[]')
    else: bloqueadas.append(q.method+' '+q.url.split('?')[0][-60:]);await route.abort()

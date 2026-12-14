@@ -625,7 +625,7 @@ function ConciliacionBancariaPage() {
                   {ve("balance") && <td className="px-3 py-1.5 text-right font-mono text-xs whitespace-nowrap">
                     {balancePorMov.has(m.id) ? fmtRD(balancePorMov.get(m.id)!) : "—"}
                   </td>}
-                  {ve("estado") && <td className="px-3 py-1.5">
+                  {ve("estado") && <td className="px-3 py-1.5 min-w-[15rem]">
                     {m.conciliado ? (
                       <div className="space-y-0.5">
                         <Badge className="bg-emerald-600 hover:bg-emerald-600">Conciliado ✓</Badge>

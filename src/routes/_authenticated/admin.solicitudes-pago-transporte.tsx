@@ -6,6 +6,11 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
+import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
+import { BotonResumenTabla, CuerpoResumenTabla, useResumenTabla } from "@/components/tabla-resumen";
+import type { ColumnaTabla } from "@/lib/tabla-columnas";
+import { useCurrentUser } from "@/lib/auth-hooks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -105,8 +110,25 @@ const netoDeSolicitud = (r: Row) => {
 const fmtMoney = (n: number, m: string) =>
   `${m === "USD" ? "US$" : m === "EUR" ? "€" : "RD$"} ${(n || 0).toLocaleString("es-DO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+/** Número de control y Acciones siempre a la vista; el resto lo elige cada persona con «Columnas». */
+const COLUMNAS = [
+  { id: "creada", etiqueta: "Creada" },
+  { id: "numero", etiqueta: "Número de control", fija: true },
+  { id: "transportista", etiqueta: "Transportista" },
+  { id: "ruta", etiqueta: "Ruta" },
+  { id: "cantidad", etiqueta: "Cantidad" },
+  { id: "monto", etiqueta: "Monto" },
+  { id: "estado", etiqueta: "Estado" },
+  { id: "transportes", etiqueta: "Transportes" },
+  { id: "acciones", etiqueta: "Acciones", fija: true },
+] as const satisfies readonly ColumnaTabla[];
+
 function SolicitudesPagoTransportePage() {
   const nav = useNavigate();
+  const { user: usuarioActual } = useCurrentUser();
+  const columnas = useColumnasTabla(usuarioActual?.id, "solicitudes-pago-transporte", COLUMNAS);
+  const { ve } = columnas;
+  const resumenTabla = useResumenTabla(usuarioActual?.id, "solicitudes-pago-transporte");
   const { estado: estadoInicial } = Route.useSearch();
   const [estado, setEstado] = useState<"todas" | "pendiente" | "vinculada">(estadoInicial ?? "todas");
   const [q, setQ] = useState("");
@@ -378,18 +400,21 @@ function SolicitudesPagoTransportePage() {
 
 
   return (
-    <div className="p-6 space-y-6">
+    <PaginaTabla className="p-4">
       <MarcoEncabezado className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-display font-bold">Solicitudes de Pago de Transporte</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="text-lg font-display font-bold">Solicitudes de Pago de Transporte</h1>
+          <p className="text-xs text-muted-foreground">
             Solicitudes generadas por transportistas desde la página pública.
           </p>
         </div>
-        <Button onClick={abrirNueva}><Plus className="h-4 w-4" /> Nueva solicitud</Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <BotonResumenTabla resumen={resumenTabla} nombre="totales" />
+          <Button size="sm" onClick={abrirNueva}><Plus className="h-4 w-4" /> Nueva solicitud</Button>
+        </div>
       </MarcoEncabezado>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <CuerpoResumenTabla resumen={resumenTabla} className="grid gap-3 sm:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Pendientes</CardTitle>
@@ -421,13 +446,13 @@ function SolicitudesPagoTransportePage() {
             )}
           </CardContent>
         </Card>
-      </div>
+      </CuerpoResumenTabla>
 
-      <Card>
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <TarjetaTabla>
+        <BarraTabla>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <Select value={estado} onValueChange={(v) => setEstado(v as typeof estado)}>
-              <SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-8 w-[160px]"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="todas">Todas</SelectItem>
                 <SelectItem value="pendiente">Pendientes</SelectItem>
@@ -438,35 +463,37 @@ function SolicitudesPagoTransportePage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Buscar por número, transportista o referencia"
-              className="sm:w-[340px]"
+              className="h-8 sm:w-[340px]"
             />
           </div>
-          <div className="text-sm text-muted-foreground">{filtradas.length} solicitud(es)</div>
-        </CardHeader>
-        <CardContent className="overflow-auto max-h-[70vh]">
+          <div className="text-xs text-muted-foreground">{filtradas.length} solicitud(es)</div>
+          <ColumnasTablaMenu {...columnas} />
+        </BarraTabla>
+        <ContenidoTabla className="p-0">
+          <ZonaTabla aria-label="Solicitudes de Pago de Transporte">
           <table className="w-full text-sm">
-            <thead className="sticky-table-header">
-              <tr className="border-b text-left text-xs uppercase text-muted-foreground">
-                 <th className="py-1.5 pr-3">Creada</th>
-                 <th className="py-1.5 pr-3">Número de control</th>
-                <th className="py-1.5 pr-3">Transportista</th>
-                <th className="py-1.5 pr-3">Ruta</th>
-                <th className="py-1.5 pr-3 text-right">Cantidad</th>
-                 <th className="py-1.5 pr-3 text-right">Monto</th>
-                 <th className="py-1.5 pr-3">Acciones</th>
-                <th className="py-1.5 pr-3">Estado</th>
-                <th className="py-1.5 pr-3">Transportes</th>
+            <thead>
+              <tr className="text-left text-xs uppercase text-muted-foreground">
+                {ve("creada") && <th className="px-3 py-2 whitespace-nowrap">Creada</th>}
+                <th className="px-3 py-2 whitespace-nowrap">Número de control</th>
+                {ve("transportista") && <th className="px-3 py-2">Transportista</th>}
+                {ve("ruta") && <th className="px-3 py-2">Ruta</th>}
+                {ve("cantidad") && <th className="px-3 py-2 text-right">Cantidad</th>}
+                {ve("monto") && <th className="px-3 py-2 text-right">Monto</th>}
+                {ve("estado") && <th className="px-3 py-2">Estado</th>}
+                {ve("transportes") && <th className="px-3 py-2">Transportes</th>}
+                <th data-tabla-acciones className="px-2 py-2 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={9} className="py-6 text-center text-muted-foreground">Cargando…</td></tr>
+                <tr><td colSpan={columnas.cantidad} className="py-6 text-center text-muted-foreground">Cargando…</td></tr>
               ) : filtradas.length === 0 ? (
-                <tr><td colSpan={9} className="py-6 text-center text-muted-foreground">Sin solicitudes</td></tr>
+                <tr><td colSpan={columnas.cantidad} className="py-6 text-center text-muted-foreground">Sin solicitudes</td></tr>
               ) : filtradas.map((r) => (
-                <tr key={r.id} className="border-b last:border-0">
-                  <td className="py-1.5 pr-3 whitespace-nowrap">{fmtLocalDate(r.created_at)}</td>
-<td className="py-1.5 pr-3 font-mono whitespace-nowrap">
+                <tr key={r.id}>
+                  {ve("creada") && <td className="px-3 py-1.5 whitespace-nowrap">{fmtLocalDate(r.created_at)}</td>}
+<td className="px-3 py-1.5 font-mono whitespace-nowrap">
                     <button
                       type="button"
                       className="underline decoration-dotted underline-offset-2 hover:text-primary"
@@ -479,56 +506,24 @@ function SolicitudesPagoTransportePage() {
                       <span className="block text-[10px] text-muted-foreground font-mono" title="N° de Viaje comunicado al transportista">{(r as any).numero_viaje}</span>
                     )}
                   </td>
-                  <td className="py-1.5 pr-3"><span className="block max-w-[180px] truncate" title={r.transportista_nombre}>{r.transportista_nombre}</span></td>
-                  <td className="py-1.5 pr-3">
+                  {ve("transportista") && <td className="px-3 py-1.5"><span className="block max-w-[180px] truncate" title={r.transportista_nombre}>{r.transportista_nombre}</span></td>}
+                  {ve("ruta") && <td className="px-3 py-1.5">
                     <span className="block max-w-[200px] truncate whitespace-nowrap" title={r.origen || r.destino ? `${r.origen ?? "—"} → ${r.destino ?? "—"}` : (r.referencia_viaje || "")}>
                       {r.origen || r.destino
                         ? `${r.origen ?? "—"} → ${r.destino ?? "—"}`
                         : (r.referencia_viaje || "—")}
                     </span>
-                  </td>
-                  <td className="py-1.5 pr-3 text-right">{r.cantidad_viajes ?? 1}</td>
-                  <td className="py-1.5 pr-3 text-right whitespace-nowrap">{fmtMoney(Number(r.monto), r.moneda)}</td>
-                  <td className="py-1.5 pr-3">
-                    <div className="flex flex-nowrap items-center gap-1">
-                      {(() => {
-                        const vinc = r.estado === "vinculada" || (transportesPorSolicitud[r.id]?.length ?? 0) > 0;
-                        return (
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            className="h-8 w-8"
-                            onClick={() => abrirEdicion(r, vinc)}
-                            title={vinc ? "Corregir cifras (vinculada)" : "Editar"}
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </Button>
-                        );
-                      })()}
-                      <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setPdfId(r.id)} title="Ver comprobante PDF">
-                        <Printer className="h-3.5 w-3.5" />
-                      </Button>
-
-                      {(transportesPorSolicitud[r.id]?.length ?? 0) === 0 && (
-                        <Button variant="outline" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => setEliminando(r)} title="Eliminar">
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      )}
-                      {r.estado !== "vinculada" && (transportesPorSolicitud[r.id]?.length ?? 0) === 0 && (
-                        <Button size="sm" disabled={convertir.isPending} onClick={() => convertir.mutate(r)}>
-                          <Truck className="h-3.5 w-3.5 mr-1" /> Convertir
-                        </Button>
-                      )}
-                    </div>
-                  </td>
-                  <td className="py-1.5 pr-3">
+                  </td>}
+                  {ve("cantidad") && <td className="px-3 py-1.5 text-right">{r.cantidad_viajes ?? 1}</td>}
+                  {ve("monto") && <td className="px-3 py-1.5 text-right whitespace-nowrap">{fmtMoney(Number(r.monto), r.moneda)}</td>}
+                  {ve("estado") && <td className="px-3 py-1.5">
                     {r.estado === "vinculada" ? (
                       <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100">Vinculada</Badge>
                     ) : (
                       <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">Pendiente</Badge>
                     )}
-                  </td>
-                  <td className="py-1.5 pr-3">
+                  </td>}
+                  {ve("transportes") && <td className="px-3 py-1.5">
                     {(transportesPorSolicitud[r.id]?.length ?? 0) === 0 ? (
                       <span className="text-muted-foreground">—</span>
                     ) : (transportesPorSolicitud[r.id]?.length ?? 0) === 1 ? (
@@ -556,13 +551,46 @@ function SolicitudesPagoTransportePage() {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     )}
+                  </td>}
+                  <td data-tabla-acciones className="px-2 py-1 text-right">
+                    <div className="flex flex-nowrap items-center justify-end gap-1">
+                      {(() => {
+                        const vinc = r.estado === "vinculada" || (transportesPorSolicitud[r.id]?.length ?? 0) > 0;
+                        return (
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-7 w-7"
+                            onClick={() => abrirEdicion(r, vinc)}
+                            title={vinc ? "Corregir cifras (vinculada)" : "Editar"}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                        );
+                      })()}
+                      <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => setPdfId(r.id)} title="Ver comprobante PDF">
+                        <Printer className="h-3.5 w-3.5" />
+                      </Button>
+
+                      {(transportesPorSolicitud[r.id]?.length ?? 0) === 0 && (
+                        <Button variant="outline" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => setEliminando(r)} title="Eliminar">
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                      {r.estado !== "vinculada" && (transportesPorSolicitud[r.id]?.length ?? 0) === 0 && (
+                        <Button size="sm" className="h-7 px-2" disabled={convertir.isPending} onClick={() => convertir.mutate(r)}>
+                          <Truck className="h-3.5 w-3.5 mr-1" /> Convertir
+                        </Button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </CardContent>
-      </Card>
+          </ZonaTabla>
+        </ContenidoTabla>
+      </TarjetaTabla>
 
       <Dialog open={!!editing && !soloFinanzas} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="w-[calc(100vw-2rem)] max-w-6xl">
@@ -976,6 +1004,5 @@ function SolicitudesPagoTransportePage() {
 
 
     </PaginaTabla>
-
   );
 }

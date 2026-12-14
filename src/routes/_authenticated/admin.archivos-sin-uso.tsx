@@ -129,7 +129,7 @@ function ArchivosSinUso() {
   const bytesPapelera = (papelera.data ?? []).reduce((s, f) => s + (f.tamano ?? 0), 0);
 
   return (
-    <PaginaTabla className="mx-auto w-full max-w-6xl p-3 md:p-4">
+    <PaginaTabla altoMinimo="19.5rem" className="mx-auto w-full max-w-6xl p-3 md:p-4">
       <MarcoEncabezado>
         <h1 className="text-base font-semibold">Limpiar archivos sin uso</h1>
         <p className="text-[12px] text-muted-foreground">

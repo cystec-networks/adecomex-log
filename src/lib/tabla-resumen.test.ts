@@ -16,6 +16,8 @@ describe("resumen plegable de la zona común de tabla", () => {
   it("cabe cuando lo que queda del área alcanza el mínimo de la tabla", () => {
     expect(cabeResumenTabla(535, 271, 264)).toBe(true);
     expect(cabeResumenTabla(535, 337, 264)).toBe(false);
+    expect(cabeResumenTabla(535, 271, 264.25)).toBe(true);
+    expect(cabeResumenTabla(535, 272, 264.25)).toBe(false);
   });
 
   it("la elección se fecha y un valor ajeno equivale a no haber elegido", () => {

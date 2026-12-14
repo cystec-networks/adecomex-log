@@ -57,13 +57,18 @@ export function useResumenTabla(usuarioId: string | undefined, tabla: string) {
 
   // Tras cada pintado: filtros que saltan de línea o datos recién cargados cambian lo que ocupa el resto.
   useLayoutEffect(medir);
+  // The body may mount after the first render (a screen that shows «Cargando…» first): follow it.
+  const [area, setArea] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const actual = cuerpo.current?.closest("main") ?? null;
+    if (actual !== area) setArea(actual);
+  });
   useEffect(() => {
-    const area = cuerpo.current?.closest("main");
     if (!area || typeof ResizeObserver === "undefined") return;
     const observador = new ResizeObserver(medir);
     observador.observe(area);
     return () => observador.disconnect();
-  }, [medir]);
+  }, [area, medir]);
 
   const alternar = useCallback(() => {
     const plegar = abierto;

@@ -21,7 +21,8 @@ export function elegirResumenTabla(plegado: boolean, ahora: Date): PreferenciaRe
 
 /** ¿Queda el mínimo de la tabla a la vista con el resumen desplegado? `altoResto` es todo lo que no es la tabla, con el resumen abierto. */
 export function cabeResumenTabla(altoArea: number, altoResto: number, minimoTabla: number): boolean {
-  return altoArea - altoResto >= minimoTabla - 1;
+  // Heights arrive rounded to whole pixels while the minimum may be fractional: a one-pixel shortfall must already fold.
+  return altoArea - altoResto >= Math.floor(minimoTabla);
 }
 
 export function estadoResumenTabla({ plegadoElegido, cabe, abiertoAhora }: {
