@@ -10131,6 +10131,14 @@ export type Database = {
         }
         Returns: string
       }
+      corregir_cliente_expediente: {
+        Args: {
+          p_cliente_id: string
+          p_expediente_id: string
+          p_motivo: string
+        }
+        Returns: Json
+      }
       correo_original_solicitud: {
         Args: { p_solicitud: string }
         Returns: {
@@ -10163,6 +10171,10 @@ export type Database = {
       crear_solicitud_correo_sin_duplicado: {
         Args: { p_solicitud: Json }
         Returns: string
+      }
+      dependencias_corregir_cliente: {
+        Args: { p_expediente_id: string }
+        Returns: Json
       }
       deshacer_autocompletado_lote: { Args: { p_lote: string }; Returns: Json }
       deshacer_conciliacion_banco: {

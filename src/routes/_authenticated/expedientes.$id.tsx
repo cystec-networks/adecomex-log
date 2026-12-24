@@ -41,6 +41,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { BadgeAeropuerto } from "@/components/badge-aeropuerto";
 import { EndosoSection, useEndosoActivo } from "@/components/expediente-endoso";
+import { CorregirClienteDialog } from "@/components/expediente-corregir-cliente";
+import { puedeCorregirCliente } from "@/lib/corregir-cliente";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
@@ -54,7 +56,7 @@ import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ArrowLeft, CheckCircle2, Circle, Clock, Upload, Plus, FileText, AlertTriangle, DollarSign, Pencil, Trash2, Copy, ExternalLink, Search, Scale, ShieldCheck, LayoutGrid, FileCheck, Download, Check, FileOutput, ChevronDown, ChevronRight, RefreshCw, Globe, Ship, Container, MoreVertical, Printer, Repeat2, Mail, Undo2 } from "lucide-react";
+import { ArrowLeft, UserCog, CheckCircle2, Circle, Clock, Upload, Plus, FileText, AlertTriangle, DollarSign, Pencil, Trash2, Copy, ExternalLink, Search, Scale, ShieldCheck, LayoutGrid, FileCheck, Download, Check, FileOutput, ChevronDown, ChevronRight, RefreshCw, Globe, Ship, Container, MoreVertical, Printer, Repeat2, Mail, Undo2 } from "lucide-react";
 import { Dispatch, Fragment, SetStateAction, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CLAVE_CUENTA_SOLICITUD_ORIGINAL, claveLocalSolicitudOriginal, etiquetasFilaEstado, etiquetasDatos, campoParaAviso, fichaParaAviso, normalizarPreferenciaSolicitudOriginal, tonoAlertas, type PreferenciaSolicitudOriginal } from "@/lib/panel-expediente-dos-niveles";
 import { elegirPreferenciaSincronizada, guardarPreferenciaCuenta, leerPreferenciaCuenta } from "@/lib/preferencias-cuenta";
@@ -877,6 +879,7 @@ function DetalleExpediente() {
   const [nuevoAccionesHost, setNuevoAccionesHost] = useState<HTMLDivElement | null>(null);
   const [inspeccionHost, setInspeccionHost] = useState<HTMLDivElement | null>(null);
   const [solicitudEndoso, setSolicitudEndoso] = useState(0);
+  const [corregirClienteAbierto, setCorregirClienteAbierto] = useState(false);
   const [despachoDialog, setDespachoDialog] = useState<{ faltantes: string[]; puedeForzar: boolean; titulo?: string } | null>(null);
   const [justificacionDespacho, setJustificacionDespacho] = useState("");
   const resolverDespacho = useRef<((motivo: string | null) => void) | null>(null);
@@ -1805,6 +1808,10 @@ function DetalleExpediente() {
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={abrirEndoso}><Repeat2 className="h-4 w-4" /> Agregar endoso</DropdownMenuItem>
                   </>}
+                  {!isNuevo && puedeCorregirCliente(roles) && <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={() => setCorregirClienteAbierto(true)}><UserCog className="h-4 w-4" />Corregir cliente…</DropdownMenuItem>
+                  </>}
                 </DropdownMenuContent>
               </DropdownMenu>
               <HerramientasDgaVuceMenu className="px-2" />
@@ -1859,6 +1866,10 @@ function DetalleExpediente() {
                       <DropdownMenuSeparator />
                       <DropdownMenuItem onSelect={abrirEndoso}><Repeat2 className="h-4 w-4" /> Agregar endoso</DropdownMenuItem>
                     </>}
+                    {puedeCorregirCliente(roles) && <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onSelect={() => setCorregirClienteAbierto(true)}><UserCog className="h-4 w-4" />Corregir cliente…</DropdownMenuItem>
+                    </>}
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
                 <DropdownMenuSub>
@@ -1900,6 +1911,10 @@ function DetalleExpediente() {
                 <AccionesOcasionalesGuardado expedienteId={id} />
                 {canEditExpediente && <DropdownMenuItem onSelect={abrirEndoso}><Repeat2 className="h-4 w-4" />Agregar endoso</DropdownMenuItem>}
                 <DropdownMenuSeparator />
+                {puedeCorregirCliente(roles) && <>
+                  <DropdownMenuItem onSelect={() => setCorregirClienteAbierto(true)}><UserCog className="h-4 w-4" />Corregir cliente…</DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>}
                 {expData.rectificacion_tecnica ? <CorreoDgaButton expedienteId={id} menu /> : <DropdownMenuItem disabled><Mail className="h-4 w-4" /><span>Preparar Correo a DGA<small className="block text-xs">Requiere Rectificación técnica = Sí</small></span></DropdownMenuItem>}
                 <PaqueteFacturaCliente expedienteId={id} menu acciones="correo" />
                 {panelDos && <DropdownMenuItem disabled={enviarConfirmacion.isPending} onSelect={() => enviarConfirmacion.mutate()}><Mail className="h-4 w-4" />{confirmacionCorreo ? "Reenviar confirmación" : "Enviar confirmación al cliente"}</DropdownMenuItem>}
@@ -2015,6 +2030,7 @@ function DetalleExpediente() {
         )}
       </div>
       <div className="px-6">
+        {!isNuevo && puedeCorregirCliente(roles) && <CorregirClienteDialog expedienteId={id} numero={expData.numero} clienteActual={expData.clientes ? { id: expData.cliente_id ?? null, nombre: expData.clientes.nombre, rnc: expData.clientes.rnc } : null} open={corregirClienteAbierto} onOpenChange={setCorregirClienteAbierto} />}
         {!isNuevo && <div className="pt-2"><RequisitosCierrePanel exp={expData} onIrFicha={activarFicha} accionHost={barraPrevia ? accionEtapaHost : null} accionesEnBarra={barraPrevia} onListoChange={setListoCierre} solicitudReabrir={solicitudReabrir} solicitudCompletar={solicitudCompletar} /></div>}
         <TabsContent value="info" forceMount={fichasVisitadas.includes("info") ? true : undefined} className="data-[state=inactive]:hidden">
           {panelDos && <section className="panel-dos-bloque mb-2 space-y-0.5 border-b pb-1.5 text-[13px] print:hidden" aria-label="Resumen del expediente">
@@ -2823,7 +2839,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
       const payload: any = { ...form };
       const contValidos = contenedores.filter((c) => c.numero.trim());
       if (contValidos.length) payload.numeros_contenedores = contValidos.map((c) => c.numero.trim()).join(", ");
-      if (!payload.cliente_id) payload.cliente_id = null;
+      delete payload.cliente_id; // el cliente solo cambia con «Corregir cliente»
       if (!payload.tipo_operacion || !payload.tipo_operacion.trim()) payload.tipo_operacion = "Importación";
       if (!payload.fecha_compromiso) payload.fecha_compromiso = null;
       if (!payload.fecha_llegada_real) payload.fecha_llegada_real = null;

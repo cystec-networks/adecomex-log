@@ -1,3 +1,4 @@
+import { ACCION_CLIENTE_CORREGIDO, describirClienteCorregido } from "./corregir-cliente";
 import { LABEL_CAMPO_SIGA } from "./seguimiento-siga";
 /**
  * Versiones de documentos del Expediente: el trigger `documentos_versionar_archivo`
@@ -66,6 +67,7 @@ export function describirAuditoria(a: FilaAuditoria): string {
     const origen = textoOrigen(typeof c.origen === "string" ? c.origen : null);
     return `Documento reemplazado: ${doc || "documento"}${origen ? ` · ${origen}` : ""}`;
   }
+  if (a.accion === ACCION_CLIENTE_CORREGIDO) return describirClienteCorregido(c);
   const archivo = typeof c.archivo === "string" && c.archivo ? ` «${c.archivo}»` : "";
   const motivo = typeof c.motivo === "string" && c.motivo ? ` · Motivo: ${c.motivo}` : "";
   if (a.accion === "documento_enviado_papelera") return `Documento enviado a la Papelera: ${doc || "documento"}${archivo}${motivo}`;
