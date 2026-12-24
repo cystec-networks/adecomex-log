@@ -1,0 +1,15 @@
+CREATE TABLE public.transporte_tarifas_cliente (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), cliente_id uuid NOT NULL REFERENCES public.clientes(id), origen text NOT NULL CHECK(length(btrim(origen))>0), destino text NOT NULL CHECK(length(btrim(destino))>0), desde date NOT NULL, precio numeric(14,2) NOT NULL CHECK(precio>0), precio_comprobante numeric(14,2) CHECK(precio_comprobante>0), activo boolean NOT NULL DEFAULT true, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), created_by uuid, updated_by uuid);
+CREATE INDEX transporte_tarifas_cliente_busqueda ON public.transporte_tarifas_cliente(cliente_id,origen,destino,desde);
+CREATE UNIQUE INDEX transporte_tarifas_cliente_unica ON public.transporte_tarifas_cliente(cliente_id,upper(btrim(origen)),upper(btrim(destino)),desde,coalesce(precio_comprobante,0));
+GRANT SELECT,INSERT,UPDATE ON public.transporte_tarifas_cliente TO authenticated; GRANT ALL ON public.transporte_tarifas_cliente TO service_role;
+ALTER TABLE public.transporte_tarifas_cliente ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tarifas_lectura ON public.transporte_tarifas_cliente FOR SELECT TO authenticated USING (private.has_any_role((select auth.uid()),ARRAY['admin','transporte','contabilidad','finanzas','operaciones','ejecutivo','documentacion','logistica']::public.app_role[]));
+CREATE POLICY tarifas_admin_insert ON public.transporte_tarifas_cliente FOR INSERT TO authenticated WITH CHECK (private.has_any_role((select auth.uid()),ARRAY['admin']::public.app_role[]));
+CREATE POLICY tarifas_admin_update ON public.transporte_tarifas_cliente FOR UPDATE TO authenticated USING (private.has_any_role((select auth.uid()),ARRAY['admin']::public.app_role[])) WITH CHECK (private.has_any_role((select auth.uid()),ARRAY['admin']::public.app_role[]));
+CREATE FUNCTION public.auditar_tarifa_transporte() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ DECLARE v_uid uuid := auth.uid(); BEGIN
+IF v_uid IS NOT NULL AND NOT private.has_any_role(v_uid,ARRAY['admin']::public.app_role[]) THEN RAISE EXCEPTION 'Solo Administrador puede modificar tarifas' USING ERRCODE='42501'; END IF;
+NEW.updated_at:=now(); NEW.updated_by:=coalesce(v_uid,NEW.updated_by); IF TG_OP='INSERT' THEN NEW.created_by:=coalesce(v_uid,NEW.created_by); END IF;
+INSERT INTO public.auditoria(entidad,entidad_id,accion,usuario_id,cambios) VALUES('transporte_tarifas_cliente',NEW.id,CASE WHEN TG_OP='INSERT' THEN 'tarifa_cliente_creada' ELSE 'tarifa_cliente_actualizada' END,coalesce(v_uid,NEW.updated_by,NEW.created_by),jsonb_build_object('antes',CASE WHEN TG_OP='UPDATE' THEN to_jsonb(OLD) ELSE null END,'despues',to_jsonb(NEW)));
+RETURN NEW; END $$;
+CREATE TRIGGER transporte_tarifa_auditoria BEFORE INSERT OR UPDATE ON public.transporte_tarifas_cliente FOR EACH ROW EXECUTE FUNCTION public.auditar_tarifa_transporte();
+COMMENT ON TABLE public.transporte_tarifas_cliente IS 'Tarifa de venta al cliente; nunca modifica el comprobante ni el pago al transportista. Precio_comprobante distingue servicios en la misma ruta.';

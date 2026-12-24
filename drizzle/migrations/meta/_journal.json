@@ -1170,6 +1170,13 @@
       "when": 1798137681694,
       "tag": "0166_transporte_cargos_adicionales_politica",
       "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1798142978579,
+      "tag": "0167_tarifas_venta_transporte",
+      "breakpoints": true
     }
   ]
 }

@@ -265,3 +265,10 @@
 - [ ] Transportes · mejora futura (sin aprobar): campo opcional «costo asociado» por cada cargo adicional.
 - [x] Vincular factura: segunda línea por candidato con contenedores y fecha del viaje; medido a zoom real 100/125 % (768 y 630 px). Sin publicar hasta que Francisco avise.
 - [ ] Transportes · facturación parcial, tramo 2 (después de la revisión de Francisco): estado calculado y columna de saldo en Transportes, ficha y Dashboard; grupo «Facturado» solo completos. Lista entregada el 24/12/2026 (8 por debajo, 6 por encima, 22 sin total); espera la revisión de Francisco. No cambiar estados manuales.
+
+## Tarifa cliente · paso 1 aprobado (24/12/2026)
+- [ ] Tarifa por cliente/ruta/vigencia, edición Admin auditada y cálculo sin reescribir históricos.
+- [ ] Resolver excepción TR-000077 antes de activar tarifa y retirar el cargo TR-000083 juntos.
+- [ ] Lectura de facturas antiguas: excluir gestión e ITBIS para transporte; informe de lectores de ingreso sin modificar datos.
+- [ ] Preparar lista de vínculos paso 2 y explicar contador de pendientes, sin ejecutar.
+- [ ] Pruebas y aceptación; sin publicar ni activar paso 3.

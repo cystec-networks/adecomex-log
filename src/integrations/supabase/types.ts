@@ -9266,6 +9266,60 @@ export type Database = {
           },
         ]
       }
+      transporte_tarifas_cliente: {
+        Row: {
+          activo: boolean
+          cliente_id: string
+          created_at: string
+          created_by: string | null
+          desde: string
+          destino: string
+          id: string
+          origen: string
+          precio: number
+          precio_comprobante: number | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          activo?: boolean
+          cliente_id: string
+          created_at?: string
+          created_by?: string | null
+          desde: string
+          destino: string
+          id?: string
+          origen: string
+          precio: number
+          precio_comprobante?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          activo?: boolean
+          cliente_id?: string
+          created_at?: string
+          created_by?: string | null
+          desde?: string
+          destino?: string
+          id?: string
+          origen?: string
+          precio?: number
+          precio_comprobante?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transporte_tarifas_cliente_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transportes: {
         Row: {
           cantidad_viajes: number | null
