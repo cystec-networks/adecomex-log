@@ -31,6 +31,8 @@ import { RemitentesIgnorados } from "@/components/correos/remitentes-ignorados";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CLAVE_REMITENTES_RECORDADOS, ClienteConversionCorreo, clienteInicialConversion, useClientesConversion, useRemitentesRecordados } from "@/components/correos/cliente-conversion";
 import { avisoInformativoCorreo, nombreComparable } from "@/lib/correo-cliente";
+import { identificarClienteCorreo, lecturasDeAdjuntos } from "@/lib/correo-cliente-partes";
+import { ConfirmarClienteCorreo } from "@/components/correos/confirmar-cliente";
 import { clienteDocumentoUnico } from "@/lib/cliente-documento";
 
 const searchSchema = z.object({
@@ -243,7 +245,11 @@ function BandejaCorreo() {
                   const clienteFila: string = s.cliente_id ? (s.clientes?.nombre ?? s.cliente_nombre ?? "—") : clienteAhora ? clienteAhora.nombre : "Cliente sin registrar";
                   const notaCliente: string | null = s.cliente_id ? null : clienteAhora ? "Registrado después de recibir el correo; se confirma al convertir" : s.cliente_nombre ? `Leído: ${s.cliente_nombre}` : null;
                   const correoRemitente: string | null = s.remitente_correo ?? s.remitente ?? null;
-                  const ayudaRemitente = [clienteFila, notaCliente, correoRemitente].filter(Boolean).join("\n");
+                  // Cliente por tipo de documento (BL primero): si los documentos nombran empresas distintas, se pide confirmar.
+                  const lecturasCliente = lecturasDeAdjuntos(s.adjuntos);
+                  const decisionCliente = lecturasCliente.length ? identificarClienteCorreo(lecturasCliente, clientesCatalogo) : null;
+                  const confirmarCliente = decisionCliente?.confirmar ? `Confirmar cliente: ${decisionCliente.motivo}` : null;
+                  const ayudaRemitente = [clienteFila, notaCliente, confirmarCliente, correoRemitente].filter(Boolean).join("\n");
                   return (
                     <Fragment key={s.id}>
                       <tr className={`align-top ${seleccion.has(s.id) ? "bg-muted/40" : ""}`}>
@@ -253,6 +259,7 @@ function BandejaCorreo() {
                           <div data-solicitud-remitente title={ayudaRemitente} className="flex max-w-[18rem] items-center gap-1 leading-4">
                             <span className={`truncate ${sinRegistrar ? "font-medium text-warning-text" : ""}`}>{clienteFila}</span>
                             {notaCliente && <Info aria-hidden className="h-3 w-3 shrink-0 text-muted-foreground" />}
+                            {confirmarCliente && <span data-solicitud-confirmar-cliente className="shrink-0 whitespace-nowrap rounded border border-warning/40 bg-warning/15 px-1.5 text-[11px] font-semibold leading-[14px] text-warning-foreground">Confirmar cliente</span>}
                           </div>
                           {/* Sin asunto también se abre: el detalle es el único lugar con adjuntos y avisos. */}
                           <button type="button" className="line-clamp-2 w-full text-left text-[11px] leading-4 text-primary underline" title={s.asunto?.trim() ? s.asunto : "(sin asunto)"} aria-expanded={abierto === s.id} onClick={() => setAbierto(abierto === s.id ? null : s.id)}>{s.asunto?.trim() ? s.asunto : "(sin asunto)"}</button>
@@ -290,6 +297,7 @@ function BandejaCorreo() {
                             <div className="text-[12px] font-medium">Remitente y producto</div>
                             <div className="mt-1"><span className="text-muted-foreground">Cliente: </span><span className={sinRegistrar ? "font-medium text-warning-text" : ""}>{clienteFila}</span></div>
                             {notaCliente && <div className="text-muted-foreground">{notaCliente}</div>}
+                            <ConfirmarClienteCorreo decision={decisionCliente} value={s.cliente_id ?? null} className="my-1 max-w-[44rem]" />
                             <div><span className="text-muted-foreground">Correo del remitente: </span>{correoRemitente ?? "—"}</div>
                             <div className="whitespace-pre-wrap"><span className="text-muted-foreground">Producto: </span>{s.producto ?? "—"}</div>
                           </div>

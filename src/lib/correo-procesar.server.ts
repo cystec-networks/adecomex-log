@@ -22,7 +22,8 @@ import { causaPausaIa } from "@/lib/ia-consumo.server";
 import { textoCola, type CausaCola } from "@/lib/correos-cola";
 
 import { nombreArchivoStorage } from "./nombre-archivo-storage";
-import { avisoClienteRecordado, avisoInformativoCorreo, clienteAlRecibirCorreo, correoRemitente, type ClienteCatalogo, type RemitenteRecordado } from "./correo-cliente";
+import { avisoClienteRecordado, avisoInformativoCorreo, clienteAlRecibirCorreo, clienteRecordado, correoRemitente, type ClienteCatalogo, type RemitenteRecordado } from "./correo-cliente";
+import { avisosClienteCorreo, identificarClienteCorreo, lecturaClienteAdjunto } from "./correo-cliente-partes";
 const adjuntoSchema = adjuntoCorreoSchema;
 
 /** PDFs largos o que agotan el tiempo del gateway se aceptan y se separan en segundo plano. */
@@ -313,7 +314,7 @@ export async function procesarCorreo(db: any, normal: Record<string, unknown> | 
       a.storage_path = path;
     }
   };
-  const resumen = (lista: AdjuntoProcesado[]) => lista.filter((a) => a.storage_path).map((a) => ({ nombre: a.nombre, mime: a.mime, tipo: a.tipo, storage_path: a.storage_path, datos: a.datos ?? {}, ...(a.firmado ? { firmado: true } : {}), ...(a.error ? { error: a.error } : {}), ...(a.combinado ? { procesando: true, combinado: a.combinado } : {}) }));
+  const resumen = (lista: AdjuntoProcesado[]) => lista.filter((a) => a.storage_path).map((a) => ({ nombre: a.nombre, mime: a.mime, tipo: a.tipo, storage_path: a.storage_path, datos: a.datos ?? {}, ...lecturaClienteAdjunto(a), ...(a.firmado ? { firmado: true } : {}), ...(a.error ? { error: a.error } : {}), ...(a.combinado ? { procesando: true, combinado: a.combinado } : {}) }));
 
   const exp = destino as ExpedienteCorreo | null;
   if (decision.accion === "adjuntar" && exp) {
@@ -397,24 +398,30 @@ export async function procesarCorreo(db: any, normal: Record<string, unknown> | 
   if (avisoFecha) correo.advertencias.push(avisoFecha);
   if (decision.accion === "crear") avisos.unshift(...decision.avisos);
   if (ambiguos) avisos.push(`El correo corresponde a varios Expedientes (${ambiguos}); revisar a cuál corresponde.`);
-  const { datos, advertencias } = fusionarAdjuntos(correo.datos, correo.advertencias, adjuntos);
+  // Cliente: por tipo de documento (consignatario del BL primero), nunca por el orden de llegada; el RNC gana al nombre.
+  const correoLimpio = correoRemitente(remitenteCorreo);
+  const [{ data: cl }, { data: rec }] = await Promise.all([
+    db.from("clientes").select("id,nombre,rnc,activo"),
+    correoLimpio ? db.from("remitentes_clientes").select("correo,cliente_id,empresa_documento").eq("correo", correoLimpio) : Promise.resolve({ data: [] as RemitenteRecordado[] }),
+  ]);
+  const catalogo = (cl ?? []) as ClienteCatalogo[];
+  const decisionCliente = identificarClienteCorreo(adjuntos.map((a) => ({ nombre: a.nombre, tipo: a.tipo, partes: a.partes ?? null, cliente: a.cliente_nombre ?? null })), catalogo);
+  const { datos, advertencias } = fusionarAdjuntos(correo.datos, correo.advertencias, adjuntos, decisionCliente.elegido?.nombre ?? null);
   for (const a of adjuntos) if (a.combinado) advertencias.push(`${a.nombre}: ${AVISO_PROCESANDO_COMBINADO} (${a.combinado.paginas ?? "varias"} páginas); se separará por tipo en segundo plano.`);
   for (const a of adjuntos) if (a.error) advertencias.push(`${a.nombre}: no se pudo leer el documento; ${a.bytes.length ? "se conserva en Otros documentos" : "reenvía el archivo"}. ${a.error}`);
 
-  // Cliente: el del documento con la comparación flexible del Expediente o la decisión recordada para este
-  // remitente con documentos de la misma empresa. El remitente solo sugiere (en la ventana de conversión).
+  // El cliente del documento se asigna solo si corresponde a un único cliente registrado. La elección recordada
+  // para el remitente es solo una sugerencia (un mismo remitente envía para empresas relacionadas): nunca decide.
   let clienteId: string | null = null;
-  if (datos.cliente_nombre) {
-    const correoLimpio = correoRemitente(remitenteCorreo);
-    const [{ data: cl }, { data: rec }] = await Promise.all([
-      db.from("clientes").select("id,nombre,activo"),
-      correoLimpio ? db.from("remitentes_clientes").select("correo,cliente_id,empresa_documento").eq("correo", correoLimpio) : Promise.resolve({ data: [] as RemitenteRecordado[] }),
-    ]);
-    const elegido = clienteAlRecibirCorreo(datos.cliente_nombre, correoLimpio, (cl ?? []) as ClienteCatalogo[], (rec ?? []) as RemitenteRecordado[]);
-    if (elegido) {
-      clienteId = elegido.cliente.id;
-      if (elegido.por === "recordado") avisos.push(avisoClienteRecordado(elegido.cliente.nombre, datos.cliente_nombre));
-    }
+  if (decisionCliente.elegido) {
+    clienteId = decisionCliente.elegido.cliente?.id ?? clienteAlRecibirCorreo(datos.cliente_nombre, correoLimpio, catalogo)?.cliente.id ?? null;
+    avisos.push(...avisosClienteCorreo(decisionCliente));
+  } else if (datos.cliente_nombre) {
+    clienteId = clienteAlRecibirCorreo(datos.cliente_nombre, correoLimpio, catalogo)?.cliente.id ?? null;
+  }
+  if (!clienteId && datos.cliente_nombre) {
+    const sugerido = clienteRecordado(correoLimpio, datos.cliente_nombre, (rec ?? []) as RemitenteRecordado[], catalogo);
+    if (sugerido) avisos.push(avisoClienteRecordado(sugerido.nombre, datos.cliente_nombre));
   }
 
   await subirAdjuntos(`correo/${crypto.randomUUID()}`, adjuntos);

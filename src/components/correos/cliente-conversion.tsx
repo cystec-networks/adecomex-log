@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { ConfirmarClienteCorreo, useDecisionClienteCorreo } from "@/components/correos/confirmar-cliente";
 import { analizarClienteCorreo, expedientesInexistentes, nombreComparable, nombreParaCatalogo, type ClienteCatalogo, type RemitenteRecordado } from "@/lib/correo-cliente";
 
 export const CLAVE_CLIENTES_CONVERSION = ["clientes-conversion-correo"] as const;
@@ -40,13 +41,14 @@ export function useRemitentesRecordados(enabled: boolean) {
 }
 
 /**
- * Valor inicial: el cliente del documento (o el recordado para este remitente y esa empresa). Si el remitente
+ * Valor inicial: el cliente del documento. Si el remitente
  * sugiere otra empresa distinta, no se preselecciona: se elige entre ambas.
  */
 export function clienteInicialConversion(s: any, clientes: readonly ClienteCatalogo[], recordados: readonly RemitenteRecordado[] = []) {
   const a = analizarClienteCorreo(s, clientes, recordados);
   if (a.empresasDistintas) return null;
-  return (s?.cliente_id as string | null) ?? a.documento.coincidencia?.id ?? a.recordado?.id ?? null;
+  // La elección recordada para el remitente se ofrece como opción, nunca se preselecciona.
+  return (s?.cliente_id as string | null) ?? a.documento.coincidencia?.id ?? null;
 }
 
 export function ClienteConversionCorreo({ solicitud, clientes, recordados = [], value, onChange, puedeCrear, disabled }: {
@@ -60,6 +62,7 @@ export function ClienteConversionCorreo({ solicitud, clientes, recordados = [], 
 }) {
   const qc = useQueryClient();
   const a = useMemo(() => analizarClienteCorreo(solicitud, clientes, recordados), [solicitud, clientes, recordados]);
+  const decisionDocumentos = useDecisionClienteCorreo(solicitud?.adjuntos, clientes);
   const inexistente = expedientesInexistentes(solicitud?.advertencias);
   const activos = useMemo(() => clientes.filter((c) => c.activo !== false), [clientes]);
   const elegido = value ? clientes.find((c) => c.id === value) ?? null : null;
@@ -133,6 +136,8 @@ export function ClienteConversionCorreo({ solicitud, clientes, recordados = [], 
           {a.empresasDistintas && <p className="text-warning-text">Elige cuál es el cliente de esta cotización: el del documento o el sugerido por el remitente.</p>}
         </div>
       )}
+
+      <ConfirmarClienteCorreo decision={decisionDocumentos} value={value} onElegir={disabled ? undefined : onChange} />
 
       {a.opciones.length > 0 && (
         <div className="space-y-1">

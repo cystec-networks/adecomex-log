@@ -153,6 +153,8 @@ import { type OcrExtraction } from "@/lib/ai-ocr.functions";
 import { AvisoDocumentosCombinados, useDocumentosCombinados } from "@/components/documentos-combinados-aviso";
 import { datosDocumentalesCorreo, deduplicarAdjuntosCorreo, type AdjuntoGuardadoCorreo } from "@/lib/correo-adjuntos";
 import { agruparAdjuntosCorreo, etiquetaOriginalIncluido, nombreUnido, unirArchivosPdf } from "@/lib/correo-adjuntos-union";
+import { ConfirmarClienteCorreo, useDecisionClienteCorreo } from "@/components/correos/confirmar-cliente";
+import type { ClienteConRnc } from "@/lib/correo-cliente-partes";
 import { CARGA_ESTRICTA_CORREO_KEY, adjuntosACargar, cargaEstrictaActiva, esDocumentoUnidoCorreo } from "@/lib/correo-carga-estricta";
 import { VerPartesDocumento } from "@/components/correos/ver-partes-documento";
 import { prepararFacturasCorreo } from "@/lib/factura-expediente-escaneo";
@@ -684,6 +686,8 @@ export type OcrAplicado = {
   /** Líneas desde XML o factura escaneada; solo XML reemplaza todos los campos. */
   productos?: any[];
   clienteId?: string | null;
+  /** Solicitud de correo: adjuntos con el nombre leído por documento, para «Confirmar cliente». */
+  adjuntosCliente?: unknown;
   desdeXml?: boolean;
   tipoCargaConfianza?: "alta" | "media" | null;
   /** Factura adicional: suma filas de mercancía y solo completa campos vacíos. */
@@ -978,6 +982,7 @@ function DetalleExpediente() {
         seq: ocrSeq.current,
         cliente: s.cliente_nombre ?? null,
         clienteId: s.cliente_id ?? null,
+        adjuntosCliente: adjuntos,
         productos: productosCorreo,
         contenedores: Array.isArray(doc.contenedores) ? doc.contenedores as OcrExtraction["contenedores"] : null,
         tipoCargaConfianza: doc.tipo_carga_confianza === "media" ? "media" : doc.tipo_carga_confianza === "alta" ? "alta" : null,
@@ -2469,6 +2474,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
     queryFn: async () => (await supabase.from("clientes").select("id,nombre,rnc,contacto,email,telefono,direccion,registrado_proindustria").order("nombre")).data ?? [],
   });
   const [clienteOcr, setClienteOcr] = useState<string | null>(null);
+  const decisionClienteCorreo = useDecisionClienteCorreo(isNuevo ? ocrAplicado?.adjuntosCliente : null, clientesLite as ClienteConRnc[] | undefined);
   const [clienteExtraidoSinMatch, setClienteExtraidoSinMatch] = useState<string | null>(null);
   const [clientesProbables, setClientesProbables] = useState<Array<{ id: string; nombre: string }>>([]);
   const ocrPuesto = useRef<Record<string, any>>({});
@@ -3429,6 +3435,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                   </div>
                 );
               })()}
+              {isNuevo && <ConfirmarClienteCorreo decision={decisionClienteCorreo} value={form.cliente_id || null} onElegir={(v) => { set("cliente_id", v); setClienteExtraidoSinMatch(null); limpiarFaltante("req-cliente_id"); }} className="mt-1" />}
               {clienteExtraidoSinMatch && !form.cliente_id && (
                 <div className="text-xs text-warning-foreground mt-1 space-y-1">
                   <p>El documento indica "{clienteExtraidoSinMatch}" — {clientesProbables.length ? 'coincidencia probable:' : 'no se encontró un cliente registrado con ese nombre, selecciónalo manualmente.'}</p>

@@ -9,6 +9,7 @@ import { textoEItemsPdf, textoPdfDigital, textoPdfRenglones } from "./pdf-texto.
 import { blParaEmparejar, esSeguimientoSiga, leerSeguimientoSiga, leerSeguimientoSigaCeldas, TIPO_SEGUIMIENTO_SIGA } from "./seguimiento-siga";
 import { causaPausaIa } from "./ia-consumo.server";
 import { TIPO_CERTIFICADO_DGA } from "./certificado-origen-dga";
+import { normalizarPartes, PROMPT_PARTES, TIPOS_CON_PARTES, type PartesDocumento } from "./correo-cliente-partes";
 
 export type AdjuntoProcesado = DatosAdjunto & {
   nombre: string; mime: string; bytes: Uint8Array; storage_path?: string; error?: string; firmado?: boolean;
@@ -87,6 +88,27 @@ async function segundaOpinion(archivo: Exclude<Contenido, string>[number], nombr
   });
   const j = jsonSeguro(raw);
   return String(j["confianza"] ?? "baja") === "baja" ? "Otro" : tipoAdjuntoCorreo(j["tipo_documento"]);
+}
+
+/**
+ * Empresas por papel (consignatario, notify, comprador, receptor) con su RNC: llamada propia, con el archivo
+ * (las etiquetas de los bloques del BL no siempre están en el texto digital). Un fallo no rompe el correo:
+ * sin esta lectura el cliente se decide con el nombre único de siempre; una pausa de IA sí detiene el correo.
+ */
+export async function leerPartesDocumento(archivo: Exclude<Contenido, string>[number], tipo: string): Promise<PartesDocumento | null> {
+  try {
+    const raw = await callGateway({
+      funcion: "correo_adjunto", model: MODELO_EXTRACCION, temperature: 0, response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: PROMPT_PARTES },
+        { role: "user", content: [{ type: "text", text: `Identifica las empresas por su papel en el documento adjunto (${tipo}).` }, archivo] },
+      ],
+    });
+    return normalizarPartes(jsonSeguro(raw)["partes"]);
+  } catch (e) {
+    if (causaPausaIa(e)) throw e;
+    return null;
+  }
 }
 
 /**
@@ -176,6 +198,7 @@ export async function leerArchivoCorreo(nombre: string, mime: string, base64: st
     bl_awb: txt(j.bl),
     eta: txt(j.eta),
     cliente_nombre: txt(j.cliente),
+    partes: TIPOS_CON_PARTES.includes(tipo ?? "") ? await leerPartesDocumento(archivo, tipo ?? "") : null,
     producto: txt(j.productos) ?? txt(j.descripcion_mercancia),
     cantidad: txt(j.cantidad),
     peso_bruto_kg: j.peso_bruto_kg != null && !isNaN(Number(j.peso_bruto_kg)) ? Number(j.peso_bruto_kg) : null,

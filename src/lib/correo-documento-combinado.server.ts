@@ -1,3 +1,4 @@
+import { avisosClienteCorreo, identificarClienteCorreo, lecturaClienteAdjunto, lecturasDeAdjuntos, type ClienteConRnc } from "./correo-cliente-partes";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import {
   tipoPaginaCorreo, ETIQUETA_CERTIFICADO_REGISTRO, segmentarPaginas, nombreSegmento, MAX_PAGINAS_COMBINADO, AVISO_PROCESANDO_COMBINADO, esTimeoutGateway, type TipoPagina,
@@ -85,14 +86,27 @@ async function aplicarASolicitud(db: Db, job: Job, segmentos: (AdjuntoProcesado 
     ? { ...a, tipo: "Otro", procesando: false, error: undefined, respaldo: `Original — separado en ${segmentos.length} documento(s)` }
     : a);
   const yaRutas = new Set(adjuntos.map((a) => a.storage_path));
-  for (const s of segmentos) if (!yaRutas.has(s.storage_path)) adjuntos.push({ nombre: s.nombre, mime: s.mime, tipo: s.tipo, storage_path: s.storage_path, datos: s.datos ?? {}, ...(s.error ? { error: s.error } : {}) });
+  for (const s of segmentos) if (!yaRutas.has(s.storage_path)) adjuntos.push({ nombre: s.nombre, mime: s.mime, tipo: s.tipo, storage_path: s.storage_path, datos: s.datos ?? {}, ...lecturaClienteAdjunto(s), ...(s.error ? { error: s.error } : {}) });
   const cambios: Record<string, unknown> = { adjuntos };
   for (const k of CAMPOS_SOLICITUD) {
     if (sol[k] != null && sol[k] !== "") continue;
     const v = segmentos.find((s) => (s as any)[k] != null && (s as any)[k] !== "");
     if (v) cambios[k] = (v as any)[k];
   }
-  cambios.advertencias = [...((sol.advertencias ?? []) as string[]).filter((a) => !a.includes(job.nombre) || !(a.includes(AVISO_PROCESANDO_COMBINADO) || esTimeoutGateway(a))),
+  // Cliente con todas las partes ya separadas: por tipo de documento (BL primero). Solo completa una solicitud
+  // sin cliente asignado; si los documentos nombran empresas distintas, queda el aviso «Confirmar cliente».
+  const avisosCliente: string[] = [];
+  try {
+    const { data: cl } = await db.from("clientes").select("id,nombre,rnc,activo");
+    const d = identificarClienteCorreo(lecturasDeAdjuntos(adjuntos), (cl ?? []) as ClienteConRnc[]);
+    if (d.elegido && !sol.cliente_id) {
+      cambios.cliente_nombre = d.elegido.nombre;
+      if (d.elegido.cliente) cambios.cliente_id = d.elegido.cliente.id;
+    }
+    const previas = (sol.advertencias ?? []) as string[];
+    for (const a of avisosClienteCorreo(d)) if (!previas.some((p) => p.startsWith(a.slice(0, a.indexOf(":") + 1)))) avisosCliente.push(a);
+  } catch { /* la separación no falla por el cliente: se elige al confirmar */ }
+  cambios.advertencias = [...avisosCliente, ...((sol.advertencias ?? []) as string[]).filter((a) => !a.includes(job.nombre) || !(a.includes(AVISO_PROCESANDO_COMBINADO) || esTimeoutGateway(a))),
     ...segmentos.filter((s) => s.error).map((s) => `${s.nombre}: ${s.error}`)];
   const { data: upd, error: e2 } = await db.from("solicitudes_correo").update(cambios).eq("id", sol.id).eq("estado", "pendiente").select("id");
   if (e2) throw new Error(e2.message);

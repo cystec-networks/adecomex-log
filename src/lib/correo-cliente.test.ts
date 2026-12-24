@@ -74,30 +74,30 @@ test("nombre propuesto para crear el cliente sigue el estilo del catálogo", () 
   expect(nombreParaCatalogo("Pinturas Popular, S.A.")).toBe("PINTURAS POPULAR SA");
 });
 
-import { avisoInformativoCorreo, clienteAlRecibirCorreo, expedientesInexistentes, motivoSinAvisoInformativo } from "./correo-cliente";
+import { avisoClienteRecordado, avisoInformativoCorreo, clienteAlRecibirCorreo, clienteRecordado, expedientesInexistentes, motivoSinAvisoInformativo } from "./correo-cliente";
 
 const SANJUANERA = "importaciones@lasanjuanera.com.do";
 const CON_IFZ = [...CLIENTES, { id: "ifz", nombre: "IFZ COMERCIAL SRL", email: null }];
 const RECORDADO_IFZ = [{ correo: SANJUANERA, cliente_id: "ifz", empresa_documento: "IFZ COMERCIAL" }];
 
 test("al recibir: el documento identifica con la comparación flexible del Expediente", () => {
-  expect(clienteAlRecibirCorreo("Procesadora De Granos Maguana, S.R.L.", SANJUANERA, CLIENTES, [])).toEqual({ cliente: CLIENTES[0], por: "documento" });
+  expect(clienteAlRecibirCorreo("Procesadora De Granos Maguana, S.R.L.", SANJUANERA, CLIENTES)).toEqual({ cliente: CLIENTES[0], por: "documento" });
 });
 
 test("al recibir: el remitente solo no identifica al cliente", () => {
-  expect(clienteAlRecibirCorreo("IFZ COMERCIAL, S.R.L.", SANJUANERA, CLIENTES, [])).toBe(null);
+  expect(clienteAlRecibirCorreo("IFZ COMERCIAL, S.R.L.", SANJUANERA, CLIENTES)).toBe(null);
 });
 
 test("al recibir: mismas palabras en otro orden no identifican (requiere elección)", () => {
-  expect(clienteAlRecibirCorreo("Granos Maguana Procesadora SRL", SANJUANERA, CLIENTES, [])).toBe(null);
+  expect(clienteAlRecibirCorreo("Granos Maguana Procesadora SRL", SANJUANERA, CLIENTES)).toBe(null);
   expect(clientesParecidos("Granos Maguana Procesadora SRL", CLIENTES)[0].cliente.id).toBe("maguana");
 });
 
-test("al recibir: decisión recordada para el mismo remitente y la misma empresa del documento", () => {
+test("al recibir: la elección recordada para el remitente nunca decide; solo queda como sugerencia", () => {
   const otraFicha = [...CLIENTES, { id: "ifz", nombre: "IFZ DOMINICANA SRL", email: null }];
-  expect(clienteAlRecibirCorreo("IFZ Comercial, S.R.L.", "Departamento <Importaciones@LaSanjuanera.com.do>", otraFicha, RECORDADO_IFZ)?.por).toBe("recordado");
-  expect(clienteAlRecibirCorreo("IFZ Comercial, S.R.L.", "otro@lasanjuanera.com.do", otraFicha, RECORDADO_IFZ)).toBe(null);
-  expect(clienteAlRecibirCorreo("OTRA EMPRESA SRL", SANJUANERA, otraFicha, RECORDADO_IFZ)).toBe(null);
+  expect(clienteAlRecibirCorreo("IFZ Comercial, S.R.L.", "Departamento <Importaciones@LaSanjuanera.com.do>", otraFicha)).toBe(null);
+  expect(clienteRecordado("Departamento <Importaciones@LaSanjuanera.com.do>", "IFZ Comercial, S.R.L.", RECORDADO_IFZ, otraFicha)?.id).toBe("ifz");
+  expect(avisoInformativoCorreo(avisoClienteRecordado("IFZ DOMINICANA SRL", "IFZ Comercial, S.R.L."))).toBe(true);
 });
 
 test("correo asociado a dos empresas relacionadas: sin conflicto y cliente del documento primero", () => {

@@ -1,4 +1,5 @@
 /** Recepción de solicitudes de servicio por correo: aislar el mensaje nuevo y extraer datos sin inventar. */
+import type { PartesDocumento } from "./correo-cliente-partes";
 import { TIPO_CERTIFICADO_DGA } from "./certificado-origen-dga";
 import { TIPO_SEGUIMIENTO_SIGA } from "./seguimiento-siga";
 
@@ -216,6 +217,8 @@ export type DatosAdjunto = {
   eta?: string | null;
   bl_awb?: string | null;
   cliente_nombre?: string | null;
+  /** Empresas por papel (consignatario, notify, comprador, receptor) con su RNC. */
+  partes?: PartesDocumento | null;
   producto?: string | null;
   cantidad?: string | null;
   peso_bruto_kg?: number | null;
@@ -234,6 +237,8 @@ export function fusionarAdjuntos(
   correo: DatosSolicitudCorreo,
   advertenciasCorreo: string[],
   adjuntos: DatosAdjunto[],
+  /** Cliente ya decidido por tipo de documento (BL primero); sin él, el primer nombre encontrado. */
+  clienteDocumento?: string | null,
 ): { datos: DatosCompletosCorreo; advertencias: string[] } {
   const advertencias = [...advertenciasCorreo];
   const datos: DatosCompletosCorreo = { ...correo, peso_bruto_kg: null, factura_comercial: null };
@@ -241,7 +246,7 @@ export function fusionarAdjuntos(
   const primero = <K extends keyof DatosAdjunto>(k: K, tipos?: string[]) =>
     reconocidos.filter((a) => !tipos || tipos.includes(a.tipo)).map((a) => a[k]).find((v) => v != null && v !== "") ?? null;
   for (const k of ["bl_awb", "eta", "cliente_nombre", "producto", "cantidad"] as const) {
-    const raw = primero(k, k === "bl_awb" ? ["Bill of Lading", "Guía aérea"] : undefined) as string | null;
+    const raw = (k === "cliente_nombre" && clienteDocumento ? clienteDocumento : primero(k, k === "bl_awb" ? ["Bill of Lading", "Guía aérea"] : undefined)) as string | null;
     const doc = raw ? (k === "eta" ? fechaCorreo(raw) : k === "bl_awb" ? raw.trim().toUpperCase() : raw.trim()) : null;
     if (!doc) continue;
     const previo = correo[k];

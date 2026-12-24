@@ -111,24 +111,21 @@ export function clienteRecordado<T extends ClienteCatalogo>(correo: string | nul
 }
 
 /**
- * Cliente con el que se guarda un correo nuevo: el del documento (comparación flexible del Expediente) o, si el
- * documento no coincide con ningún cliente, el elegido antes para ese remitente con documentos de la misma
- * empresa. El remitente por sí solo nunca identifica al cliente.
+ * Cliente con el que se guarda un correo nuevo: solo el del documento, con la comparación flexible del
+ * Expediente. Ni el remitente ni una elección anterior («recordada») deciden: un mismo remitente envía
+ * para varias empresas relacionadas, así que la elección recordada solo se ofrece como sugerencia.
  */
-export function clienteAlRecibirCorreo<T extends ClienteCatalogo>(nombreDocumento: string | null | undefined, correo: string | null | undefined, clientes: readonly T[], recordados: readonly RemitenteRecordado[]): { cliente: T; por: "documento" | "recordado" } | null {
-  const activos = clientes.filter((x) => x.activo !== false);
-  const doc = clienteDocumentoUnico(nombreDocumento, activos);
-  if (doc) return { cliente: doc, por: "documento" };
-  const rec = clienteRecordado(correo, nombreDocumento, recordados, activos);
-  return rec ? { cliente: rec, por: "recordado" } : null;
+export function clienteAlRecibirCorreo<T extends ClienteCatalogo>(nombreDocumento: string | null | undefined, _correo: string | null | undefined, clientes: readonly T[]): { cliente: T; por: "documento" } | null {
+  const doc = clienteDocumentoUnico(nombreDocumento, clientes.filter((x) => x.activo !== false));
+  return doc ? { cliente: doc, por: "documento" } : null;
 }
 
-/** Aviso guardado cuando el cliente se tomó de una decisión recordada. */
-export const avisoClienteRecordado = (cliente: string, empresa: string) => `Cliente recordado: «${cliente}», elegido antes para este remitente con documentos de «${empresa}».`;
+/** Aviso informativo: sugerencia tomada de una elección anterior para este remitente (nunca se asigna sola). */
+export const avisoClienteRecordado = (cliente: string, empresa: string) => `Sugerencia por remitente: «${cliente}» se eligió antes para este remitente con documentos de «${empresa}»; confírmalo al convertir.`;
 
 const AVISO_EXPEDIENTE_INEXISTENTE = /^El (asunto|cuerpo|correo)[^.]*? menciona el Expediente (.+?), que no existe en la plataforma\.?$/;
-/** Avisos informativos (no son alertas): Expediente mencionado que no existe, cliente recordado. */
-export const avisoInformativoCorreo = (a: string) => AVISO_EXPEDIENTE_INEXISTENTE.test(a.trim()) || a.startsWith("Cliente recordado:");
+/** Avisos informativos (no son alertas): Expediente mencionado que no existe, sugerencia por remitente, BL a la orden. */
+export const avisoInformativoCorreo = (a: string) => AVISO_EXPEDIENTE_INEXISTENTE.test(a.trim()) || a.startsWith("Cliente recordado:") || a.startsWith("Sugerencia por remitente:") || a.startsWith("BL a la orden:");
 /** Números de Expediente mencionados en el asunto/cuerpo que no existen en la plataforma. */
 export function expedientesInexistentes(advertencias: readonly string[] | null | undefined): { origen: string; numeros: string } | null {
   for (const a of advertencias ?? []) {
