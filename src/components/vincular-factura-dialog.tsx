@@ -9,7 +9,7 @@ import { estadoInicialVinculacion, tipoConceptoSugerido, validarAsignaciones, ty
 import { guardarVinculacionFactura } from "@/lib/factura-ecf-vinculacion";
 import {
   VinculacionFacturaEcf, ESTADO_VINCULACION_VACIO, CLAVES_VINCULOS_FACTURA, agregarDestinoEstado, cargarVinculacionGuardada,
-  faltanConfirmaciones, pistasFactura, quitarDestinoEstado, type EstadoVinculacion,
+  cargosParaGuardar, faltanCargosAdicionales, faltanConfirmaciones, pistasFactura, quitarDestinoEstado, type EstadoVinculacion,
 } from "@/components/factura-ecf-vinculacion";
 import { useConfirmarIngresoTransporte } from "@/components/confirmar-ingreso-transporte";
 
@@ -43,6 +43,7 @@ export function VincularFacturaDialog({ facturaId, open, onOpenChange, agregarDe
 
   const renglones = useMemo(() => (data?.lineas ?? []).map((l, i) => ({
     importe: Math.round((Number(l.valor || 0) + Number(l.itbis || 0)) * 100) / 100,
+    base: Math.round(Number(l.valor || 0) * 100) / 100,
     tipo: tipos[i] ?? ((l.tipo_concepto as TipoConcepto | null) ?? tipoConceptoSugerido(l.descripcion)),
     descripcion: l.descripcion ?? "",
   })), [data, tipos]);
@@ -67,7 +68,8 @@ export function VincularFacturaDialog({ facturaId, open, onOpenChange, agregarDe
       const v = validarAsignaciones(renglones, estado.filas, total);
       if (!v.valida) throw new Error(v.errores[0]);
       if (faltanConfirmaciones(estado, info).length) throw new Error("Confirma los destinos que ya tienen otra factura vinculada.");
-      return guardarVinculacionFactura(data.f.id, data.lineas.map((l) => l.id), renglones.map((r) => r.tipo), estado.filas);
+      if (faltanCargosAdicionales(estado, info, renglones).length) throw new Error("La suma supera el total del pedido: confirma el cargo adicional y elige su motivo.");
+      return guardarVinculacionFactura(data.f.id, data.lineas.map((l) => l.id), renglones.map((r) => r.tipo), estado.filas, cargosParaGuardar(estado, info, renglones));
     },
     onSuccess: (r) => {
       const n = (r.expedientes?.length ?? 0) + (r.transportes?.length ?? 0);
@@ -114,7 +116,7 @@ export function VincularFacturaDialog({ facturaId, open, onOpenChange, agregarDe
             onClick={() => {
               if (!data) return;
               // Errores de reparto o confirmaciones pendientes se muestran sin pasar por el aviso de ingreso.
-              if (!validarAsignaciones(renglones, estado.filas, total).valida || faltanConfirmaciones(estado, info).length) return guardar.mutate();
+              if (!validarAsignaciones(renglones, estado.filas, total).valida || faltanConfirmaciones(estado, info).length || faltanCargosAdicionales(estado, info, renglones).length) return guardar.mutate();
               void ingreso.pedirPorVinculacion(data.f.id, estado, () => guardar.mutate());
             }}
             disabled={!data || guardar.isPending || ingreso.calculando}

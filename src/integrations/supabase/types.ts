@@ -9157,6 +9157,68 @@ export type Database = {
         }
         Relationships: []
       }
+      transporte_cargos_adicionales: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          factura_id: string
+          id: string
+          monto: number
+          motivo: string
+          nota: string | null
+          transporte_id: string
+          updated_at: string | null
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          factura_id: string
+          id?: string
+          monto: number
+          motivo: string
+          nota?: string | null
+          transporte_id: string
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          factura_id?: string
+          id?: string
+          monto?: number
+          motivo?: string
+          nota?: string | null
+          transporte_id?: string
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transporte_cargos_adicionales_factura_id_fkey"
+            columns: ["factura_id"]
+            isOneToOne: false
+            referencedRelation: "facturas_ecf"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transporte_cargos_adicionales_factura_id_fkey"
+            columns: ["factura_id"]
+            isOneToOne: false
+            referencedRelation: "v_facturas_cliente"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transporte_cargos_adicionales_transporte_id_fkey"
+            columns: ["transporte_id"]
+            isOneToOne: false
+            referencedRelation: "transportes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transporte_facturas_ecf: {
         Row: {
           created_at: string
@@ -10245,6 +10307,10 @@ export type Database = {
       gasto_ia_desde: {
         Args: { p_desde: string; p_funcion: string }
         Returns: number
+      }
+      guardar_cargos_adicionales_factura: {
+        Args: { p_cargos: Json; p_factura: string }
+        Returns: Json
       }
       guardar_facturas_transporte: {
         Args: {

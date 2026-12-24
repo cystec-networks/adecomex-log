@@ -1,3 +1,4 @@
+import { esMotivoCargo, facturacionTransporte, saldoCoincide, sinItbis, type FacturacionTransporte } from "./transporte-facturacion";
 /**
  * Reparto de una Factura e-CF entre Expedientes y Transportes (TR-…), por renglón.
  *
@@ -47,7 +48,8 @@ export function destinoPermitido(tipo: TipoConcepto, clave: string) {
   return esTransporte(clave) ? tipo === "transporte" : true;
 }
 
-export type RenglonReparto = { importe: number; tipo: TipoConcepto; orden?: number; descripcion?: string };
+/** `base` = importe del renglón sin ITBIS (si falta, el importe completo). */
+export type RenglonReparto = { importe: number; tipo: TipoConcepto; orden?: number; descripcion?: string; base?: number };
 export type FilaAsignacion = { linea: number; destino: string; monto: number; origen?: "manual" | "escaneo" | "migrado" };
 
 export type ResultadoValidacion = {
@@ -169,8 +171,12 @@ export type Candidato = {
   contenedores?: string | null;
   fecha?: string | null;
   esperado?: number | null;
-  /** Lo ya facturado al Transporte por otras facturas (para comparar con lo esperado). */
+  /** Lo ya facturado al Transporte por otras facturas, sin ITBIS (para comparar con el total del pedido). */
   facturadoOtras?: number;
+  /** Cargos adicionales del Transporte registrados por otras facturas. */
+  cargosOtras?: number;
+  /** Cargo adicional ya registrado por esta misma factura. */
+  cargoEsta?: { monto: number; motivo: string; nota: string | null } | null;
   expedienteNumero?: string | null;
 };
 
@@ -198,26 +204,101 @@ export function prioridadCandidatos(tipos: readonly TipoConcepto[]): "transporte
   return tipos.length > 0 && tipos.every((t) => t === "transporte") ? "transporte" : "expediente";
 }
 
+/** Facturación de un Transporte candidato con sus otras facturas (sin contar la que se está vinculando). */
+export function facturacionCandidato(c: Candidato): FacturacionTransporte {
+  return facturacionTransporte({ totalBase: c.esperado ?? null, cargos: c.cargosOtras ?? 0, facturado: c.facturadoOtras ?? 0 });
+}
+
+/** ¿Le queda algo por facturar? Expediente: sin factura. Transporte: sin facturar o parcial (sin total: sin factura). */
+export function tienePendienteFacturar(c: Candidato) {
+  if (c.tipo === "expediente") return !c.facturasOtras.length;
+  const f = facturacionCandidato(c);
+  return f.estado === "sin_total" ? !c.facturasOtras.length : f.estado !== "completo";
+}
+
+/** Transporte ya facturado por completo: no se sugiere; solo se encuentra con el buscador. */
+export const transporteCompleto = (c: Candidato) => c.tipo === "transporte" && facturacionCandidato(c).estado === "completo";
+
+/** Pide «Ya tiene factura vinculada»: Expedientes con factura y Transportes completos o sin total del pedido. */
+export function requiereConfirmarOtras(c: Candidato | undefined) {
+  if (!c || !c.facturasOtras.length) return false;
+  if (c.tipo === "expediente") return true;
+  const e = facturacionCandidato(c).estado;
+  return e === "completo" || e === "sin_total";
+}
+
 /**
- * Ordena candidatos: referencia exacta, mismo cliente, sin factura, fecha cercana (±30 días).
+ * Ordena candidatos: primero el Transporte cuyo saldo coincide con el importe de la factura; luego
+ * referencia escrita exacta, contenedor/BL, mismo cliente, con saldo pendiente y fecha cercana (±30 días).
  * Los Completados se excluyen siempre.
  */
-export function ordenarCandidatos(candidatos: readonly Candidato[], pistas: Pistas, fechaFactura: string | null, prioridad: "transporte" | "expediente") {
+export function ordenarCandidatos(candidatos: readonly Candidato[], pistas: Pistas, fechaFactura: string | null, prioridad: "transporte" | "expediente", importeFactura?: number | null) {
   return candidatos
     .filter((c) => !c.completado)
     .map((c) => {
       const ref = coincidenciaReferencia(c, pistas);
       const dias = diasEntre(c.fecha, fechaFactura);
+      const porSaldo = c.tipo === "transporte" && c.clienteCoincide && saldoCoincide(facturacionCandidato(c), importeFactura);
       let puntos = 0;
+      if (porSaldo) puntos += 2000;
       if (ref === "numero") puntos += 1000; else if (ref) puntos += 600;
       if (c.clienteCoincide) puntos += 300;
       if (c.tipo === prioridad) puntos += 150;
-      if (!c.facturasOtras.length) puntos += 100;
+      if (tienePendienteFacturar(c)) puntos += 100;
       if (dias != null && dias <= 30) puntos += Math.round(80 * (1 - dias / 30));
-      return { ...c, referencia: ref, puntos };
+      return { ...c, referencia: ref, saldoCoincide: porSaldo, puntos };
     })
     .sort((a, b) => b.puntos - a.puntos || String(b.fecha ?? "").localeCompare(String(a.fecha ?? "")) || a.numero.localeCompare(b.numero));
 }
+
+/** Candidatos que se sugieren: sin los ya elegidos ni los Transportes facturados por completo. */
+export function candidatosSugeridos<T extends Candidato>(ordenados: readonly T[], elegidos: readonly string[]): T[] {
+  return ordenados.filter((c) => !elegidos.includes(c.clave) && !transporteCompleto(c));
+}
+
+export type DecisionCargo = { confirmado: boolean; motivo: string; nota: string };
+export type CargoVinculacion = {
+  clave: string; transporteId: string; numero: string;
+  /** Facturación del Transporte contando esta factura y los cargos de otras facturas. */
+  facturacion: FacturacionTransporte;
+  /** Exceso sobre el total del pedido que esta factura registraría como cargo adicional (0 = ninguno). */
+  exceso: number;
+  /** El cargo ya estaba registrado por esta factura con el mismo monto. */
+  registrado: boolean;
+  confirmado: boolean; motivo: string; nota: string;
+};
+
+/**
+ * Por cada Transporte elegido: su facturación con esta factura (sin ITBIS) y el cargo adicional que
+ * correspondería al exceso. Un cargo ya registrado por esta factura con el mismo monto no vuelve a pedirse.
+ */
+export function cargosVinculacion(
+  renglones: readonly RenglonReparto[], filas: readonly FilaAsignacion[], destinos: readonly string[],
+  info: ReadonlyMap<string, Candidato>, decisiones: Readonly<Record<string, DecisionCargo>> = {},
+): CargoVinculacion[] {
+  return destinos.filter(esTransporte).flatMap((d) => {
+    const c = info.get(d);
+    if (!c) return [];
+    const asignado = filas.filter((f) => f.destino === d).reduce((s, f) => {
+      const r = renglones[f.linea];
+      return s + (r ? sinItbis(Number(f.monto) || 0, r.base, r.importe) : Number(f.monto) || 0);
+    }, 0);
+    const facturacion = facturacionTransporte({ totalBase: c.esperado ?? null, cargos: c.cargosOtras ?? 0, facturado: (c.facturadoOtras ?? 0) + asignado });
+    const exceso = facturacion.exceso;
+    const previo = c.cargoEsta ?? null;
+    const registrado = !!previo && exceso > 0 && Math.abs(previo.monto - exceso) < 0.005;
+    const dec = decisiones[d];
+    return [{
+      clave: d, transporteId: idDestino(d), numero: c.numero, facturacion, exceso, registrado,
+      confirmado: dec?.confirmado ?? registrado,
+      motivo: dec?.motivo ?? previo?.motivo ?? "",
+      nota: dec?.nota ?? previo?.nota ?? "",
+    }];
+  });
+}
+
+/** Cargos con exceso que aún no tienen confirmación o motivo. */
+export const cargosSinConfirmar = (cargos: readonly CargoVinculacion[]) => cargos.filter((c) => c.exceso > 0 && (!c.confirmado || !esMotivoCargo(c.motivo)));
 
 /** Preselección por escaneo: solo coincidencias exactas e inequívocas (una por tipo). */
 export function preseleccionEscaneo(ordenados: ReturnType<typeof ordenarCandidatos>) {

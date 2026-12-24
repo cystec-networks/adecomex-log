@@ -26,7 +26,7 @@ import { guardarVinculacionFactura } from "@/lib/factura-ecf-vinculacion";
 import { detectarContenedoresFactura, guardarContenedoresOcr, guardarTransportesOcr } from "@/lib/factura-venta-contenedores";
 import { estadoInicialVinculacion, esTransporte, idDestino, tipoConceptoSugerido, validarAsignaciones, type Candidato, type TipoConcepto } from "@/lib/factura-ecf-asignacion";
 import { useConfirmarIngresoTransporte } from "@/components/confirmar-ingreso-transporte";
-import { VinculacionFacturaEcf, ESTADO_VINCULACION_VACIO, CLAVES_VINCULOS_FACTURA, cargarVinculacionGuardada, faltanConfirmaciones, pistasFactura, type EstadoVinculacion } from "@/components/factura-ecf-vinculacion";
+import { VinculacionFacturaEcf, ESTADO_VINCULACION_VACIO, CLAVES_VINCULOS_FACTURA, cargarVinculacionGuardada, cargosParaGuardar, faltanCargosAdicionales, faltanConfirmaciones, pistasFactura, type EstadoVinculacion } from "@/components/factura-ecf-vinculacion";
 
 import { nombreArchivoStorage } from "@/lib/nombre-archivo-storage";
 const TERMINOS_PAGO = [
@@ -110,6 +110,7 @@ export function FacturaEcfFormDialog({
   const ingreso = useConfirmarIngresoTransporte();
   const renglones = useMemo(() => lineas.map((l, i) => ({
     importe: importeLineaDestino(l),
+    base: Math.round((importeLineaDestino(l) - (Number(l.itbis) || 0)) * 100) / 100,
     tipo: tiposLinea[i] ?? tipoConceptoSugerido(l.descripcion),
     descripcion: l.descripcion,
   })), [lineas, tiposLinea]);
@@ -231,6 +232,7 @@ export function FacturaEcfFormDialog({
       const validacion = validarAsignaciones(renglones, vinc.filas, totales.monto_total);
       if (!validacion.valida) throw new Error(`Vinculación: ${validacion.errores[0]}`);
       if (faltanConfirmaciones(vinc, infoDestinos).length) throw new Error("Vinculación: confirma los destinos que ya tienen otra factura vinculada.");
+      if (faltanCargosAdicionales(vinc, infoDestinos, renglones).length) throw new Error("Vinculación: la suma supera el total del pedido; confirma el cargo adicional y elige su motivo.");
       const { data: u } = await supabase.auth.getUser();
       const campos = {
         encf: encf.trim().toUpperCase(),
@@ -313,7 +315,7 @@ export function FacturaEcfFormDialog({
       try {
         const { data: ids, error: idsErr } = await supabase.from("facturas_ecf_lineas").select("id").eq("factura_id", data.id).order("orden");
         if (idsErr) throw idsErr;
-        const r = await guardarVinculacionFactura(data.id, (ids ?? []).map((x) => x.id), renglones.map((x) => x.tipo), vinc.filas);
+        const r = await guardarVinculacionFactura(data.id, (ids ?? []).map((x) => x.id), renglones.map((x) => x.tipo), vinc.filas, cargosParaGuardar(vinc, infoDestinos, renglones));
         for (const a of r.avisos) toast.warning(a);
       } catch (e: any) {
         toast.error(`Factura guardada, pero la vinculación no se guardó: ${e?.message ?? "error desconocido"}`);
@@ -412,7 +414,7 @@ export function FacturaEcfFormDialog({
 
   /** Antes de guardar, avisa del cambio de ingreso de los Transportes afectados por la vinculación. */
   const intentarGuardar = (facturaActual: string | undefined, sobrescribirId: string | undefined) => {
-    const repartoValido = validarAsignaciones(renglones, vinc.filas, totales.monto_total).valida && !faltanConfirmaciones(vinc, infoDestinos).length;
+    const repartoValido = validarAsignaciones(renglones, vinc.filas, totales.monto_total).valida && !faltanConfirmaciones(vinc, infoDestinos).length && !faltanCargosAdicionales(vinc, infoDestinos, renglones).length;
     if (!repartoValido || !encf.trim() || !clienteId) return save.mutate(sobrescribirId);
     void ingreso.pedirPorVinculacion(facturaActual, vinc, () => save.mutate(sobrescribirId));
   };

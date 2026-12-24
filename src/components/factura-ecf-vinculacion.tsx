@@ -13,29 +13,33 @@ import { fmtRD } from "@/lib/facturas-ecf";
 import { detectarReferenciasFactura, descripcionesOcrGuardadas } from "@/lib/factura-venta-referencias";
 import { contenedoresOcrGuardados, detectarContenedoresFactura, detectarTransportesFactura, transportesOcrGuardados } from "@/lib/factura-venta-contenedores";
 import {
-  TIPOS_CONCEPTO, alertaMonto, completarReparto, destinoPermitido, esTransporte, idDestino, montoEsperadoTransporte, parteAsignada,
-  montosPorDestino, ordenarCandidatos, cambioIngresoTransporte, preseleccionEscaneo, prioridadCandidatos, validarAsignaciones,
-  type CambioIngreso, type Candidato, type FilaAsignacion, type Pistas, type RenglonReparto, type TipoConcepto,
+  TIPOS_CONCEPTO, candidatosSugeridos, cargosSinConfirmar, cargosVinculacion, completarReparto, destinoPermitido, esTransporte, facturacionCandidato, idDestino,
+  montoEsperadoTransporte, parteAsignada, montosPorDestino, ordenarCandidatos, cambioIngresoTransporte, preseleccionEscaneo, prioridadCandidatos,
+  requiereConfirmarOtras, validarAsignaciones,
+  type CambioIngreso, type Candidato, type CargoVinculacion, type DecisionCargo, type FilaAsignacion, type Pistas, type RenglonReparto, type TipoConcepto,
 } from "@/lib/factura-ecf-asignacion";
+import { MOTIVOS_CARGO_ADICIONAL, facturacionTransporte, textoCargos, textoFacturacion } from "@/lib/transporte-facturacion";
 
-export type EstadoVinculacion = { destinos: string[]; filas: FilaAsignacion[]; confirmados: Record<string, boolean> };
+/** `cargos`: decisión por Transporte cuando la suma supera el total del pedido (confirmación, motivo y nota). */
+export type EstadoVinculacion = { destinos: string[]; filas: FilaAsignacion[]; confirmados: Record<string, boolean>; cargos?: Record<string, DecisionCargo> };
 export const ESTADO_VINCULACION_VACIO: EstadoVinculacion = { destinos: [], filas: [], confirmados: {} };
 
 type FilaExp = { id: string; numero: string; cliente_id: string | null; bl_awb: string | null; numeros_contenedores: string | null; estado: string; fecha_llegada_real: string | null; created_at: string; factura_ecf_id: string | null };
-type FilaTr = { id: string; numero_viaje: string | null; cliente_id: string | null; expediente_id: string | null; contenedores_detalle: string | null; fecha_salida: string | null; created_at: string; cantidad_viajes: number | null; precio_viaje: number | null };
+type FilaTr = { id: string; numero_viaje: string | null; cliente_id: string | null; expediente_id: string | null; contenedores_detalle: string | null; placa_contenedor: string | null; fecha_salida: string | null; created_at: string; cantidad_viajes: number | null; precio_viaje: number | null };
 
 const SEL_EXP = "id,numero,cliente_id,bl_awb,numeros_contenedores,estado,fecha_llegada_real,created_at,factura_ecf_id";
-const SEL_TR = "id,numero_viaje,cliente_id,expediente_id,contenedores_detalle,fecha_salida,created_at,cantidad_viajes,precio_viaje";
+const SEL_TR = "id,numero_viaje,cliente_id,expediente_id,contenedores_detalle,placa_contenedor,fecha_salida,created_at,cantidad_viajes,precio_viaje";
 
 /** e-NCF de las otras facturas ya vinculadas a cada destino (montos asignados y vínculos antiguos). */
 async function facturasDeDestinos(exps: readonly FilaExp[], trs: readonly FilaTr[], excluir?: string) {
   const expIds = exps.map((e) => e.id), trIds = trs.map((t) => t.id);
-  const [a1, a2, tf] = await Promise.all([
+  const [a1, a2, tf, cg] = await Promise.all([
     expIds.length ? leerPaginado(() => supabase.from("facturas_ecf_asignaciones").select("factura_id,expediente_id").in("expediente_id", expIds), "facturas ecf asignaciones") : Promise.resolve({ data: [], error: null }),
     trIds.length ? leerPaginado(() => supabase.from("facturas_ecf_asignaciones").select("factura_id,transporte_id").in("transporte_id", trIds), "facturas ecf asignaciones") : Promise.resolve({ data: [], error: null }),
     trIds.length ? leerPaginado(() => supabase.from("transporte_facturas_ecf").select("factura_ecf_id,transporte_id").in("transporte_id", trIds), "transporte facturas ecf") : Promise.resolve({ data: [], error: null }),
+    trIds.length ? leerPaginado(() => supabase.from("transporte_cargos_adicionales").select("transporte_id,factura_id,monto,motivo,nota").in("transporte_id", trIds), "cargos adicionales") : Promise.resolve({ data: [], error: null }),
   ]);
-  for (const r of [a1, a2, tf]) if (r.error) throw r.error;
+  for (const r of [a1, a2, tf, cg]) if (r.error) throw r.error;
   const pares: [string, string][] = [
     ...exps.flatMap((e) => (e.factura_ecf_id ? [[`exp:${e.id}`, e.factura_ecf_id] as [string, string]] : [])),
     ...((a1.data ?? []) as any[]).map((r) => [`exp:${r.expediente_id}`, r.factura_id] as [string, string]),
@@ -46,13 +50,15 @@ async function facturasDeDestinos(exps: readonly FilaExp[], trs: readonly FilaTr
   const facturas = new Map<string, any>();
   for (let i = 0; i < ids.length; i += 100) {
     const { data, error } = await supabase.from("facturas_ecf")
-      .select("id,encf,monto_total,vinculo_por_linea,facturas_ecf_lineas(id,transporte_id,expediente_id,valor,itbis),facturas_ecf_asignaciones(linea_id,transporte_id,expediente_id,monto)")
+      .select("id,encf,monto_total,total_itbis,vinculo_por_linea,facturas_ecf_lineas(id,transporte_id,expediente_id,valor,itbis),facturas_ecf_asignaciones(linea_id,transporte_id,expediente_id,monto)")
       .in("id", ids.slice(i, i + 100)).is("eliminado_en", null);
     if (error) throw error;
     for (const f of data ?? []) facturas.set(f.id, f);
   }
   const encfs = new Map<string, string[]>();
   const montos = new Map<string, number>();
+  /** Lo facturado sin ITBIS: es lo que se compara con el total del pedido. */
+  const montosBase = new Map<string, number>();
   const vistos = new Set<string>();
   for (const [k, fid] of pares) {
     const f = facturas.get(fid);
@@ -63,9 +69,18 @@ async function facturasDeDestinos(exps: readonly FilaExp[], trs: readonly FilaTr
     if (esTransporte(k) && !vistos.has(`${k}|${fid}`)) {
       vistos.add(`${k}|${fid}`);
       montos.set(k, (montos.get(k) ?? 0) + (parteAsignada(f, { transporteId: idDestino(k) }) ?? Number(f.monto_total || 0)));
+      montosBase.set(k, (montosBase.get(k) ?? 0) + (parteAsignada(f, { transporteId: idDestino(k) }, false) ?? Number(f.monto_total || 0) - Number(f.total_itbis || 0)));
     }
   }
-  return { encfs, montos };
+  // Cargos adicionales: los de otras facturas amplían el total del pedido; el de esta factura se muestra aparte.
+  const cargosOtras = new Map<string, number>();
+  const cargoEsta = new Map<string, { monto: number; motivo: string; nota: string | null }>();
+  for (const c of (cg.data ?? []) as { transporte_id: string; factura_id: string; monto: number | string; motivo: string; nota: string | null }[]) {
+    const k = `tr:${c.transporte_id}`;
+    if (c.factura_id === excluir) cargoEsta.set(k, { monto: Number(c.monto) || 0, motivo: c.motivo, nota: c.nota });
+    else if (facturas.has(c.factura_id)) cargosOtras.set(k, (cargosOtras.get(k) ?? 0) + (Number(c.monto) || 0));
+  }
+  return { encfs, montos, montosBase, cargosOtras, cargoEsta };
 }
 
 export type CambioIngresoTr = CambioIngreso & { clave: string; numero: string; facturas: string[] };
@@ -119,7 +134,10 @@ function aCandidatos(exps: readonly FilaExp[], trs: readonly FilaTr[], otras: Aw
     })),
     ...trs.map((t): Candidato => ({
       clave: `tr:${t.id}`, tipo: "transporte", numero: t.numero_viaje ?? "Transporte", clienteCoincide: t.cliente_id === clienteId || (!!t.expediente_id && delCliente.has(t.expediente_id)),
-      facturasOtras: otras.encfs.get(`tr:${t.id}`) ?? [], facturadoOtras: otras.montos.get(`tr:${t.id}`) ?? 0, contenedores: t.contenedores_detalle, fecha: t.fecha_salida ?? t.created_at,
+      facturasOtras: otras.encfs.get(`tr:${t.id}`) ?? [], facturadoOtras: otras.montosBase.get(`tr:${t.id}`) ?? 0,
+      cargosOtras: otras.cargosOtras.get(`tr:${t.id}`) ?? 0, cargoEsta: otras.cargoEsta.get(`tr:${t.id}`) ?? null,
+      // Los contenedores del viaje pueden estar en «Detalle de contenedores» o en «Placa / Ctn».
+      contenedores: [t.contenedores_detalle, t.placa_contenedor].filter(Boolean).join(" ") || null, fecha: t.fecha_salida ?? t.created_at,
       esperado: montoEsperadoTransporte(t), expedienteNumero: t.expediente_id ? numerosExp.get(t.expediente_id) ?? null : null,
     })),
   ];
@@ -216,13 +234,41 @@ export function quitarDestinoEstado(renglones: readonly RenglonReparto[], v: Est
   filas = filas.filter((f, i) => f.destino || !filas.some((x, j) => j !== i && x.linea === f.linea && (x.destino || j < i)));
   filas = filas.map((f) => (filas.filter((x) => x.linea === f.linea).length === 1 ? { ...f, monto: renglones[f.linea]?.importe ?? f.monto } : f));
   const { [clave]: _omit, ...confirmados } = v.confirmados;
-  return { destinos, confirmados, filas: completarReparto(renglones, filas, destinos) };
+  const { [clave]: _cargo, ...cargos } = v.cargos ?? {};
+  return { destinos, confirmados, cargos, filas: completarReparto(renglones, filas, destinos) };
 }
 
 /** Destinos con otra factura que aún no se confirmaron. */
 export function faltanConfirmaciones(v: EstadoVinculacion, info: ReadonlyMap<string, Candidato>) {
-  return v.destinos.filter((d) => (info.get(d)?.facturasOtras.length ?? 0) > 0 && !v.confirmados[d]);
+  return v.destinos.filter((d) => requiereConfirmarOtras(info.get(d)) && !v.confirmados[d]);
 }
+
+/** Facturación de cada Transporte elegido con esta factura y el cargo adicional que correspondería al exceso. */
+export function cargosDeVinculacion(v: EstadoVinculacion, info: ReadonlyMap<string, Candidato>, renglones: readonly RenglonReparto[]) {
+  return cargosVinculacion(renglones, v.filas, v.destinos, info, v.cargos ?? {});
+}
+
+/** Transportes cuya suma supera el total del pedido y aún no tienen confirmación con motivo. */
+export function faltanCargosAdicionales(v: EstadoVinculacion, info: ReadonlyMap<string, Candidato>, renglones: readonly RenglonReparto[]) {
+  return cargosSinConfirmar(cargosDeVinculacion(v, info, renglones));
+}
+
+/** Cargos adicionales que se guardan con la vinculación (solo excesos confirmados). */
+export function cargosParaGuardar(v: EstadoVinculacion, info: ReadonlyMap<string, Candidato>, renglones: readonly RenglonReparto[]) {
+  return cargosDeVinculacion(v, info, renglones).filter((c) => c.exceso > 0 && c.confirmado)
+    .map((c) => ({ transporte_id: c.transporteId, monto: c.exceso, motivo: c.motivo, nota: c.nota.trim() || null }));
+}
+
+/** Texto de facturación de un candidato en las listas (sin contar la factura que se está vinculando). */
+function textoCandidato(c: Candidato) {
+  if (c.tipo === "expediente") return c.facturasOtras.length ? "Con factura" : "Sin factura";
+  const f = facturacionCandidato(c);
+  if (!c.facturasOtras.length) return f.total != null ? `Sin facturar · Total ${fmtRD(f.total)}` : "Sin factura";
+  const cargos = textoCargos(f, fmtRD);
+  return `${textoFacturacion(f, fmtRD)}${cargos ? ` (${cargos})` : ""}`;
+}
+
+const CANDIDATOS_POR_PAGINA = 8;
 
 const SIN_CANDIDATOS: Candidato[] = [];
 const etiquetaDestino = (c?: Candidato) => (c ? (c.tipo === "expediente" ? `EXP. ${c.numero}` : c.numero) : "Destino");
@@ -245,6 +291,7 @@ export function VinculacionFacturaEcf({
 }) {
   const [q, setQ] = useState("");
   const [qDebounced, setQDebounced] = useState("");
+  const [limite, setLimite] = useState(CANDIDATOS_POR_PAGINA);
   useEffect(() => { const t = setTimeout(() => setQDebounced(q), 300); return () => clearTimeout(t); }, [q]);
 
   const { data: candidatos = SIN_CANDIDATOS, isFetching: cargando, isError } = useQuery({
@@ -275,7 +322,9 @@ export function VinculacionFacturaEcf({
   useEffect(() => { infoRef.current?.(info); }, [info]);
 
   const prioridad = prioridadCandidatos(renglones.map((r) => r.tipo));
-  const ordenados = useMemo(() => ordenarCandidatos(candidatos, pistas, fechaEmision, prioridad), [candidatos, pistas, fechaEmision, prioridad]);
+  // Importe de transporte de la factura, sin ITBIS: se compara con el saldo de cada Transporte.
+  const importeTransporte = Math.round(renglones.filter((r) => r.tipo === "transporte").reduce((s, r) => s + (r.base ?? r.importe), 0) * 100) / 100;
+  const ordenados = useMemo(() => ordenarCandidatos(candidatos, pistas, fechaEmision, prioridad, importeTransporte), [candidatos, pistas, fechaEmision, prioridad, importeTransporte]);
 
   // Preselección por escaneo: una vez por conjunto de referencias, solo si aún no hay destinos.
   const pistasClave = JSON.stringify(pistas);
@@ -291,7 +340,12 @@ export function VinculacionFacturaEcf({
 
   // Mantener las filas al día con los renglones (cantidad e importes).
   const firma = renglones.map((r) => `${r.importe}|${r.tipo}`).join(";");
+  // Una sola vez por cambio real de renglones: la vista previa repite los efectos al montar y, con el
+  // valor aún vacío, esa repetición borraba el reparto guardado que el diálogo acababa de cargar.
+  const firmaAplicada = useRef<string | null>(null);
   useEffect(() => {
+    if (firmaAplicada.current === firma) return;
+    firmaAplicada.current = firma;
     const filas = value.filas.filter((f) => f.linea < renglones.length).map((f) => {
       const propias = value.filas.filter((x) => x.linea === f.linea);
       return propias.length === 1 ? { ...f, monto: renglones[f.linea].importe } : f;
@@ -320,7 +374,11 @@ export function VinculacionFacturaEcf({
     onChange({ ...value, filas: completarReparto(renglones, filas, value.destinos) });
   };
 
-  const sugeridos = ordenados.filter((c) => !value.destinos.includes(c.clave)).slice(0, 8);
+  const disponibles = candidatosSugeridos(ordenados, value.destinos);
+  const sugeridos = disponibles.slice(0, limite);
+  const cargos = new Map<string, CargoVinculacion>(cargosDeVinculacion(value, info, renglones).map((c) => [c.clave, c]));
+  const setCargo = (c: CargoVinculacion, patch: Partial<DecisionCargo>) =>
+    onChange({ ...value, cargos: { ...(value.cargos ?? {}), [c.clave]: { confirmado: c.confirmado, motivo: c.motivo, nota: c.nota, ...patch } } });
 
   return (
     <section className="min-w-0 space-y-3 border-t pt-3" aria-label="Vinculación">
@@ -338,8 +396,12 @@ export function VinculacionFacturaEcf({
           {value.destinos.map((d) => {
             const c = info.get(d);
             const asignado = montos.get(d) ?? 0;
-            const conOtras = asignado + (c?.facturadoOtras ?? 0);
-            const alerta = c?.esperado != null ? alertaMonto(conOtras, c.esperado) : null;
+            const cargo = cargos.get(d);
+            // Con el exceso confirmado, el total del pedido ya incluye el cargo adicional de esta factura.
+            const fact = cargo && (cargo.exceso > 0 && cargo.confirmado
+              ? facturacionTransporte({ totalBase: cargo.facturacion.totalBase, cargos: cargo.facturacion.cargos + cargo.exceso, facturado: cargo.facturacion.facturado })
+              : cargo.facturacion);
+            const detalleCargos = fact ? textoCargos(fact, fmtRD) : "";
             return (
               <div key={d} className="rounded-md border p-2 text-xs space-y-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -353,16 +415,39 @@ export function VinculacionFacturaEcf({
                   <span className="ml-auto tabular-nums font-semibold">{fmtRD(asignado)}</span>
                   <Button type="button" variant="ghost" size="icon" className="h-6 w-6" aria-label={`Quitar ${etiquetaDestino(c)}`} onClick={() => quitar(d)}><X className="h-3.5 w-3.5" /></Button>
                 </div>
-                {!!c?.facturasOtras.length && (
+                {fact && (
+                  <p className="text-muted-foreground" data-vinculacion-saldo={fact.estado}>
+                    Con esta factura: <strong className="text-foreground tabular-nums">{textoFacturacion(fact, fmtRD)}</strong>
+                    {detalleCargos && <span> ({detalleCargos})</span>}
+                  </p>
+                )}
+                {requiereConfirmarOtras(c) && (
                   <label className="flex items-start gap-2 rounded bg-warning/10 p-1.5 text-warning-text">
                     <Checkbox checked={!!value.confirmados[d]} onCheckedChange={(v) => onChange({ ...value, confirmados: { ...value.confirmados, [d]: v === true } })} className="mt-0.5" />
-                    <span>Ya tiene factura vinculada: <strong>{c.facturasOtras.join(", ")}</strong>. Confirmo que esta factura también le corresponde.</span>
+                    <span>Ya tiene factura vinculada: <strong>{c?.facturasOtras.join(", ")}</strong>. Confirmo que esta factura también le corresponde.</span>
                   </label>
                 )}
-                {alerta && (
-                  <p className="flex items-start gap-1 text-warning-text"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                    {c?.facturadoOtras ? `Con sus otras facturas suma ${fmtRD(conOtras)} y` : "El monto asignado"} difiere {Math.round(Math.abs(alerta.variacion) * 100)} % del esperado ({fmtRD(alerta.esperado)}: viajes × precio). Revisa antes de guardar.
-                  </p>
+                {cargo && cargo.exceso > 0 && cargo.facturacion.total != null && (
+                  <div className={`space-y-1.5 rounded p-1.5 ${cargo.registrado && cargo.confirmado ? "bg-muted/60" : "bg-warning/10 text-warning-text"}`} data-vinculacion-exceso={cargo.exceso.toFixed(2)}>
+                    <p className="flex items-start gap-1"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {cargo.registrado
+                          ? <>Cargo adicional ya registrado por esta factura: <strong className="tabular-nums">{fmtRD(cargo.exceso)}</strong>.</>
+                          : <>Con esta factura el Transporte suma <strong className="tabular-nums">{fmtRD(cargo.facturacion.facturado)}</strong> y supera el total del pedido (<span className="tabular-nums">{fmtRD(cargo.facturacion.total)}</span>) por <strong className="tabular-nums">{fmtRD(cargo.exceso)}</strong>.</>}
+                      </span>
+                    </p>
+                    <label className="flex items-start gap-2">
+                      <Checkbox checked={cargo.confirmado} onCheckedChange={(v) => setCargo(cargo, { confirmado: v === true })} className="mt-0.5" aria-label={`Confirmar el cargo adicional de ${etiquetaDestino(c)}`} />
+                      <span>Confirmo que los {fmtRD(cargo.exceso)} de más son un cargo adicional de este Transporte y se suman al total del pedido.</span>
+                    </label>
+                    <div className="grid gap-1.5 sm:grid-cols-[11rem_minmax(0,1fr)]">
+                      <Select value={cargo.motivo} onValueChange={(v) => setCargo(cargo, { motivo: v })}>
+                        <SelectTrigger className="h-7 min-w-0 bg-background text-foreground" aria-label={`Motivo del cargo adicional de ${etiquetaDestino(c)}`}><SelectValue placeholder="Motivo (obligatorio)" /></SelectTrigger>
+                        <SelectContent>{MOTIVOS_CARGO_ADICIONAL.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
+                      </Select>
+                      <Input className="h-7 min-w-0 bg-background text-foreground" maxLength={200} value={cargo.nota} onChange={(e) => setCargo(cargo, { nota: e.target.value })} placeholder="Nota (opcional)" aria-label={`Nota del cargo adicional de ${etiquetaDestino(c)}`} />
+                    </div>
+                  </div>
                 )}
               </div>
             );
@@ -378,14 +463,24 @@ export function VinculacionFacturaEcf({
             {!cargando && !isError && sugeridos.length === 0 && <p className="text-xs text-muted-foreground">Sin más candidatos del cliente. Usa el buscador.</p>}
             <ul className="space-y-1">
               {sugeridos.map((c) => (
-                <li key={c.clave} className="flex items-center gap-2 rounded border px-2 py-1 text-xs min-w-0">
-                  <span className={`truncate font-medium ${c.tipo === "expediente" ? "expediente-numero" : ""}`} title={c.numero}>{etiquetaDestino(c)}</span>
-                  {c.referencia && <Badge className="shrink-0" variant="secondary">En la factura</Badge>}
-                  {c.facturasOtras.length ? <span className="truncate text-warning-text" title={c.facturasOtras.join(", ")}>Con factura</span> : <span className="shrink-0 text-muted-foreground">Sin factura</span>}
-                  <Button type="button" size="sm" variant="outline" className="ml-auto h-6 shrink-0 px-2" onClick={() => agregar(c.clave)}><Plus className="h-3 w-3" /> Agregar</Button>
+                <li key={c.clave} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 rounded border px-2 py-1 text-xs min-w-0" data-candidato={c.numero}>
+                  <div className="min-w-0">
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span className={`truncate font-medium ${c.tipo === "expediente" ? "expediente-numero" : ""}`} title={c.numero}>{etiquetaDestino(c)}</span>
+                      {c.saldoCoincide && <Badge className="shrink-0" variant="secondary">Coincide con el saldo</Badge>}
+                      {c.referencia && <Badge className="shrink-0" variant="secondary">En la factura</Badge>}
+                    </div>
+                    <p className={`break-words ${c.facturasOtras.length ? "text-warning-text" : "text-muted-foreground"}`} title={[textoCandidato(c), c.facturasOtras.join(", ")].filter(Boolean).join(" · ")}>{textoCandidato(c)}</p>
+                  </div>
+                  <Button type="button" size="sm" variant="outline" className="h-6 shrink-0 px-2" onClick={() => agregar(c.clave)}><Plus className="h-3 w-3" /> Agregar</Button>
                 </li>
               ))}
             </ul>
+            {disponibles.length > sugeridos.length && (
+              <Button type="button" size="sm" variant="ghost" className="h-7 px-2" onClick={() => setLimite((n) => n + CANDIDATOS_POR_PAGINA)}>
+                Ver más ({disponibles.length - sugeridos.length})
+              </Button>
+            )}
           </div>
           <div className="space-y-1.5 min-w-0">
             <label className="text-xs font-medium text-muted-foreground" htmlFor="vinculacion-buscar">Buscar por número, BL o contenedor</label>
@@ -397,9 +492,10 @@ export function VinculacionFacturaEcf({
             {qDebounced.trim().length >= 3 && !buscando && resultados.length === 0 && <p className="text-xs text-muted-foreground">Sin resultados.</p>}
             <ul className="space-y-1">
               {resultados.map((c) => (
-                <li key={c.clave} className="flex items-center gap-2 rounded border px-2 py-1 text-xs min-w-0">
+                <li key={c.clave} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded border px-2 py-1 text-xs min-w-0" data-resultado={c.numero}>
                   <span className={`truncate font-medium ${c.tipo === "expediente" ? "expediente-numero" : ""}`}>{etiquetaDestino(c)}</span>
                   {!c.clienteCoincide && <span className="shrink-0 text-warning-text">Otro cliente</span>}
+                  {c.tipo === "transporte" && <span className="order-last w-full break-words text-muted-foreground" title={textoCandidato(c)}>{textoCandidato(c)}</span>}
                   {c.completado ? (
                     <span className="ml-auto shrink-0 text-muted-foreground">Completado: reábrelo para vincular</span>
                   ) : value.destinos.includes(c.clave) ? (
@@ -503,5 +599,5 @@ export const CLAVES_VINCULOS_FACTURA = [
   "facturas-ecf", "facturas-ecf-lite", "ecf-pendientes", "ecf-pendientes-count", "expediente", "expedientes", "facturas", "cxc-facturas",
   "costos_producto", "costos-producto-liq", "ecf-vinculada", "transportes", "transporte", "transportes-por-expediente", "transporte-facturas",
   "transporte-facturas-detalle", "dash-tr-rows", "transporte-facturas-ecf-todos", "vinculacion-candidatos", "vinculacion-destinos",
-  "facturas-via-transporte", "auditoria", "ecf-pendientes-exp", "ecf-pendientes-tr", "facturas-ecf-sin-vincular",
+  "facturas-via-transporte", "auditoria", "transporte-cargos-adicionales", "ecf-pendientes-exp", "ecf-pendientes-tr", "facturas-ecf-sin-vincular",
 ];

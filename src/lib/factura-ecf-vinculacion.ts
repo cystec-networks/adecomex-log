@@ -104,7 +104,14 @@ export async function sincronizarCobroDesdeEcf(expedienteId: string, fid: string
  * del servidor —que valida sumas, tipos, Completados y escribe Auditoría— y después
  * sincroniza los renglones de cobro de cada Expediente afectado.
  */
-export async function guardarVinculacionFactura(facturaId: string, lineaIds: readonly string[], tipos: readonly TipoConcepto[], filas: readonly FilaAsignacion[]) {
+export type CargoAdicionalGuardar = { transporte_id: string; monto: number; motivo: string; nota: string | null };
+
+/**
+ * `cargos`: excesos confirmados sobre el total del pedido de cada Transporte. Se guardan después del
+ * reparto (el servidor exige que la factura ya esté vinculada al Transporte), con Auditoría; los cargos
+ * de esta factura que ya no correspondan se retiran en la misma llamada.
+ */
+export async function guardarVinculacionFactura(facturaId: string, lineaIds: readonly string[], tipos: readonly TipoConcepto[], filas: readonly FilaAsignacion[], cargos?: readonly CargoAdicionalGuardar[]) {
   const asignaciones = unirFilas(filas).map((f) => ({
     linea_id: lineaIds[f.linea],
     expediente_id: esTransporte(f.destino) ? null : idDestino(f.destino),
@@ -121,6 +128,10 @@ export async function guardarVinculacionFactura(facturaId: string, lineaIds: rea
   if (error) throw error;
   const r = (data ?? {}) as { expedientes?: string[]; expedientes_quitados?: string[]; transportes?: string[]; transportes_quitados?: string[] };
   const avisos: string[] = [];
+  if (cargos) {
+    const { error: errorCargos } = await supabase.rpc("guardar_cargos_adicionales_factura", { p_factura: facturaId, p_cargos: cargos.map((c) => ({ ...c })) });
+    if (errorCargos) avisos.push(`La vinculación se guardó, pero el cargo adicional no: ${errorCargos.message}. Vuelve a abrir «Vincular» y guarda de nuevo.`);
+  }
   for (const exp of r.expedientes ?? []) {
     try { await sincronizarCobroDesdeEcf(exp, facturaId, null); } catch { avisos.push("No se pudieron actualizar los renglones de cobro de un Expediente; revísalos en su ficha."); }
   }

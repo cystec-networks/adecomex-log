@@ -1,3 +1,4 @@
+import { TransporteCargosAdicionales } from "@/components/transporte-cargos-adicionales";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useBorradorExpediente } from "@/components/expediente-guardado";
@@ -18,7 +19,7 @@ import { EmailButton } from "@/components/email-button";
 import { SearchEmailButton } from "@/components/search-email-button";
 import { TransporteFacturasLista } from "@/components/transporte-facturas-lista";
 import { totalFacturasTransporte } from "@/lib/transporte-facturas";
-import { cambioIngresoTransporte } from "@/lib/factura-ecf-asignacion";
+import { cambioIngresoTransporte, montoEsperadoTransporte } from "@/lib/factura-ecf-asignacion";
 import { useConfirmarIngresoTransporte } from "@/components/confirmar-ingreso-transporte";
 import { leerFacturasTransporte } from '@/lib/transporte-facturas-queries';
 
@@ -867,6 +868,7 @@ export function TransporteForm({ mode, id, expedienteId, controlInicial, embedde
                 </Label>
                 <TransporteFacturasLista ids={idsFacturas} onChange={setFacturaIds} clienteId={form.cliente_id || null} transporteId={id} />
                 {idsFacturas.length > 0 && <p className="text-xs font-semibold">Total facturado ({idsFacturas.length}): {fmtDOP(totalVinculado ?? 0)}</p>}
+                {id && <TransporteCargosAdicionales transporteId={id} totalBase={montoEsperadoTransporte(existing ?? {})} />}
               </div>
 
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
