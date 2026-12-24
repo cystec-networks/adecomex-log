@@ -278,3 +278,6 @@
 - [x] Facturación: indicadores separados 48 Expedientes / 92 e-CF; consultas y navegador de Francisco coinciden, acceso Pendientes conservado, 3 pruebas aprobadas, 0 escrituras, build OK; sin publicar.
 - [ ] Paso 3 (grupos/columna saldo/Dashboard) y correcciones de ingreso: esperan aprobación posterior.
 - [x] Navegador: TR83/TR77, edición bloqueada y diálogo 100/125 %, Flete/Ganancia del listado verificados. Sin publicar.
+
+- [x] Paso 2: diez vinculaciones aprobadas ejecutadas y verificadas (24/12/2026).
+- [ ] Paso 2: filas 8, 9 y 10 en espera de decisión del dueño sobre el ingreso visible en el Expediente.
