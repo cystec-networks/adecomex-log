@@ -1,3 +1,4 @@
+import { ventaDelViaje, type TarifaCliente, type ViajeTarifa } from "./transporte-tarifa";
 /**
  * Ganancia y Descuento por CxC de los viajes de transporte.
  *
@@ -55,7 +56,7 @@ export type SolicitudTransporte = SolicitudPagoDesglose & {
   moneda?: string | null;
 };
 
-export type TransporteRef = {
+export type TransporteRef = ViajeTarifa & {
   id: string;
   solicitud_pago_id?: string | null;
   created_at?: string | null;
@@ -82,6 +83,7 @@ export type GananciaTransporte = {
 export function gananciaPorTransporte(
   transportes: TransporteRef[],
   solicitudes: SolicitudTransporte[],
+  tarifas: readonly TarifaCliente[] = [],
 ): Map<string, GananciaTransporte> {
   const existentes = new Set(transportes.map((t) => t.id));
   const primeroPorSolicitud = new Map<string, TransporteRef>();
@@ -99,9 +101,16 @@ export function gananciaPorTransporte(
     const destino = s.transporte_id ?? primeroPorSolicitud.get(s.id)?.id ?? null;
     if (!destino || !existentes.has(destino)) continue;
     const d = desgloseSolicitudPago(s);
+    const transporte = transportes.find((t) => t.id === destino);
+    const venta = transporte && s.moneda !== "USD" && s.moneda !== "EUR"
+      ? ventaDelViaje({ ...transporte, cantidad_viajes: s.cantidad_viajes, precio_viaje: s.precio_viaje }, tarifas) : null;
+    // Solo cambia la venta. El costo, descuento y neto provienen del comprobante original.
+    const diferenciaTarifa = venta?.tarifa && venta.total != null && d.montoFacturar != null ? redondear(venta.total - d.montoFacturar) : 0;
+    const montoFacturar = d.montoFacturar != null ? redondear(d.montoFacturar + diferenciaTarifa) : null;
+    const ganancia = d.ganancia != null ? redondear(d.ganancia + diferenciaTarifa) : null;
     const acc = res.get(destino) ?? { ganancia: null, montoFacturar: null, descuentoCxc: 0, netoPagar: 0, moneda: s.moneda || "DOP", solicitudes: 0 };
-    if (d.montoFacturar != null) acc.montoFacturar = redondear((acc.montoFacturar ?? 0) + d.montoFacturar);
-    if (d.ganancia != null) acc.ganancia = redondear((acc.ganancia ?? 0) + d.ganancia);
+    if (montoFacturar != null) acc.montoFacturar = redondear((acc.montoFacturar ?? 0) + montoFacturar);
+    if (ganancia != null) acc.ganancia = redondear((acc.ganancia ?? 0) + ganancia);
     acc.descuentoCxc = redondear(acc.descuentoCxc + d.descuentoCxc);
     acc.netoPagar = redondear(acc.netoPagar + d.netoPagar);
     acc.solicitudes += 1;

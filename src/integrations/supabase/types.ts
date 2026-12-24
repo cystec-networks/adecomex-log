@@ -9165,7 +9165,10 @@ export type Database = {
           id: string
           monto: number
           motivo: string
+          motivo_retiro: string | null
           nota: string | null
+          retirado_en: string | null
+          retirado_por: string | null
           transporte_id: string
           updated_at: string | null
           updated_by: string | null
@@ -9178,7 +9181,10 @@ export type Database = {
           id?: string
           monto: number
           motivo: string
+          motivo_retiro?: string | null
           nota?: string | null
+          retirado_en?: string | null
+          retirado_por?: string | null
           transporte_id: string
           updated_at?: string | null
           updated_by?: string | null
@@ -9190,7 +9196,10 @@ export type Database = {
           id?: string
           monto?: number
           motivo?: string
+          motivo_retiro?: string | null
           nota?: string | null
+          retirado_en?: string | null
+          retirado_por?: string | null
           transporte_id?: string
           updated_at?: string | null
           updated_by?: string | null
@@ -9278,6 +9287,7 @@ export type Database = {
           origen: string
           precio: number
           precio_comprobante: number | null
+          tipo_servicio: string
           updated_at: string
           updated_by: string | null
         }
@@ -9293,6 +9303,7 @@ export type Database = {
           origen: string
           precio: number
           precio_comprobante?: number | null
+          tipo_servicio?: string
           updated_at?: string
           updated_by?: string | null
         }
@@ -9307,6 +9318,7 @@ export type Database = {
           origen?: string
           precio?: number
           precio_comprobante?: number | null
+          tipo_servicio?: string
           updated_at?: string
           updated_by?: string | null
         }
@@ -9363,6 +9375,7 @@ export type Database = {
           precio_viaje: number | null
           solicitud_pago_id: string | null
           tipo: Database["public"]["Enums"]["transporte_tipo"] | null
+          tipo_servicio_venta: string | null
           transportista: string | null
           transportista_rnc: string | null
           transportista_telefono: string | null
@@ -9414,6 +9427,7 @@ export type Database = {
           precio_viaje?: number | null
           solicitud_pago_id?: string | null
           tipo?: Database["public"]["Enums"]["transporte_tipo"] | null
+          tipo_servicio_venta?: string | null
           transportista?: string | null
           transportista_rnc?: string | null
           transportista_telefono?: string | null
@@ -9464,6 +9478,7 @@ export type Database = {
           precio_viaje?: number | null
           solicitud_pago_id?: string | null
           tipo?: Database["public"]["Enums"]["transporte_tipo"] | null
+          tipo_servicio_venta?: string | null
           transportista?: string | null
           transportista_rnc?: string | null
           transportista_telefono?: string | null

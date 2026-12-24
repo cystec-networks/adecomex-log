@@ -1,4 +1,6 @@
 import { leerPaginado } from "@/lib/lectura-completa";
+import { leerTarifasCliente } from "@/lib/transporte-tarifas-queries";
+import { baseTransporteLegado, ventaDelViaje } from "@/lib/transporte-tarifa";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -25,19 +27,20 @@ export type EstadoVinculacion = { destinos: string[]; filas: FilaAsignacion[]; c
 export const ESTADO_VINCULACION_VACIO: EstadoVinculacion = { destinos: [], filas: [], confirmados: {} };
 
 type FilaExp = { id: string; numero: string; cliente_id: string | null; bl_awb: string | null; numeros_contenedores: string | null; estado: string; fecha_llegada_real: string | null; created_at: string; factura_ecf_id: string | null };
-type FilaTr = { id: string; numero_viaje: string | null; cliente_id: string | null; expediente_id: string | null; contenedores_detalle: string | null; placa_contenedor: string | null; fecha_salida: string | null; created_at: string; cantidad_viajes: number | null; precio_viaje: number | null };
+type FilaTr = { id: string; numero_viaje: string | null; cliente_id: string | null; expediente_id: string | null; contenedores_detalle: string | null; placa_contenedor: string | null; fecha_salida: string | null; created_at: string; cantidad_viajes: number | null; precio_viaje: number | null; origen: string | null; destino: string | null; tipo_servicio_venta: string | null; observaciones: string | null };
 
 const SEL_EXP = "id,numero,cliente_id,bl_awb,numeros_contenedores,estado,fecha_llegada_real,created_at,factura_ecf_id";
-const SEL_TR = "id,numero_viaje,cliente_id,expediente_id,contenedores_detalle,placa_contenedor,fecha_salida,created_at,cantidad_viajes,precio_viaje";
+const SEL_TR = "id,numero_viaje,cliente_id,expediente_id,contenedores_detalle,placa_contenedor,fecha_salida,created_at,cantidad_viajes,precio_viaje,origen,destino,tipo_servicio_venta,observaciones";
 
 /** e-NCF de las otras facturas ya vinculadas a cada destino (montos asignados y vínculos antiguos). */
 async function facturasDeDestinos(exps: readonly FilaExp[], trs: readonly FilaTr[], excluir?: string) {
   const expIds = exps.map((e) => e.id), trIds = trs.map((t) => t.id);
-  const [a1, a2, tf, cg] = await Promise.all([
+  const [a1, a2, tf, cg, tarifas] = await Promise.all([
     expIds.length ? leerPaginado(() => supabase.from("facturas_ecf_asignaciones").select("factura_id,expediente_id").in("expediente_id", expIds), "facturas ecf asignaciones") : Promise.resolve({ data: [], error: null }),
     trIds.length ? leerPaginado(() => supabase.from("facturas_ecf_asignaciones").select("factura_id,transporte_id").in("transporte_id", trIds), "facturas ecf asignaciones") : Promise.resolve({ data: [], error: null }),
     trIds.length ? leerPaginado(() => supabase.from("transporte_facturas_ecf").select("factura_ecf_id,transporte_id").in("transporte_id", trIds), "transporte facturas ecf") : Promise.resolve({ data: [], error: null }),
-    trIds.length ? leerPaginado(() => supabase.from("transporte_cargos_adicionales").select("transporte_id,factura_id,monto,motivo,nota").in("transporte_id", trIds), "cargos adicionales") : Promise.resolve({ data: [], error: null }),
+    trIds.length ? leerPaginado(() => supabase.from("transporte_cargos_adicionales").select("transporte_id,factura_id,monto,motivo,nota").is("retirado_en", null).in("transporte_id", trIds), "cargos adicionales") : Promise.resolve({ data: [], error: null }),
+    trIds.length ? leerTarifasCliente() : Promise.resolve([]),
   ]);
   for (const r of [a1, a2, tf, cg]) if (r.error) throw r.error;
   const pares: [string, string][] = [
@@ -50,7 +53,7 @@ async function facturasDeDestinos(exps: readonly FilaExp[], trs: readonly FilaTr
   const facturas = new Map<string, any>();
   for (let i = 0; i < ids.length; i += 100) {
     const { data, error } = await supabase.from("facturas_ecf")
-      .select("id,encf,monto_total,total_itbis,vinculo_por_linea,facturas_ecf_lineas(id,transporte_id,expediente_id,valor,itbis),facturas_ecf_asignaciones(linea_id,transporte_id,expediente_id,monto)")
+      .select("id,encf,monto_total,total_itbis,vinculo_por_linea,facturas_ecf_lineas(id,transporte_id,expediente_id,valor,itbis,tipo_concepto,descripcion),facturas_ecf_asignaciones(linea_id,transporte_id,expediente_id,monto)")
       .in("id", ids.slice(i, i + 100)).is("eliminado_en", null);
     if (error) throw error;
     for (const f of data ?? []) facturas.set(f.id, f);
@@ -69,7 +72,7 @@ async function facturasDeDestinos(exps: readonly FilaExp[], trs: readonly FilaTr
     if (esTransporte(k) && !vistos.has(`${k}|${fid}`)) {
       vistos.add(`${k}|${fid}`);
       montos.set(k, (montos.get(k) ?? 0) + (parteAsignada(f, { transporteId: idDestino(k) }) ?? Number(f.monto_total || 0)));
-      montosBase.set(k, (montosBase.get(k) ?? 0) + (parteAsignada(f, { transporteId: idDestino(k) }, false) ?? Number(f.monto_total || 0) - Number(f.total_itbis || 0)));
+      montosBase.set(k, (montosBase.get(k) ?? 0) + (parteAsignada(f, { transporteId: idDestino(k) }, false) ?? baseTransporteLegado(f.facturas_ecf_lineas ?? []) ?? Number(f.monto_total || 0) - Number(f.total_itbis || 0)));
     }
   }
   // Cargos adicionales: los de otras facturas amplían el total del pedido; el de esta factura se muestra aparte.
@@ -80,7 +83,7 @@ async function facturasDeDestinos(exps: readonly FilaExp[], trs: readonly FilaTr
     if (c.factura_id === excluir) cargoEsta.set(k, { monto: Number(c.monto) || 0, motivo: c.motivo, nota: c.nota });
     else if (facturas.has(c.factura_id)) cargosOtras.set(k, (cargosOtras.get(k) ?? 0) + (Number(c.monto) || 0));
   }
-  return { encfs, montos, montosBase, cargosOtras, cargoEsta };
+  return { encfs, montos, montosBase, cargosOtras, cargoEsta, tarifas };
 }
 
 export type CambioIngresoTr = CambioIngreso & { clave: string; numero: string; facturas: string[] };
@@ -138,7 +141,8 @@ function aCandidatos(exps: readonly FilaExp[], trs: readonly FilaTr[], otras: Aw
       cargosOtras: otras.cargosOtras.get(`tr:${t.id}`) ?? 0, cargoEsta: otras.cargoEsta.get(`tr:${t.id}`) ?? null,
       // Los contenedores del viaje pueden estar en «Detalle de contenedores» o en «Placa / Ctn».
       contenedores: [t.contenedores_detalle, t.placa_contenedor].filter(Boolean).join(" ") || null, fecha: t.fecha_salida ?? t.created_at,
-      esperado: montoEsperadoTransporte(t), expedienteNumero: t.expediente_id ? numerosExp.get(t.expediente_id) ?? null : null,
+      esperado: ventaDelViaje(t, otras.tarifas).total, avisoTarifa: ventaDelViaje(t, otras.tarifas).aviso,
+      expedienteNumero: t.expediente_id ? numerosExp.get(t.expediente_id) ?? null : null,
     })),
   ];
 }
@@ -266,7 +270,7 @@ function detalleViaje(c: Candidato) {
   const dia = c.fecha?.slice(0, 10) ?? "";
   const fecha = /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia.split("-").reverse().join("/") : "";
   // La fecha va primero: una lista larga de contenedores se recorta (completa en la ayuda) y no debe ocultarla.
-  return [fecha && `Viaje: ${fecha}`, ctn && `Ctn: ${ctn}`].filter(Boolean).join(" · ");
+  return [fecha && `Viaje: ${fecha}`, ctn && `Ctn: ${ctn}`, c.avisoTarifa].filter(Boolean).join(" · ");
 }
 
 /** Texto de facturación de un candidato en las listas (sin contar la factura que se está vinculando). */

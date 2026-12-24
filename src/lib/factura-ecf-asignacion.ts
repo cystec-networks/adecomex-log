@@ -177,6 +177,7 @@ export type Candidato = {
   cargosOtras?: number;
   /** Cargo adicional ya registrado por esta misma factura. */
   cargoEsta?: { monto: number; motivo: string; nota: string | null } | null;
+  avisoTarifa?: string | null;
   expedienteNumero?: string | null;
 };
 

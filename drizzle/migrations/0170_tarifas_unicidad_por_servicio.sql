@@ -1,0 +1,1 @@
+DROP INDEX public.transporte_tarifas_cliente_unica;

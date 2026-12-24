@@ -1,4 +1,6 @@
 import { TransporteCargosAdicionales } from "@/components/transporte-cargos-adicionales";
+import { TransporteTarifaResumen } from "@/components/transporte-tarifa-resumen";
+import { SERVICIOS_TARIFA } from "@/lib/transporte-tarifa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useBorradorExpediente } from "@/components/expediente-guardado";
@@ -137,6 +139,7 @@ export function TransporteForm({ mode, id, expedienteId, controlInicial, embedde
     flete_moneda: "USD",
     estado: "programado",
     observaciones: "",
+    tipo_servicio_venta: "",
     // Terrestre financials (RD$)
     costo_viaje: "",
     descuento_cxc: "",
@@ -180,6 +183,7 @@ export function TransporteForm({ mode, id, expedienteId, controlInicial, embedde
         flete_moneda: existing.flete_moneda ?? "USD",
         estado: existing.estado ?? "programado",
         observaciones: existing.observaciones ?? "",
+        tipo_servicio_venta: existing.tipo_servicio_venta ?? "",
         costo_viaje: existing.costo_viaje?.toString() ?? "",
         descuento_cxc: existing.descuento_cxc?.toString() ?? "",
         pago_referencia: existing.pago_referencia ?? "",
@@ -355,7 +359,7 @@ export function TransporteForm({ mode, id, expedienteId, controlInicial, embedde
       if (idsFacturas.length) delete payload.ingreso_facturado;
       const nullableStr = [
         "expediente_id","cliente_id","tipo","transportista","placa_contenedor","origen","destino",
-        "fecha_salida","eta","observaciones","factura_numero","factura_fecha","numero_viaje",
+        "fecha_salida","eta","observaciones","tipo_servicio_venta","factura_numero","factura_fecha","numero_viaje",
         "pago_referencia","factura_costo_numero","factura_costo_fecha","contenedores_detalle",
         "factura_ecf_id","numero_control_pago","venta_numero_factura",
 
@@ -863,6 +867,9 @@ export function TransporteForm({ mode, id, expedienteId, controlInicial, embedde
             </CardHeader>
             <CardContent className="pt-5 space-y-5">
               <div className="grid gap-1.5">
+                <Label htmlFor="servicio-tarifa-venta">Tipo de servicio para tarifa de venta</Label>
+                <Select value={form.tipo_servicio_venta || "automatico"} onValueChange={(v) => set("tipo_servicio_venta", v === "automatico" ? "" : v)}><SelectTrigger id="servicio-tarifa-venta"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="automatico">Según observaciones (histórico sin cambios)</SelectItem>{SERVICIOS_TARIFA.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent></Select>
+                {id && <TransporteTarifaResumen id={id} />}
                 <Label>
                   Facturas e-CF (al menos una para estado "Facturado")
                 </Label>

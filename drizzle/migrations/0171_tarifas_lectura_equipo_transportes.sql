@@ -1,0 +1,1 @@
+ALTER POLICY tarifas_lectura ON public.transporte_tarifas_cliente TO authenticated USING ((select private.is_staff((select auth.uid()))));

@@ -1,4 +1,5 @@
 import { leerTodasLasFilas, leerPaginado } from "@/lib/lectura-completa";
+import { leerTarifasCliente } from "@/lib/transporte-tarifas-queries";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -124,9 +125,10 @@ function Transportes() {
       .from("solicitudes_pago_transporte")
       .select("id, transporte_id, estado, moneda, cantidad_viajes, precio_viaje, porcentaje_margen, monto, descuento_cxc"), "solicitudes pago transporte")).data ?? [],
   });
+  const { data: tarifas = [] } = useQuery({ queryKey: ["transportes-tarifas-venta"], queryFn: leerTarifasCliente });
   const ganancias = useMemo(
-    () => gananciaPorTransporte((data ?? []) as any[], (solicitudes ?? []) as any[]),
-    [data, solicitudes],
+    () => gananciaPorTransporte((data ?? []) as any[], (solicitudes ?? []) as any[], tarifas),
+    [data, solicitudes, tarifas],
   );
 
   const [modo, setModo] = useState<ModoPeriodo>("todo");

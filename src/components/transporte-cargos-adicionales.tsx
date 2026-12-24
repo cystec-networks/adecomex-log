@@ -11,7 +11,7 @@ export function TransporteCargosAdicionales({ transporteId, totalBase }: { trans
     queryKey: ["transporte-cargos-adicionales", transporteId],
     queryFn: async () => {
       const { data, error } = await supabase.from("transporte_cargos_adicionales")
-        .select("id,monto,motivo,nota,created_at,created_by,facturas_ecf(encf,eliminado_en)").eq("transporte_id", transporteId).order("created_at");
+        .select("id,monto,motivo,nota,created_at,created_by,facturas_ecf(encf,eliminado_en)").eq("transporte_id", transporteId).is("retirado_en", null).order("created_at");
       if (error) throw error;
       const filas = (data ?? []).filter((c) => !c.facturas_ecf?.eliminado_en);
       const ids = [...new Set(filas.map((c) => c.created_by).filter((x): x is string => !!x))];

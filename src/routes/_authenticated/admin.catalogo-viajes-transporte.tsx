@@ -1,4 +1,5 @@
 import { usuarioRuta } from "@/lib/sesion-verificacion";
+import { TransporteTarifasCliente } from "@/components/transporte-tarifas-cliente";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
@@ -172,6 +173,7 @@ function CatalogoViajesPage() {
         </Button>
       </MarcoEncabezado>
 
+      <TransporteTarifasCliente />
       <Card>
         <CardHeader>
           <CardTitle className="text-lg">Rutas registradas</CardTitle>

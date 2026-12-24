@@ -1177,6 +1177,34 @@
       "when": 1798142978579,
       "tag": "0167_tarifas_venta_transporte",
       "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "7",
+      "when": 1798143134554,
+      "tag": "0168_cargos_transporte_retiro_conservado",
+      "breakpoints": true
+    },
+    {
+      "idx": 169,
+      "version": "7",
+      "when": 1798143200166,
+      "tag": "0169_tarifa_tipo_servicio_venta",
+      "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "7",
+      "when": 1798143427697,
+      "tag": "0170_tarifas_unicidad_por_servicio",
+      "breakpoints": true
+    },
+    {
+      "idx": 171,
+      "version": "7",
+      "when": 1798143771161,
+      "tag": "0171_tarifas_lectura_equipo_transportes",
+      "breakpoints": true
     }
   ]
 }

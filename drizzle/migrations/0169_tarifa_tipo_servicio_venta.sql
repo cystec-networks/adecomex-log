@@ -1,0 +1,5 @@
+ALTER TABLE public.transporte_tarifas_cliente ADD COLUMN tipo_servicio text NOT NULL DEFAULT 'normal' CHECK(tipo_servicio IN ('normal','exportacion','medio_viaje'));
+ALTER TABLE public.transportes ADD COLUMN tipo_servicio_venta text CHECK(tipo_servicio_venta IN ('normal','exportacion','medio_viaje'));
+CREATE UNIQUE INDEX transporte_tarifa_por_servicio ON public.transporte_tarifas_cliente(cliente_id,upper(btrim(origen)),upper(btrim(destino)),tipo_servicio,desde,coalesce(precio_comprobante,0));
+COMMENT ON COLUMN public.transporte_tarifas_cliente.precio_comprobante IS 'Precio de referencia: si cambia y no hay tarifa para ese precio, mostrar Sin tarifa ajustada y usar comprobante. El servicio se identifica por tipo_servicio, no por precio.';
+COMMENT ON COLUMN public.transportes.tipo_servicio_venta IS 'Servicio explícito para tarifa de venta; NULL conserva históricos y deriva servicio de observaciones. No modifica pago al transportista.';
