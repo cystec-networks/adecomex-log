@@ -259,6 +259,16 @@ export function cargosParaGuardar(v: EstadoVinculacion, info: ReadonlyMap<string
     .map((c) => ({ transporte_id: c.transporteId, monto: c.exceso, motivo: c.motivo, nota: c.nota.trim() || null }));
 }
 
+/** Segunda línea de un Transporte candidato: sus contenedores («Detalle» o «Placa / Ctn») y la fecha del viaje. Solo informa; no ordena. */
+function detalleViaje(c: Candidato) {
+  if (c.tipo !== "transporte") return "";
+  const ctn = (c.contenedores ?? "").replace(/\s+/g, " ").trim();
+  const dia = c.fecha?.slice(0, 10) ?? "";
+  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia.split("-").reverse().join("/") : "";
+  // La fecha va primero: una lista larga de contenedores se recorta (completa en la ayuda) y no debe ocultarla.
+  return [fecha && `Viaje: ${fecha}`, ctn && `Ctn: ${ctn}`].filter(Boolean).join(" · ");
+}
+
 /** Texto de facturación de un candidato en las listas (sin contar la factura que se está vinculando). */
 function textoCandidato(c: Candidato) {
   if (c.tipo === "expediente") return c.facturasOtras.length ? "Con factura" : "Sin factura";
@@ -471,6 +481,7 @@ export function VinculacionFacturaEcf({
                       {c.referencia && <Badge className="shrink-0" variant="secondary">En la factura</Badge>}
                     </div>
                     <p className={`break-words ${c.facturasOtras.length ? "text-warning-text" : "text-muted-foreground"}`} title={[textoCandidato(c), c.facturasOtras.join(", ")].filter(Boolean).join(" · ")}>{textoCandidato(c)}</p>
+                    {detalleViaje(c) && <p className="truncate text-[11px] leading-4 text-muted-foreground" data-candidato-detalle title={detalleViaje(c)}>{detalleViaje(c)}</p>}
                   </div>
                   <Button type="button" size="sm" variant="outline" className="h-6 shrink-0 px-2" onClick={() => agregar(c.clave)}><Plus className="h-3 w-3" /> Agregar</Button>
                 </li>
