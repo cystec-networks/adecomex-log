@@ -1,4 +1,5 @@
 import { leerTodasLasFilas } from "@/lib/lectura-completa";
+import { contarEcfSinVinculo } from "@/lib/facturacion-sin-vinculo";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { DocumentoGeneradoVistaPrevia } from "@/components/documento-vista-previa";
@@ -135,21 +136,19 @@ function FacturacionPage() {
   const { data: pendientesCount } = useQuery({
     queryKey: ["ecf-pendientes-count"],
     queryFn: async () => {
-      const [e, t] = await Promise.all([
-        supabase.from("expedientes")
+      const e = await supabase.from("expedientes")
           .select("id", { count: "exact", head: true })
           .is("eliminado_en", null)
           .is("factura_ecf_id", null)
-          .not("factura_comercial", "is", null),
-        supabase.from("transportes")
-          .select("id", { count: "exact", head: true })
-          .is("eliminado_en", null)
-          .is("factura_ecf_id", null)
-          .not("factura_numero", "is", null),
-      ]);
-      return (e.count ?? 0) + (t.count ?? 0);
+          .not("factura_comercial", "is", null);
+      if (e.error) throw e.error;
+      return e.count ?? 0;
     },
   });
+
+  const sinVinculoCount = facturas && vinculosTransporte
+    ? contarEcfSinVinculo(facturas, transportesPorFactura)
+    : undefined;
 
   /** Destinos de la factura: montos asignados, renglones, Expediente y Transportes vinculados. */
   const destinosDe = (f: any) => {
@@ -307,18 +306,23 @@ function FacturacionPage() {
         </div>
         <div className="flex items-center gap-2">
           <BotonResumenTabla resumen={resumen} nombre="aviso" />
-          {(pendientesCount ?? 0) > 0 && (
-            <Button variant="outline" asChild className="border-amber-300 text-amber-700 hover:bg-amber-50">
-              <Link to="/admin/facturacion/pendientes">
-                <ClipboardList className="h-4 w-4" /> {pendientesCount} pendientes de vincular
-              </Link>
-            </Button>
-          )}
           <Button onClick={() => setOpenNew(true)}>
             <Plus className="h-4 w-4" /> Nueva Factura e-CF
           </Button>
         </div>
       </MarcoEncabezado>
+
+      <div className="flex flex-wrap items-center gap-2 text-xs" aria-label="Indicadores de vinculación">
+        <Button variant="outline" asChild className="h-auto whitespace-normal py-1.5 text-left text-xs">
+          <Link to="/admin/facturacion/pendientes">
+            <ClipboardList className="h-4 w-4 shrink-0" />
+            {pendientesCount ?? "…"} Expedientes con factura comercial informada sin e-CF vinculada
+          </Link>
+        </Button>
+        <Badge variant="outline" className="py-1.5 text-xs">
+          {sinVinculoCount ?? "…"} e-CF sin ningún vínculo
+        </Badge>
+      </div>
 
       <CuerpoResumenTabla resumen={resumen}>
       <div className="rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800 flex gap-2">

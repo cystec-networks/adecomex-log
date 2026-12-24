@@ -274,5 +274,7 @@
 - [x] Flete/Ganancia del listado incorporan tarifa; neto y descuento del transportista intactos. 13 transportes, +2,981.46.
 - [x] Lista de 13 facturas del paso 2 preparada; explicación 92 facturas frente a 48 Expedientes confirmada.
 - [ ] Ejecutar vínculos paso 2: espera aprobación individual de Francisco, no tocar hasta entonces.
+- [x] Tabla en chat de 13 propuestas preparada con datos releídos: fechas/importes, 2 coincidencias por contenedor y repartos de 309/319/329; ninguna ejecutada.
+- [x] Facturación: indicadores separados 48 Expedientes / 92 e-CF; consultas y navegador de Francisco coinciden, acceso Pendientes conservado, 3 pruebas aprobadas, 0 escrituras, build OK; sin publicar.
 - [ ] Paso 3 (grupos/columna saldo/Dashboard) y correcciones de ingreso: esperan aprobación posterior.
 - [x] Navegador: TR83/TR77, edición bloqueada y diálogo 100/125 %, Flete/Ganancia del listado verificados. Sin publicar.
