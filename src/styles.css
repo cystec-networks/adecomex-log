@@ -447,8 +447,8 @@
   .expedientes-listado-header .expedientes-listado-acciones { flex-wrap: wrap; justify-content: flex-start; margin-left: 0; max-width: 100%; }
   .expedientes-listado-filtros { flex-wrap: wrap; justify-content: flex-start; }
 }
-.expedientes-tabla-preview { table-layout: fixed; width: 100%; min-width: 100%; }
-.expedientes-tabla-preview .expedientes-col-numero { width: 116px; }
+.expedientes-tabla-preview { --exp-ancho-numero: 116px; table-layout: fixed; width: 100%; min-width: 100%; }
+.expedientes-tabla-preview .expedientes-col-numero { width: var(--exp-ancho-numero); }
 .expedientes-tabla-preview .expedientes-col-cliente { width: 176px; }
 .expedientes-tabla-preview .expedientes-col-estado { width: 136px; }
 .expedientes-tabla-preview .expedientes-col-alerta { width: 56px; }
@@ -508,6 +508,15 @@
 }
 .expedientes-tabla-preview th.expedientes-celda-numero {
   position: sticky; left: 0; z-index: 30;
+  background: var(--muted); box-shadow: 1px 0 0 var(--border);
+}
+.expedientes-tabla-preview td.expedientes-celda-cliente {
+  position: sticky; left: var(--exp-ancho-numero); z-index: 2;
+  background: var(--fila-fondo, var(--card));
+  box-shadow: 1px 0 0 var(--border);
+}
+.expedientes-tabla-preview th.expedientes-celda-cliente {
+  position: sticky; left: var(--exp-ancho-numero); z-index: 30;
   background: var(--muted); box-shadow: 1px 0 0 var(--border);
 }
 .expedientes-listado-preview[data-densidad="compacta"] .expedientes-tabla-preview tbody tr:not(.exp-fila-grupo) > td { height: 32px; padding-top: 2px; padding-bottom: 2px; }
@@ -1042,6 +1051,19 @@
 .tabla-zona tr[data-tabla-fila="detalle"] > * { background: color-mix(in oklab, var(--muted) 35%, var(--card)); }
 /* A group's label and total stay inside the visible width while the columns scroll sideways. */
 .tabla-zona .tabla-grupo-contenido { position: sticky; left: 0.75rem; width: calc(100cqw - 1.5rem - 8px); max-width: 100%; }
+
+/* Puntos de arrastre: discretos hasta interactuar con la tarjeta o columna. */
+.asa-arrastre { opacity: 0; transition: opacity 140ms ease; }
+@media (hover: none), (pointer: coarse) {
+  .asa-arrastre { opacity: 0.35; }
+}
+.group:hover .asa-arrastre,
+.group:focus-within .asa-arrastre,
+.asa-arrastre:focus-visible { opacity: 0.75; }
+.asa-arrastre:hover { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .asa-arrastre { transition: none; }
+}
 
 /* El Agente se arrastra desde su icono; sus controles secundarios no ocupan la vista. */
 .agente-controles {

@@ -6,6 +6,22 @@ const RANGO: Record<ReminderSeverity, number> = { media: 0, alta: 1, critica: 2 
 
 export const claveLeido = (id: string, severity: ReminderSeverity) => `${id}#${severity}`;
 
+/** Añade las marcas nuevas sin duplicarlas; no elimina ninguna marca ni notificación. */
+export function combinarMarcasLeidas(
+  actuales: readonly { reminder_id: string }[],
+  avisos: readonly { id: string; severity: ReminderSeverity }[],
+): Array<{ reminder_id: string }> {
+  const conocidas = new Set(actuales.map((fila) => fila.reminder_id));
+  const resultado = [...actuales];
+  for (const aviso of avisos) {
+    const reminder_id = claveLeido(aviso.id, aviso.severity);
+    if (conocidas.has(reminder_id)) continue;
+    conocidas.add(reminder_id);
+    resultado.push({ reminder_id });
+  }
+  return resultado;
+}
+
 export function leerClaveLeido(clave: string): { id: string; rango: number } {
   const m = /^(.*)#(critica|alta|media)$/.exec(clave);
   return m ? { id: m[1] ?? "", rango: RANGO[m[2] as ReminderSeverity] } : { id: clave, rango: Infinity };

@@ -81,7 +81,7 @@ export function ThExpedienteOrdenable({ id, align = "center", className = "", ch
         {...listeners}
         aria-label={`Mover columna ${ETIQUETAS_COLUMNAS[id]}`}
         title={`Arrastra para mover ${ETIQUETAS_COLUMNAS[id]}`}
-        className="grid h-5 w-4 shrink-0 cursor-grab touch-none place-items-center rounded text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-70 active:cursor-grabbing"
+        className="asa-arrastre grid h-5 w-4 shrink-0 cursor-grab touch-none place-items-center rounded text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
       >
         <GripVertical className="size-3" aria-hidden="true" />
       </button>

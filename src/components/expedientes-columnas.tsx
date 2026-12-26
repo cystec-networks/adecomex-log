@@ -164,7 +164,7 @@ function FilaColumnaOrdenable({ columna, columnas, guardar, ordenable }: {
       {...listeners}
       disabled={fija}
       aria-label={fija ? `${ETIQUETAS_COLUMNAS[columna]} tiene posición fija` : `Mover columna ${ETIQUETAS_COLUMNAS[columna]}`}
-      title={fija ? (columna === "numero" ? "Expediente siempre es primera" : "Acciones siempre es última") : `Arrastra para mover ${ETIQUETAS_COLUMNAS[columna]}`}
+      title={fija ? (columna === "numero" ? "Expediente siempre es primera" : columna === "cliente" ? "Cliente siempre va junto al Expediente" : "Acciones siempre es última") : `Arrastra para mover ${ETIQUETAS_COLUMNAS[columna]}`}
       className="grid h-7 w-6 shrink-0 cursor-grab touch-none place-items-center rounded text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default active:cursor-grabbing"
     >
       {fija ? <Pin className="size-3 opacity-50" aria-hidden="true" /> : <GripVertical className="size-3.5 opacity-50 group-hover:opacity-100" aria-hidden="true" />}

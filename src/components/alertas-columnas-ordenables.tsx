@@ -109,7 +109,7 @@ function BloqueOrdenable({ id, grupo }: { id: GrupoAlertaId; grupo: GrupoAlertaV
             {...listeners}
             aria-label={`Mover bloque ${grupo.label}`}
             title="Arrastra para reordenar"
-            className="grid w-7 shrink-0 cursor-grab place-items-center text-muted-foreground opacity-50 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring group-hover:opacity-100 active:cursor-grabbing"
+            className="asa-arrastre grid w-7 shrink-0 cursor-grab place-items-center text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:cursor-grabbing"
           >
             <GripVertical className="h-4 w-4" />
           </button>

@@ -609,7 +609,7 @@ function Expedientes() {
           {e.numero}
         </Link>
       </td>),
-      cliente: (<td className="px-2 py-1 align-middle whitespace-nowrap text-foreground/90">
+      cliente: (<td className="expedientes-celda-cliente px-2 py-1 align-middle whitespace-nowrap text-foreground/90">
         {(() => {
           const end = (e.expediente_endosos ?? []).find((x: any) => x.activo && x.endosado);
           if (preview.activa) return <ExpedientesTextoCompleto texto={`${e.clientes?.nombre ?? "—"}${end ? `\nEndosado a: ${end.endosado.nombre}` : ""}`}><span>{e.clientes?.nombre ?? "—"}</span>{end && <Repeat2 className="ml-1 inline size-3.5 shrink-0 text-warning-text" />}</ExpedientesTextoCompleto>;
@@ -931,7 +931,7 @@ function Expedientes() {
                         const fila = <tr>{columnas.map(c => {
                           const encabezados: Record<ColumnaExpediente, React.ReactNode> = {
                             numero: (<Th k="numero" columna="numero" className="expedientes-celda-numero px-2 whitespace-nowrap">Expediente</Th>),
-                            cliente: (<Th k="cliente" columna="cliente" className="px-2 whitespace-nowrap">Cliente</Th>),
+                            cliente: (<Th k="cliente" columna="cliente" className="expedientes-celda-cliente px-2 whitespace-nowrap">Cliente</Th>),
                             mercancia: (<ThSimple columna="mercancia">Mercancía</ThSimple>),
                             dua: (<Th k="numero_dua" columna="dua" className="px-2 whitespace-nowrap">DUA</Th>),
                             bl: (<Th k="bl_awb" columna="bl" className="px-2 whitespace-nowrap">BL / AWB</Th>),

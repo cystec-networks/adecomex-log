@@ -7,7 +7,7 @@ export const COLUMNAS_ANTERIORES: ColumnaExpediente[] = ["numero", "cliente", "m
 export const COLUMNAS_OBLIGATORIAS: ColumnaExpediente[] = ["numero", "cliente", "estado", "acciones"];
 export const COLUMNAS_INICIALES: ColumnaExpediente[] = COLUMNAS_EXPEDIENTES.filter(c => c !== "dua" && c !== "vuce");
 export const ORDEN_COLUMNAS_INICIAL: ColumnaExpediente[] = [...COLUMNAS_EXPEDIENTES];
-export const COLUMNAS_MOVIBLES: ColumnaExpediente[] = COLUMNAS_EXPEDIENTES.filter(c => c !== "numero" && c !== "acciones");
+export const COLUMNAS_MOVIBLES: ColumnaExpediente[] = COLUMNAS_EXPEDIENTES.filter(c => c !== "numero" && c !== "cliente" && c !== "acciones");
 export const ETIQUETAS_COLUMNAS: Record<ColumnaExpediente, string> = { numero: "Expediente", cliente: "Cliente", estado: "Estado", alerta: "Alerta", eta: "ETA", dias: "Días", mercancia: "Mercancía", bl: "BL/AWB", puerto: "Puerto", despacho: "N.º Despacho", dua: "DUA", vuce: "Permiso VUCE", acciones: "Acciones" };
 
 export function normalizarColumnas(valor: unknown): ColumnaExpediente[] {
@@ -15,7 +15,7 @@ export function normalizarColumnas(valor: unknown): ColumnaExpediente[] {
   return COLUMNAS_EXPEDIENTES.filter(c => COLUMNAS_OBLIGATORIAS.includes(c) || valor.includes(c));
 }
 
-/** Orden completo y válido: Expediente siempre primera y Acciones siempre última. */
+/** Orden completo y válido: Expediente y Cliente fijas al inicio; Acciones siempre última. */
 export function normalizarOrdenColumnas(valor: unknown): ColumnaExpediente[] {
   const resultado: ColumnaExpediente[] = [];
   if (Array.isArray(valor)) {
@@ -24,7 +24,7 @@ export function normalizarOrdenColumnas(valor: unknown): ColumnaExpediente[] {
     }
   }
   for (const columna of COLUMNAS_MOVIBLES) if (!resultado.includes(columna)) resultado.push(columna);
-  return ["numero", ...resultado, "acciones"];
+  return ["numero", "cliente", ...resultado, "acciones"];
 }
 
 export function columnasVisiblesEnOrden(orden: unknown, visibles: unknown): ColumnaExpediente[] {

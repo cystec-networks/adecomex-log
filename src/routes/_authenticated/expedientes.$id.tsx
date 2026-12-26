@@ -801,7 +801,7 @@ function DetalleExpediente() {
   const barraPrevia = presentacion.barra;
   const cambiarBarra = () => presentacion.actualizar({ barra: !barraPrevia });
   const panelDos = barraPrevia && !isNuevo && presentacion.panel;
-  const solicitudOriginal = useSolicitudOriginalPreference(panelDos, usuarioBarra?.id);
+  const solicitudOriginal = useSolicitudOriginalPreference(!isNuevo, usuarioBarra?.id);
   const informacionGeneral = useSolicitudOriginalPreference(panelDos, usuarioBarra?.id, true);
   const [descripcionExpandida, setDescripcionExpandida] = useState(false);
   useEffect(() => setDescripcionExpandida(false), [id]);
@@ -3384,7 +3384,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
       )}
 
       {hasSolicitud && (
-        <Section id="datos-solicitud-original" className="bg-muted/30 border-dashed" compacto={compacto} abiertoExterno={compacto ? solicitudOriginalAbierta : undefined} onAlternarExterno={compacto ? onAlternarSolicitudOriginal : undefined} title={
+        <Section id="datos-solicitud-original" className="bg-muted/30 border-dashed" compacto={compacto} abiertoExterno={solicitudOriginalAbierta} onAlternarExterno={onAlternarSolicitudOriginal} title={
           <span className="flex items-center justify-between gap-3">
             <span>Datos de la Solicitud Original</span>
             {exp.solicitudes?.numero && exp.solicitud_id && (

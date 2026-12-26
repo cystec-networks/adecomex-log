@@ -37,7 +37,7 @@ const SEV_STYLE = {
 } as const;
 
 export function NotificationsBell({ globoInterior = false }: { globoInterior?: boolean } = {}) {
-  const { visible, dismiss, isLoading, isError } = useReminders();
+  const { visible, dismiss, dismissMany, isLoading, isError } = useReminders();
   // Mientras cargan las alertas o los descartes (BD), no pintar ningún número:
   // evita el conteo transitorio incorrecto.
   const grupos = agruparNotificaciones(visible);
@@ -70,7 +70,7 @@ export function NotificationsBell({ globoInterior = false }: { globoInterior?: b
           <div className="flex items-center gap-2">
             {count !== null && <Badge variant="outline" className="text-xs">{count} activos</Badge>}
             {count !== null && count > 0 && (
-              <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => visible.forEach((r) => dismiss(r))}>
+              <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => dismissMany(visible)}>
                 Marcar todas como leídas
               </Button>
             )}

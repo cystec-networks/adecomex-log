@@ -5,7 +5,7 @@ import { hoyRD } from "@/lib/dates";
 import { leerTodasLasFilas } from "./lectura-completa";
 import { REMINDER_CONFIG } from "./reminder-config";
 import { idsExpedientesConDocumentos } from "./reminders-docs";
-import { claveLeido, estaLeido, leerClaveLeido, mapaLeidos } from "./reminders-leidos";
+import { claveLeido, combinarMarcasLeidas, estaLeido, leerClaveLeido, mapaLeidos } from "./reminders-leidos";
 import { construirRecordatorios, ESTADOS_ABIERTOS, TRANSPORTE_TERMINADO, type DatosRecordatorios, type Reminder, type ReminderSeverity } from "./reminders-reglas";
 
 export type { Reminder, ReminderKind, ReminderSeverity } from "./reminders-reglas";
@@ -65,13 +65,24 @@ export function useDismissedReminders() {
   const leidos = useMemo(() => mapaLeidos(claves), [claves]);
 
   const dismissMut = useMutation({
-    mutationFn: async (clave: string) => {
+    mutationFn: async (avisos: Array<{ id: string; severity: ReminderSeverity }>) => {
       const userId = await currentUserId();
-      if (!userId) return;
-      await supabase
-        .from("recordatorios_descartados")
-        .upsert({ user_id: userId, reminder_id: clave }, { onConflict: "user_id,reminder_id", ignoreDuplicates: true });
+      if (!userId || avisos.length === 0) return;
+      const registros = avisos.map((aviso) => ({ user_id: userId, reminder_id: claveLeido(aviso.id, aviso.severity) }));
+      for (const lote of enLotes(registros, 150)) {
+        const { error } = await supabase
+          .from("recordatorios_descartados")
+          .upsert(lote, { onConflict: "user_id,reminder_id", ignoreDuplicates: true });
+        if (error) throw error;
+      }
     },
+    onMutate: async (avisos) => {
+      await qc.cancelQueries({ queryKey: DISMISSED_QK });
+      const anterior = qc.getQueryData<Array<{ reminder_id: string }>>(DISMISSED_QK);
+      qc.setQueryData(DISMISSED_QK, combinarMarcasLeidas(anterior ?? [], avisos));
+      return { anterior };
+    },
+    onError: (_error, _avisos, contexto) => qc.setQueryData(DISMISSED_QK, contexto?.anterior ?? []),
     onSuccess: () => qc.invalidateQueries({ queryKey: DISMISSED_QK }),
   });
 
@@ -90,7 +101,8 @@ export function useDismissedReminders() {
     /** Leído con su gravedad actual o una mayor: si el aviso sube de gravedad, vuelve a aparecer. */
     estaLeido: (aviso: { id: string; severity: ReminderSeverity }) => estaLeido(leidos, aviso),
     /** Marca el aviso como leído con la gravedad que tiene ahora. */
-    dismiss: (aviso: { id: string; severity: ReminderSeverity }) => dismissMut.mutate(claveLeido(aviso.id, aviso.severity)),
+    dismiss: (aviso: { id: string; severity: ReminderSeverity }) => dismissMut.mutate([aviso]),
+    dismissMany: (avisos: Array<{ id: string; severity: ReminderSeverity }>) => dismissMut.mutate(avisos),
     clearAll: () => clearAllMut.mutate(),
     isLoading: isLoadingDismissed,
   };
@@ -169,7 +181,7 @@ export function useReminders() {
     refetchOnWindowFocus: false,
   });
 
-  const { claves, estaLeido: leido, dismiss, clearAll, isLoading: isLoadingDismissed } = useDismissedReminders();
+  const { claves, estaLeido: leido, dismiss, dismissMany, clearAll, isLoading: isLoadingDismissed } = useDismissedReminders();
   // Evita el "flash" de alertas sin filtrar: no calcula `visible` hasta que
   // tanto las alertas como los descartes (async, en BD) hayan resuelto.
   const isLoading = query.isLoading || isLoadingDismissed;
@@ -199,5 +211,5 @@ export function useReminders() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query.data, claves, isLoadingDismissed]);
 
-  return { all: query.data ?? [], visible, dismiss, clearAll, estaLeido: leido, isLoading, isError: query.isError };
+  return { all: query.data ?? [], visible, dismiss, dismissMany, clearAll, estaLeido: leido, isLoading, isError: query.isError };
 }

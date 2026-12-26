@@ -102,7 +102,7 @@ function TarjetaOrdenable({ id, children, bloquearClic }: { id: KpiPanelId; chil
         onKeyDown={evento?.onKeyDown}
         aria-label={`Mover tarjeta ${ETIQUETAS[id]}`}
         title="Arrastra para reordenar"
-        className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded text-muted-foreground opacity-40 transition-opacity hover:bg-muted hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100"
+        className="asa-arrastre absolute right-1 top-1 grid h-5 w-5 place-items-center rounded text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <GripVertical className="h-3.5 w-3.5" />
       </button>
