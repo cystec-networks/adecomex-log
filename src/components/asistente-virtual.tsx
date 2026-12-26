@@ -20,6 +20,8 @@ import { useLecturaVoz } from "@/hooks/use-lectura-voz";
 import avatar from "@/assets/asistente-avatar.png";
 import { AGENTE_INICIAL, AGENTE_PREFERENCIA, guardarCoordenadasAgente, normalizarPosicionAgente, superaUmbralArrastre, ubicarAgente, type PosicionAgente } from "@/lib/agente-posicion";
 import { guardarPreferenciaCuenta, leerPreferenciaCuenta } from "@/lib/preferencias-cuenta";
+import { useMensajesAgente } from "@/components/agente-ajustes";
+import { AgenteBurbuja } from "@/components/agente-burbuja";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import {
@@ -67,6 +69,9 @@ function textoMensaje(m: UIMessage) {
 export function AsistenteVirtual() {
   const [abierto, setAbierto] = useState(false);
   const [usuarioId, setUsuarioId] = useState<string | null>(null);
+  const [sesionAviso, setSesionAviso] = useState("");
+  const [saludando, setSaludando] = useState(false);
+  const mensajesAgente = useMensajesAgente(usuarioId);
   const [ventana, setVentana] = useState({ ancho: 1280, alto: 1800 });
   const [eleccion, setEleccion] = useState<PosicionAgente | null>(null);
   const [desplazamiento, setDesplazamiento] = useState<{ x: number; y: number } | null>(null);
@@ -76,9 +81,10 @@ export function AsistenteVirtual() {
   const lanzador = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     let vivo = true;
-    void supabase.auth.getSession().then(({ data }) => { if (vivo) setUsuarioId(data.session?.user.id ?? null); });
+    void supabase.auth.getSession().then(({ data }) => { if (vivo) { setUsuarioId(data.session?.user.id ?? null); setSesionAviso(data.session ? data.session.user.last_sign_in_at ?? data.session.user.created_at ?? "actual" : ""); } });
     const { data } = supabase.auth.onAuthStateChange((_evento, session) => {
       setUsuarioId(session?.user.id ?? null);
+      setSesionAviso(session ? session.user.last_sign_in_at ?? session.user.created_at ?? "actual" : "");
     });
     const medir = () => setVentana({ ancho: window.innerWidth, alto: window.innerHeight });
     medir(); window.addEventListener("resize", medir);
@@ -327,6 +333,7 @@ export function AsistenteVirtual() {
   return (
     <>
       <div data-testid="agente-flotante" className="agente-flotante fixed z-40" style={{ left: posicion.x, top: posicion.y, width: ancho, height: alto }}>
+      {usuarioId && sesionAviso && <AgenteBurbuja key={`${usuarioId}:${sesionAviso}`} usuarioId={usuarioId} sesion={sesionAviso} activo={!abierto && mensajesAgente.isSuccess && mensajesAgente.data} pantalla={ventana} icono={{ x: posicion.x + ancho - (pref.pequeno ? 48 : 64), y: posicion.y + alto - (pref.pequeno ? 48 : 64), width: pref.pequeno ? 48 : 64, height: pref.pequeno ? 48 : 64 }} onSaludo={() => { if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) setSaludando(true); }} />}
       {abierto && (
         <section
           role="dialog"
@@ -494,7 +501,8 @@ export function AsistenteVirtual() {
         aria-expanded={abierto}
         aria-keyshortcuts="Enter"
         title="Arrastra para mover"
-        className={cn("absolute bottom-0 right-0 touch-none flex select-none items-center justify-center rounded-full border-2 border-primary bg-card shadow-xl transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", arrastrando ? "cursor-grabbing" : "cursor-grab")}
+        onAnimationEnd={(e) => { if (e.animationName === "agente-saludo") setSaludando(false); }}
+        className={cn("agente-icono absolute bottom-0 right-0 touch-none flex select-none items-center justify-center rounded-full border-2 bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", mensajesAgente.isSuccess && mensajesAgente.data && "agente-entrada", saludando && mensajesAgente.data && "agente-saludo", arrastrando ? "cursor-grabbing" : "cursor-grab")}
       >
         <img src={avatar} alt="" width={56} height={56} draggable={false} className={cn("object-contain", pref.pequeno && !abierto ? "h-10 w-10" : "h-14 w-14")} />
         {!abierto && messages.length > 0 && (

@@ -32,6 +32,7 @@ import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { AdecomexFlowLogo } from "@/components/adecomex-flow-logo";
 import { AsistenteVirtual } from "@/components/asistente-virtual";
+import { AgenteAjustes } from "@/components/agente-ajustes";
 import { cerrarSesionManual } from "@/lib/sesion-verificacion";
 import { useListadoExpedientesPreview } from "@/components/use-listado-expedientes-preview";
 import { useInterfazEscritorioPreview } from "@/components/use-interfaz-escritorio-preview";
@@ -570,6 +571,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className={`flex shrink-0 items-center ${interfaz.activa ? "gap-2" : ""}`}>
               <NotificationsBell globoInterior={interfaz.activa} />
               <TamanoInterfazControl interfaz={interfaz} />
+              <AgenteAjustes />
               <Button variant="ghost" size="sm" onClick={signOut} className="shrink-0">
                 <LogOut className="h-4 w-4 mr-1" /> Salir
               </Button>

@@ -1066,6 +1066,15 @@
   color: var(--muted-foreground);
 }
 .agente-controles-header { flex-shrink: 0; color: var(--primary-foreground); }
+.agente-icono { border-color: #fff; box-shadow: 0 3px 12px rgb(0 0 0 / 0.14); }
+.agente-entrada { animation: agente-entrada 320ms ease-out both; }
+.agente-saludo img { animation: agente-saludo 500ms ease-out; }
+.agente-burbuja { animation: agente-entrada 180ms ease-out; }
+@keyframes agente-entrada { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes agente-saludo { 0%, 100% { transform: rotate(0); } 35% { transform: rotate(-7deg); } 70% { transform: rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .agente-entrada, .agente-saludo img, .agente-burbuja { animation: none; }
+}
 .agente-indicacion-arrastre {
   display: none;
   width: 1.5rem;
