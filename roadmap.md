@@ -277,11 +277,11 @@
 - [x] Navegador: TR83/TR77, edición bloqueada y diálogo 100/125 %, Flete/Ganancia del listado verificados. Sin publicar.
 
 - [x] Paso 2: diez vinculaciones aprobadas ejecutadas y verificadas (24/12/2026).
-- [ ] Rentabilidad del Expediente con línea «Transporte (vía TR-…)»: aprobada la regla (26/12); espera que el dueño apruebe la lista de márgenes y decida a qué Expediente va el ingreso cuando la factura es de otro Expediente (E327/EXP-11418, E311/202609I328). No activar antes.
 - [ ] Paso 2: filas 8 (E329→TR-000047) y 10 (E319→TR-000046) tras aprobar la lista; fila 9 (E309→TR-000045) espera decisión. La fila 10 baja RD$ 48,000.00 el ingreso del Dashboard Financiero (doble conteo actual): confirmar antes.
 - [ ] Paso 3 (sin aprobar): incluye que el Dashboard de Transportes aplique la tarifa vigente (hoy difiere RD$ 2,981.46 del listado).
 
 ## Transportes · Rentabilidad con Transportes (26/12/2026)
 - Hecho en vista previa, sin publicar: costos de TR-000028 y TR-000045 corregidos, línea «Transporte (vía TR-…)» y nota de Transporte compartido en la Rentabilidad de la ficha.
-- Espera a Francisco: cliente de TR-000028 (BIOAGRO o BIOQUIMICA); aviso «Posible viaje sin facturar»; corrección del doble conteo del Dashboard Financiero; filas 8, 9 y 10; paso 3; publicar.
+- Hecho en vista previa (26/12), sin publicar: Dashboard Financiero cuenta cada factura una sola vez y sin ITBIS, a centavos; aviso «Posible viaje sin facturar»; espacio libre al final de «Finanzas»; TR-000028 con 2 viajes × 16,000.
+- Espera a Francisco: cliente de TR-000028 (BIOAGRO o BIOQUIMICA); posible décimo caso TR-000052 / E440000000003; filas 8, 9 y 10; paso 3; publicar.
 - Mejora futura sin aprobar: reparto proporcional por contenedores del costo y del ingreso.

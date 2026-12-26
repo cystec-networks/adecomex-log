@@ -39,7 +39,7 @@ export const Route = createFileRoute("/_authenticated/admin/dashboard-financiero
   errorComponent: ({ error }) => <div className="p-6 text-destructive">{(error as Error)?.message}</div>,
 });
 
-const fmtRD = (n: number) => `RD$ ${(n || 0).toLocaleString("es-DO", { maximumFractionDigits: 0 })}`;
+const fmtRD = (n: number) => `RD$ ${(n || 0).toLocaleString("es-DO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fmtPct = (n: number) => `${n.toFixed(1)}%`;
 const monthLabel = (d: Date) => d.toLocaleDateString("es-DO", { month: "short", year: "2-digit" });
 const ymKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -63,16 +63,16 @@ function DashboardFinanciero() {
     queryKey: ["dash-financiero", ymKey(anchor)],
     queryFn: async () => {
       const [facRes, gasRes, trRes, opRes] = await Promise.all([
-        leerTodasLasFilas((a, b) => supabase.from("facturas")
-          .select("monto, fecha_emision")
-          .is("deleted_at", null)
-          .gte("fecha_emision", fromStr).lte("fecha_emision", toStr).order("id").range(a, b), "facturas del período").then((data) => ({ data })),
+        // Cada factura cuenta una sola vez (en su Transporte si está vinculada) y sin ITBIS: lo decide la vista.
+        leerTodasLasFilas((a, b) => supabase.from("v_dashboard_financiero_ingresos")
+          .select("id, origen, fecha, monto")
+          .gte("fecha", fromStr).lte("fecha", toStr).order("origen").order("id").range(a, b), "ingresos del período").then((data) => ({ data })),
         leerTodasLasFilas((a, b) => supabase.from("gastos")
           .select("monto, fecha, es_reembolso")
           .is("deleted_at", null)
           .gte("fecha", fromStr).lte("fecha", toStr).order("id").range(a, b), "gastos del período").then((data) => ({ data })),
         leerTodasLasFilas((a, b) => supabase.from("transportes")
-          .select("costo_viaje, ingreso_facturado, factura_fecha, fecha_salida, eta")
+          .select("costo_viaje, factura_fecha, fecha_salida, eta")
           .is("eliminado_en", null).order("id").range(a, b), "transportes").then((data) => ({ data })),
         leerTodasLasFilas((a, b) => supabase.from("gastos_operativos")
           .select("monto, moneda, fecha, concepto")
@@ -104,10 +104,11 @@ function DashboardFinanciero() {
     const opex = zero();
 
     for (const f of data?.facturas ?? []) {
-      const d = parseDate((f as any).fecha_emision);
+      const d = parseDate(f.fecha);
       if (!d) continue;
       const k = ymKey(d);
-      if (k in ingresosExp) ingresosExp[k] += Number((f as any).monto || 0);
+      const destino = f.origen === "transporte" ? ingresosTr : ingresosExp;
+      if (k in destino) destino[k] = (destino[k] ?? 0) + Number(f.monto || 0);
     }
     for (const g of data?.gastos ?? []) {
       if ((g as any).es_reembolso) continue; // reembolsables no son costo del negocio
@@ -117,12 +118,6 @@ function DashboardFinanciero() {
       if (k in costosExp) costosExp[k] += Number((g as any).monto || 0);
     }
     for (const t of data?.transportes ?? []) {
-      // Ingreso: fecha_factura, luego fecha_salida como fallback
-      const dIng = parseDate((t as any).factura_fecha) ?? parseDate((t as any).fecha_salida) ?? parseDate((t as any).eta);
-      if (dIng) {
-        const k = ymKey(dIng);
-        if (k in ingresosTr) ingresosTr[k] += Number((t as any).ingreso_facturado || 0);
-      }
       // Costo: usa costo_viaje COMPLETO (NO descuenta CxC)
       const dCosto = parseDate((t as any).fecha_salida) ?? parseDate((t as any).eta) ?? parseDate((t as any).factura_fecha);
       if (dCosto) {
@@ -238,6 +233,9 @@ function DashboardFinanciero() {
                 <tr><td className="pt-2 text-muted-foreground">Margen neto real</td><td className="pt-2 text-right font-semibold">{fmtPct(view.cur?.margen ?? 0)}</td></tr>
               </tbody>
             </table>
+            <p className="mt-3 text-xs text-muted-foreground" data-testid="nota-ingresos-una-vez">
+              Cada factura se cuenta una sola vez: en su Transporte si está vinculada a uno, y siempre sin ITBIS.
+            </p>
           </CardContent>
         </Card>
 

@@ -1,3 +1,4 @@
+import { AvisoViajeSinFacturar } from "@/components/aviso-viaje-sin-facturar";
 import { TransporteCargosAdicionales } from "@/components/transporte-cargos-adicionales";
 import { TransporteTarifaResumen } from "@/components/transporte-tarifa-resumen";
 import { SERVICIOS_TARIFA } from "@/lib/transporte-tarifa";
@@ -870,6 +871,7 @@ export function TransporteForm({ mode, id, expedienteId, controlInicial, embedde
                 <Label htmlFor="servicio-tarifa-venta">Tipo de servicio para tarifa de venta</Label>
                 <Select value={form.tipo_servicio_venta || "automatico"} onValueChange={(v) => set("tipo_servicio_venta", v === "automatico" ? "" : v)}><SelectTrigger id="servicio-tarifa-venta"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="automatico">Según observaciones (histórico sin cambios)</SelectItem>{SERVICIOS_TARIFA.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent></Select>
                 {id && <TransporteTarifaResumen id={id} />}
+                {id && <AvisoViajeSinFacturar transporteId={id} />}
                 <Label>
                   Facturas e-CF (al menos una para estado "Facturado")
                 </Label>

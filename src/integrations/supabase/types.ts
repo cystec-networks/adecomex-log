@@ -5716,6 +5716,13 @@ export type Database = {
             referencedRelation: "transportes"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "facturas_ecf_asignaciones_transporte_id_fkey"
+            columns: ["transporte_id"]
+            isOneToOne: false
+            referencedRelation: "v_transporte_viajes_facturados"
+            referencedColumns: ["transporte_id"]
+          },
         ]
       }
       facturas_ecf_lineas: {
@@ -5840,6 +5847,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "transportes"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "facturas_ecf_lineas_transporte_id_fkey"
+            columns: ["transporte_id"]
+            isOneToOne: false
+            referencedRelation: "v_transporte_viajes_facturados"
+            referencedColumns: ["transporte_id"]
           },
         ]
       }
@@ -9300,6 +9314,13 @@ export type Database = {
             referencedRelation: "transportes"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "solicitudes_pago_transporte_transporte_id_fkey"
+            columns: ["transporte_id"]
+            isOneToOne: false
+            referencedRelation: "v_transporte_viajes_facturados"
+            referencedColumns: ["transporte_id"]
+          },
         ]
       }
       system_settings: {
@@ -9374,6 +9395,61 @@ export type Database = {
         }
         Relationships: []
       }
+      transporte_avisos_cerrados: {
+        Row: {
+          aviso: string
+          cerrado_en: string
+          cerrado_por: string
+          facturado: number | null
+          falta: number | null
+          id: string
+          motivo: string
+          nota: string | null
+          total: number | null
+          transporte_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aviso?: string
+          cerrado_en?: string
+          cerrado_por?: string
+          facturado?: number | null
+          falta?: number | null
+          id?: string
+          motivo: string
+          nota?: string | null
+          total?: number | null
+          transporte_id: string
+        }
+        Update: {
+          aviso?: string
+          cerrado_en?: string
+          cerrado_por?: string
+          facturado?: number | null
+          falta?: number | null
+          id?: string
+          motivo?: string
+          nota?: string | null
+          total?: number | null
+          transporte_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transporte_avisos_cerrados_transporte_id_fkey"
+            columns: ["transporte_id"]
+            isOneToOne: false
+            referencedRelation: "transportes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transporte_avisos_cerrados_transporte_id_fkey"
+            columns: ["transporte_id"]
+            isOneToOne: false
+            referencedRelation: "v_transporte_viajes_facturados"
+            referencedColumns: ["transporte_id"]
+          },
+        ]
+      }
       transporte_cargos_adicionales: {
         Row: {
           created_at: string
@@ -9443,6 +9519,13 @@ export type Database = {
             referencedRelation: "transportes"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "transporte_cargos_adicionales_transporte_id_fkey"
+            columns: ["transporte_id"]
+            isOneToOne: false
+            referencedRelation: "v_transporte_viajes_facturados"
+            referencedColumns: ["transporte_id"]
+          },
         ]
       }
       transporte_facturas_ecf: {
@@ -9489,6 +9572,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "transportes"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transporte_facturas_ecf_transporte_id_fkey"
+            columns: ["transporte_id"]
+            isOneToOne: false
+            referencedRelation: "v_transporte_viajes_facturados"
+            referencedColumns: ["transporte_id"]
           },
         ]
       }
@@ -9852,6 +9942,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      v_dashboard_financiero_ingresos: {
+        Row: {
+          ajuste: string | null
+          fecha: string | null
+          id: string | null
+          monto: number | null
+          monto_registrado: number | null
+          origen: string | null
+        }
+        ComputedFields: never
+        Relationships: []
       }
       v_expedientes_cliente: {
         Row: {
@@ -10294,6 +10396,66 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "clientes"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_transporte_viajes_facturados: {
+        Row: {
+          cantidad_viajes: number | null
+          cerrado_en: string | null
+          cierre_id: string | null
+          cierre_motivo: string | null
+          estado: string | null
+          expediente_id: string | null
+          facturado_transporte: number | null
+          numero_viaje: string | null
+          precio_viaje: number | null
+          total_pedido: number | null
+          transporte_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "transportes_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "expedientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transportes_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_expedientes_cliente"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transportes_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_facturas_cliente"
+            referencedColumns: ["expediente_id"]
+          },
+          {
+            foreignKeyName: "transportes_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_pagos_cliente"
+            referencedColumns: ["expediente_id"]
+          },
+          {
+            foreignKeyName: "transportes_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente"
+            referencedColumns: ["expediente_id"]
+          },
+          {
+            foreignKeyName: "transportes_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
+            referencedColumns: ["expediente_id"]
           },
         ]
       }

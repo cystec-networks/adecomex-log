@@ -1,3 +1,4 @@
+import { AvisoViajeSinFacturar } from "@/components/aviso-viaje-sin-facturar";
 import { leerPaginado } from "@/lib/lectura-completa";
 import { puedeVerBarraPrevia } from "@/lib/barra-expediente-vista-previa";
 import { usePresentacionVistas } from "@/components/use-presentacion-vistas";
@@ -4847,10 +4848,13 @@ function TabCostos({ expedienteId, exp, canEdit }: { expedienteId: string; exp: 
   return (
     <div className="space-y-4">
       <RentabilidadCard expedienteId={expedienteId} />
+      <AvisoViajeSinFacturar expedienteId={expedienteId} />
       <div className="flex justify-end" title="Genera una pre-factura desde este expediente y conviértela en la factura e-CF definitiva.">
         <CotizacionServiciosExpedienteButton exp={exp} />
       </div>
       <LiquidacionSection expedienteId={expedienteId} />
+      {/* Espacio libre para que el asistente no tape los botones de la última fila. */}
+      <div aria-hidden className="h-[var(--tabla-reserva-asistente,4.5rem)]" data-testid="finanzas-reserva-asistente" />
     </div>
   );
 }
