@@ -27,7 +27,7 @@ import { z } from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
-import { etiquetaTransporteVia, notasTransporteCompartido, transportesCompartidos, transportesVia } from "@/lib/rentabilidad-transporte";
+import { etiquetaTransporteVia, notasTransporteCompartido, puedeVerRentabilidad, transportesCompartidos, transportesVia } from "@/lib/rentabilidad-transporte";
 import { autoguardaProductoCorrecto, cambioProductoCorrecto } from "@/lib/producto-correcto-rectificacion";
 import { mensajeDuplicadoExpediente } from "@/lib/expediente-duplicados";
 import { AVISO_NUMERO_RESPALDO, esFalloNumeracionAutomatica, sugerirNumeroExpediente } from "@/lib/numero-expediente-respaldo";
@@ -4773,7 +4773,7 @@ function TabIncidencias({ expedienteId }: { expedienteId: string }) {
 
 function RentabilidadCard({ expedienteId }: { expedienteId: string }) {
   const { data: roles } = useMyRoles();
-  const allowed = (roles ?? []).some((r) => r === "admin" || r === "finanzas");
+  const allowed = puedeVerRentabilidad(roles ?? []);
   const { data } = useQuery({
     queryKey: ["rentabilidad", expedienteId],
     enabled: allowed,

@@ -1,4 +1,6 @@
 import { leerTodasLasFilas, leerPaginado } from "@/lib/lectura-completa";
+import { useMyRoles } from "@/lib/auth-hooks";
+import { puedeVerRentabilidad } from "@/lib/rentabilidad-transporte";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -345,8 +347,12 @@ function Line2({ label, value, bold, divider, highlight }: { label: string; valu
 }
 
 function RentabilidadExpedientesPanel() {
+  const { data: roles } = useMyRoles();
+  const allowed = puedeVerRentabilidad(roles ?? []);
+  const fmtMargen = (n: number) => `RD$ ${n.toLocaleString("es-DO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const { data, isLoading } = useQuery({
     queryKey: ["v-rentabilidad-expediente"],
+    enabled: allowed,
     queryFn: async () => {
       // «Facturado» incluye el ingreso vía Transporte, contado una sola vez (misma lectura que la Rentabilidad del Expediente).
       const { data, error } = await leerPaginado(() => supabase
@@ -356,6 +362,7 @@ function RentabilidadExpedientesPanel() {
       return (data ?? []) as any[];
     },
   });
+  if (!allowed) return null;
   const rows = data ?? [];
   const negativos = rows.filter((r) => Number(r.total_facturado) > 0 && Number(r.margen_real) < 0);
   const top10 = [...rows]
@@ -374,7 +381,7 @@ function RentabilidadExpedientesPanel() {
             <CardDescription>Se está vendiendo por debajo del costo real (costos + gastos superan lo facturado).</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="overflow-auto max-h-[70vh]">
+            <div className="overflow-auto max-h-[70vh] pb-[var(--tabla-reserva-asistente,4.5rem)]">
               <table className="w-full text-sm">
                 <thead className="sticky-table-header text-xs text-muted-foreground border-b">
                   <tr>
@@ -392,10 +399,10 @@ function RentabilidadExpedientesPanel() {
                     <tr key={r.expediente_id} className="border-b last:border-0">
                       <td className="py-1.5"><a href={`/expedientes/${r.expediente_id}`} className="expediente-numero hover:underline">{r.numero ?? r.expediente_id.slice(0, 8)}</a></td>
                       <td className="text-xs text-muted-foreground">{r.estado}</td>
-                      <td className="text-right tabular-nums">{fmtRD(Number(r.total_facturado))}</td>
-                      <td className="text-right tabular-nums">{fmtRD(Number(r.total_costos_reales))}</td>
-                      <td className="text-right tabular-nums">{fmtRD(Number(r.total_gastos))}</td>
-                      <td className="text-right tabular-nums font-semibold text-destructive">{fmtRD(Number(r.margen_real))}</td>
+                      <td className="text-right tabular-nums">{fmtMargen(Number(r.total_facturado))}</td>
+                      <td className="text-right tabular-nums">{fmtMargen(Number(r.total_costos_reales))}</td>
+                      <td className="text-right tabular-nums">{fmtMargen(Number(r.total_gastos))}</td>
+                      <td className="text-right tabular-nums font-semibold text-destructive">{fmtMargen(Number(r.margen_real))}</td>
                       <td className="text-right tabular-nums text-destructive">{r.margen_pct == null ? "—" : `${Number(r.margen_pct).toFixed(1)}%`}</td>
                     </tr>
                   ))}
@@ -417,7 +424,7 @@ function RentabilidadExpedientesPanel() {
           ) : top10.length === 0 ? (
             <div className="text-sm text-muted-foreground py-6 text-center">Sin expedientes facturados aún.</div>
           ) : (
-            <div className="overflow-auto max-h-[70vh]">
+            <div className="overflow-auto max-h-[70vh] pb-[var(--tabla-reserva-asistente,4.5rem)]">
               <table className="w-full text-sm">
                 <thead className="sticky-table-header text-xs text-muted-foreground border-b">
                   <tr>
@@ -440,10 +447,10 @@ function RentabilidadExpedientesPanel() {
                         <td className="py-1.5 text-muted-foreground">{i + 1}</td>
                         <td><a href={`/expedientes/${r.expediente_id}`} className="expediente-numero hover:underline">{r.numero ?? r.expediente_id.slice(0, 8)}</a></td>
                         <td className="text-xs text-muted-foreground">{r.estado}</td>
-                        <td className="text-right tabular-nums">{fmtRD(Number(r.total_facturado))}</td>
-                        <td className="text-right tabular-nums">{fmtRD(Number(r.total_costos_reales))}</td>
-                        <td className="text-right tabular-nums">{fmtRD(Number(r.total_gastos))}</td>
-                        <td className={`text-right tabular-nums font-semibold ${tone}`}>{fmtRD(m)}</td>
+                        <td className="text-right tabular-nums">{fmtMargen(Number(r.total_facturado))}</td>
+                        <td className="text-right tabular-nums">{fmtMargen(Number(r.total_costos_reales))}</td>
+                        <td className="text-right tabular-nums">{fmtMargen(Number(r.total_gastos))}</td>
+                        <td className={`text-right tabular-nums font-semibold ${tone}`}>{fmtMargen(m)}</td>
                         <td className={`text-right tabular-nums ${tone}`}>{r.margen_pct == null ? "—" : `${Number(r.margen_pct).toFixed(1)}%`}</td>
                       </tr>
                     );

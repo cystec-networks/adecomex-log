@@ -10,6 +10,11 @@
 export type TransporteVia = { transporte: string; neto: number };
 export type TransporteCompartido = { transporte: string; expediente: string; monto: number };
 
+/** Visibilidad de Rentabilidad, sin conceder acceso a otras pantallas. */
+export function puedeVerRentabilidad(roles: readonly string[]): boolean {
+  return roles.some((role) => role === "admin" || role === "finanzas");
+}
+
 const num = (v: unknown) => {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;

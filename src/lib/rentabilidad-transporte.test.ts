@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { etiquetaTransporteVia, notasTransporteCompartido, transportesCompartidos, transportesVia } from "./rentabilidad-transporte";
+import { etiquetaTransporteVia, notasTransporteCompartido, puedeVerRentabilidad, transportesCompartidos, transportesVia } from "./rentabilidad-transporte";
 
 describe("Rentabilidad con Transportes", () => {
+  it("solo permite ver Rentabilidad a Administrador y Finanzas", () => {
+    expect(puedeVerRentabilidad(["admin"])).toBe(true);
+    expect(puedeVerRentabilidad(["finanzas"])).toBe(true);
+    for (const roles of [[], ["operaciones"], ["contabilidad"], ["agente_aduanal"], ["cliente"]]) {
+      expect(puedeVerRentabilidad(roles)).toBe(false);
+    }
+  });
   it("nombra la línea con el Transporte que aporta el ingreso", () => {
     const via = transportesVia([{ transporte: "TR-000047", ingreso: 128301.92, ya_en_cobros: 64150.96, neto: 64150.96 }]);
     expect(etiquetaTransporteVia(via)).toBe("Transporte (vía TR-000047)");
