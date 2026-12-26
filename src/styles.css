@@ -1110,3 +1110,9 @@
   .tabla-contenido { display: flex; flex-direction: column; flex: 1 1 0; min-height: var(--tabla-alto-minimo); }
   .tabla-zona-marco { flex: 1 1 0; min-height: var(--tabla-alto-minimo); height: auto; }
 }
+
+/* Pilot action bars: a 1366 px laptop at 125% has about 1093 CSS px. */
+@media (max-width: 1093px) {
+  .barra-acciones .barra-accion-texto { display: none; }
+  .barra-acciones .barra-accion-con-texto { width: 2rem; padding-inline: 0; gap: 0; }
+}

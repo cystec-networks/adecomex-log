@@ -290,15 +290,16 @@ export function RequisitosCierrePanel({ exp, onIrFicha, accionHost = null, accio
 type FilaLote = { id: string; numero: string; cliente: string; hechos: HechosCierre; ev: EvaluacionCierre };
 
 /** Lote histórico: vista previa de los Facturados, desmarcar filas, confirmar y deshacer. */
-export function CierreLoteBoton({ className }: { className?: string }) {
+export function CierreLoteBoton({ className, barraAcciones = false }: { className?: string; barraAcciones?: boolean }) {
   const { data: roles } = useMyRoles();
   const [abierto, setAbierto] = useState(false);
   if (!puedeCompletar(roles)) return null;
+  const boton = <Button size="sm" variant="outline" className={className} onClick={() => setAbierto(true)} aria-label="Completar en lote" title="Completar Expedientes Facturados en lote, con vista previa">
+    <CheckCircle2 className="mr-1 h-4 w-4" /><span className={barraAcciones ? "barra-accion-texto" : undefined}>Completar en lote</span>
+  </Button>;
   return (
     <>
-      <Button size="sm" variant="outline" className={className} onClick={() => setAbierto(true)} title="Completar Expedientes Facturados en lote, con vista previa">
-        <CheckCircle2 className="mr-1 h-4 w-4" />Completar en lote
-      </Button>
+      {barraAcciones ? <Tooltip><TooltipTrigger asChild>{boton}</TooltipTrigger><TooltipContent>Completar en lote · con vista previa</TooltipContent></Tooltip> : boton}
       {abierto && <CierreLoteDialog onClose={() => setAbierto(false)} esAdmin={puedeReabrir(roles)} />}
     </>
   );

@@ -305,3 +305,8 @@
 - [ ] Propuesto, sin aprobar: vincular E310000000363 a 202610I359.
 
 - [x] Agente: nombre en panel y menciones, posición por cuenta en Lovable Cloud (guardado/recarga real; preferencia creada por la prueba retirada), arrastre limitado a bordes, flechas/Enter/Escape, icono 48 px y Restablecer; debajo de cuadros. Zoom real Chrome 125 % / ventana 1366 × 630: 12 tablas + dos de margen + Finanzas, ningún control final tapado; se añadió reserva a Cuentas por Pagar. 73 pruebas y build OK; sin datos de negocio, roles, Auditoría histórica ni publicación. Las preguntas de IA nuevas no se ejercitaron.
+
+## Piloto de barra de acciones · 26/12
+- [x] Barra común solo en Expedientes y Transportes; inventario y distribución.
+- [x] Capturas antes/después; teclado y zoom real 125 % (1093 × 504 CSS px); cero solapes de botones con Agente y 44 pruebas de tabla común.
+- [x] Informe y capturas preparados, sin publicar ni extender.

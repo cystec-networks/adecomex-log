@@ -18,7 +18,7 @@ import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Repeat2, Tra
 import { duplicarExpediente } from "@/lib/duplicar-expediente";
 import { Toggle } from "@/components/ui/toggle";
 import { WhatsAppButton } from "@/components/whatsapp-button";
-import { HerramientasDgaVuceMenu, RastreosEnvioMenu } from "@/components/accesos-rapidos-expediente";
+import { RastreosEnvioMenu } from "@/components/accesos-rapidos-expediente";
 import { EmailButton } from "@/components/email-button";
 import { TruncatedCell } from "@/components/truncated-cell";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -35,7 +35,7 @@ import { identificadoresExpediente, indiceBusquedaExpediente, leerExpedientesCom
 import { coincideBusqueda, indiceIdentificadores, normalizarTextoBusqueda, prepararBusqueda } from "@/lib/busqueda-identificadores";
 import { toast } from "sonner";
 import { ESTADO_LABEL, ESTADOS_FILTRO } from "@/lib/estados-expediente";
-import { CierreLoteBoton } from "@/components/cierre-expediente";
+import { ExpedientesListadoAcciones } from "@/components/expedientes-listado-acciones";
 import { alertaDeclaracionTardia } from "@/lib/alerta-168-21";
 import { alertasExpedienteCompartidas } from "@/lib/alertas-expediente-compartidas";
 import { useDatosAlertasListado } from "@/lib/use-alertas-expediente";
@@ -791,13 +791,7 @@ function Expedientes() {
             <p className="expediente-nuevo-subtitle">Expedientes aduanales agrupados por tipo de solicitud.</p>
           </div>
           <div className="flex items-center justify-end gap-1 flex-wrap">
-            <HerramientasDgaVuceMenu compacto className="px-2.5" />
-            <RastreosEnvioMenu compacto className="px-2.5" />
-            <CierreLoteBoton className="px-2.5" />
-            {preview.disponible && <Button variant="outline" size="sm" onClick={preview.alternar}>Probar nuevo listado</Button>}
-            <Button size="sm" className="px-2.5" asChild>
-              <Link to="/expedientes/$id" params={{ id: "nuevo" }} search={{ nuevo: "", solicitud: "", tipo: tipo === "exportacion" ? "exportacion" : "" }}><Plus className="h-4 w-4 mr-1" />{tipo === "exportacion" ? "Nuevo Expediente de Exportación" : "Nuevo Expediente"}</Link>
-            </Button>
+            <ExpedientesListadoAcciones exportacion={tipo === "exportacion"} anterior {...(preview.disponible ? { onAnterior: preview.alternar } : {})} />
           </div>
         </div>}
         <div data-marco-franja className="expedientes-listado-controles flex items-center justify-between gap-1.5 flex-wrap">

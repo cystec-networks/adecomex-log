@@ -2,6 +2,8 @@ import { coincideBusqueda, indiceIdentificadores, normalizarTextoBusqueda, prepa
 import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { leerTodasLasFilas, leerPaginado } from "@/lib/lectura-completa";
 import { leerTarifasCliente } from "@/lib/transporte-tarifas-queries";
+import { BarraAcciones, AccionBarra } from "@/components/barra-acciones";
+import { DropdownMenuItem, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,7 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
 import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
-import { BotonResumenTabla, CuerpoResumenTabla, useResumenTabla } from "@/components/tabla-resumen";
+import { CuerpoResumenTabla, useResumenTabla } from "@/components/tabla-resumen";
 import { useCurrentUser } from "@/lib/auth-hooks";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -20,7 +22,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { TruncatedCell } from "@/components/truncated-cell";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Trash2, Plus, Truck, Pencil, ChevronLeft, ChevronRight, Wallet, TrendingUp, BadgeMinus, RotateCcw, type LucideIcon } from "lucide-react";
+import { Trash2, Plus, Truck, Pencil, ChevronLeft, ChevronRight, Wallet, TrendingUp, BadgeMinus, RotateCcw, ChevronsDownUp, ChevronsUpDown, type LucideIcon } from "lucide-react";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { TRANSPORTE_ESTADOS, TRANSPORTE_TIPOS, estadoBadgeTransporte } from "@/components/transporte-form";
@@ -294,7 +296,11 @@ function Transportes() {
           <h1 className="font-display text-2xl font-bold flex items-center gap-2"><Truck className="h-6 w-6" /> Transportes</h1>
           <p className="text-sm text-muted-foreground">Viajes y logística vinculados a expedientes.</p>
         </div>
-        <Button asChild><Link to="/transportes/nuevo"><Plus className="h-4 w-4 mr-1" /> Nuevo transporte</Link></Button>
+        <BarraAcciones nombre="Acciones de Transportes"
+          principal={<AccionBarra nombre="Nuevo transporte" icono={Plus} principal asChild><Link to="/transportes/nuevo"><Plus className="size-4" aria-hidden /><span className="barra-accion-texto">Nuevo transporte</span></Link></AccionBarra>}
+          frecuentes={<AccionBarra nombre={resumen.abierto ? "Ocultar totales" : "Mostrar totales"} icono={resumen.abierto ? ChevronsDownUp : ChevronsUpDown} soloIcono aria-expanded={resumen.abierto} aria-controls={resumen.id} onClick={resumen.alternar} />}
+          mas={<><DropdownMenuLabel>Presentación</DropdownMenuLabel><DropdownMenuItem disabled={!ordenKpi.personalizado || !resumen.abierto} onSelect={ordenKpi.restablecer}><RotateCcw className="mr-2 size-4" />Restablecer recuadros</DropdownMenuItem></>}
+        />
       </MarcoEncabezado>
 
       <Card className="overflow-hidden">
@@ -314,14 +320,6 @@ function Transportes() {
             <Button size="icon" variant="outline" onClick={() => setAncla((a) => moverPeriodo(modo, a, 1))} disabled={modo === "todo"} title="Período siguiente" aria-label="Período siguiente"><ChevronRight className="h-4 w-4" /></Button>
           </div>
           <span className="text-sm font-semibold">{etiquetaPeriodo}</span>
-          <div className="ml-auto flex items-center gap-2">
-            {ordenKpi.personalizado && resumen.abierto && (
-              <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={ordenKpi.restablecer}>
-                <RotateCcw className="mr-1 h-3.5 w-3.5" /> Restablecer recuadros
-              </Button>
-            )}
-            <BotonResumenTabla resumen={resumen} nombre="totales" />
-          </div>
           <CuerpoResumenTabla resumen={resumen} className="@container basis-full">
             <FilaRecuadrosOrdenable
               ariaLabel="Totales del período"
