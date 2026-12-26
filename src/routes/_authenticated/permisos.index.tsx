@@ -1,3 +1,4 @@
+import { coincideBusqueda, indiceIdentificadores, normalizarTextoBusqueda, prepararBusqueda } from "@/lib/busqueda-identificadores";
 import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { leerTodasLasFilas } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
@@ -18,7 +19,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Trash2, Plus, FileCheck2, Pencil } from "lucide-react";
-import { Fragment, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { parseLocalDate, fmtLocalDateShort, daysFromToday } from "@/lib/dates";
 import { PERMISO_ESTADOS, PERMISO_TIPOS } from "@/components/permiso-form";
@@ -96,7 +97,11 @@ function Permisos() {
     onError: (e: any) => toast.error(e.message ?? "No se pudo mover"),
   });
 
-  const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const busqueda = useMemo(() => prepararBusqueda(q), [q]);
+  const indiceBusqueda = useMemo(() => new Map((data ?? []).map((p: any) => [p.id, {
+    texto: normalizarTextoBusqueda(JSON.stringify(p)),
+    identificadores: indiceIdentificadores([p.numero, p.numero_resolucion, p.codigo_siga, p.expedientes?.numero]),
+  }])), [data]);
 
   const filtered = (data ?? []).filter((p: any) => {
     if (vencimiento) {
@@ -107,7 +112,8 @@ function Permisos() {
     }
     if (estado !== "todos" && p.estado !== estado) return false;
     if (cliente !== "todos" && p.cliente_id !== cliente) return false;
-    if (q && !norm(JSON.stringify(p)).includes(norm(q))) return false;
+    const indice = indiceBusqueda.get(p.id);
+    if (q && !coincideBusqueda(busqueda, indice?.texto ?? "", indice?.identificadores ?? "")) return false;
     return true;
   });
 

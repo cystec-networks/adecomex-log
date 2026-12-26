@@ -1,3 +1,4 @@
+import { coincideFila, prepararBusqueda } from "@/lib/busqueda-identificadores";
 import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
@@ -186,11 +187,12 @@ function CuentasPorCobrarPage() {
   }, [enriquecidas]);
 
   const filtradas = useMemo(() => {
-    const q = fCliente.trim().toLowerCase();
+    const q = fCliente.trim();
+    const busqueda = prepararBusqueda(q);
     return enriquecidas.filter((f) => {
       if (soloSaldo && f.saldo <= 0) return false;
       if (fBucket !== "todos" && !(f.saldo > 0 && f.bucket === fBucket)) return false;
-      if (q && !`${f.cliente_razon_social ?? ""} ${f.cliente_rnc ?? ""} ${f.encf}`.toLowerCase().includes(q)) return false;
+      if (q && !coincideFila(busqueda, { textos: [f.cliente_razon_social], identificadores: [f.cliente_rnc, f.encf] })) return false;
       return true;
     });
   }, [enriquecidas, fCliente, fBucket, soloSaldo]);

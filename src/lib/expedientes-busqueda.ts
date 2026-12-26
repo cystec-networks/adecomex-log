@@ -50,6 +50,12 @@ export function camposBuscablesExpediente(e: ExpedienteBuscable): string[] {
   ].filter((valor): valor is string => typeof valor === "string" && valor.trim().length > 0);
 }
 
+/** Códigos que se comparan sin espacios, guiones, puntos ni barras (ver `busqueda-identificadores`). */
+export function identificadoresExpediente(e: ExpedienteBuscable & { bl_hijo?: Texto; clientes?: { rnc?: Texto } | null }): Texto[] {
+  return [e.numero, e.bl_awb, e.bl_hijo, e.numero_dua, e.numero_vuce, e.numero_igra, e.numeros_contenedores,
+    e.factura_comercial, e.numero_certificado_origen, e.liq_siga_numero, e.clientes?.rnc];
+}
+
 export function indiceBusquedaExpediente(e: ExpedienteBuscable) {
   // A separator prevents matches accidentally spanning two unrelated fields.
   return camposBuscablesExpediente(e).map(normalizarBusqueda).join("\n");

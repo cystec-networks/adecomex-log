@@ -1,3 +1,4 @@
+import { coincideFila, prepararBusqueda } from "@/lib/busqueda-identificadores";
 import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { leerTodasLasFilas } from "@/lib/lectura-completa";
 import { contarEcfSinVinculo } from "@/lib/facturacion-sin-vinculo";
@@ -167,6 +168,7 @@ function FacturacionPage() {
   };
 
   const filtered = useMemo(() => {
+    const busqueda = prepararBusqueda(q);
     const list = facturas ?? [];
     return list.filter((f: any) => {
       if (vincFiltro !== "__all__") {
@@ -178,14 +180,7 @@ function FacturacionPage() {
       if (tipoFiltro !== "__all__" && f.tipo_comprobante !== tipoFiltro) return false;
       if (desde && f.fecha_emision < desde) return false;
       if (hasta && f.fecha_emision > hasta) return false;
-      if (q) {
-        const s = q.toLowerCase();
-        if (
-          !(f.encf ?? "").toLowerCase().includes(s) &&
-          !(f.cliente_razon_social ?? "").toLowerCase().includes(s) &&
-          !(f.cliente_rnc ?? "").toLowerCase().includes(s)
-        ) return false;
-      }
+      if (q && !coincideFila(busqueda, { textos: [f.cliente_razon_social], identificadores: [f.encf, f.cliente_rnc] })) return false;
       return true;
     }).sort((a: any, b: any) => {
       const fa = String(a.fecha_emision ?? ""), fb = String(b.fecha_emision ?? "");

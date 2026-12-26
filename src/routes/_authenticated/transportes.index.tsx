@@ -1,3 +1,4 @@
+import { coincideBusqueda, indiceIdentificadores, normalizarTextoBusqueda, prepararBusqueda } from "@/lib/busqueda-identificadores";
 import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { leerTodasLasFilas, leerPaginado } from "@/lib/lectura-completa";
 import { leerTarifasCliente } from "@/lib/transporte-tarifas-queries";
@@ -161,7 +162,12 @@ function Transportes() {
     onError: (e: any) => toast.error(e.message ?? "No se pudo mover"),
   });
 
-  const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const busqueda = useMemo(() => prepararBusqueda(q), [q]);
+  const indiceBusqueda = useMemo(() => new Map((data ?? []).map((t: any) => [t.id, {
+    texto: normalizarTextoBusqueda(JSON.stringify(t)),
+    identificadores: indiceIdentificadores([t.numero_viaje, t.placa_contenedor, t.contenedores_detalle, t.factura_numero, t.factura_costo_numero,
+      t.venta_numero_factura, t.pago_referencia, t.numero_control_pago, t.transportista_rnc, t.expedientes?.numero]),
+  }])), [data]);
   const filtered = (data ?? []).filter((t: any) => {
     const estados = estado === "todos" ? [] : estado.split(",");
     if (estados.length > 0 && !estados.includes(t.estado)) return false;
@@ -170,7 +176,8 @@ function Transportes() {
       const f = fechaViajePeriodo(t);
       if (!f || f < rango.desde || f > rango.hasta) return false;
     }
-    if (q && !norm(JSON.stringify(t)).includes(norm(q))) return false;
+    const indice = indiceBusqueda.get(t.id);
+    if (q && !coincideBusqueda(busqueda, indice?.texto ?? "", indice?.identificadores ?? "")) return false;
     return true;
   });
   const totales = totalesPeriodoTransportes(filtered as any[], ganancias);

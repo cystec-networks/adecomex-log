@@ -1,3 +1,4 @@
+import { coincideFila, prepararBusqueda } from "@/lib/busqueda-identificadores";
 import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
@@ -224,7 +225,7 @@ function CuentasPorPagarPage() {
 
 
   const { data: rowsRaw = [], isLoading } = useQuery({
-    queryKey: ["cxp", fEstado, fMoneda, fCategoria, fProveedor],
+    queryKey: ["cxp", fEstado, fMoneda, fCategoria],
     queryFn: async () => {
       let q = (supabase.from as any)("cuentas_por_pagar")
         .select("*")
@@ -232,14 +233,17 @@ function CuentasPorPagarPage() {
       if (fEstado !== "todos") q = q.eq("estado", fEstado);
       if (fMoneda !== "todas") q = q.eq("moneda", fMoneda);
       if (fCategoria !== "todas") q = q.eq("categoria", fCategoria);
-      if (fProveedor.trim()) q = q.ilike("proveedor_nombre", `%${fProveedor.trim()}%`);
       const { data, error } = await q;
       if (error) throw error;
       // Orden ascendente por No. Factura (orden natural: 2207 < 2249 < 10004).
       return ([...(data ?? [])] as Row[]).sort(cmpFactura);
     },
   });
-  const rows = rowsRaw;
+  // La búsqueda se aplica aquí para comparar NCF, RNC y número de factura sin espacios ni guiones.
+  const rows = useMemo(() => {
+    const busqueda = prepararBusqueda(fProveedor);
+    return (rowsRaw as Row[]).filter((r: any) => coincideFila(busqueda, { textos: [r.proveedor_nombre], identificadores: [r.ncf_proveedor, r.proveedor_rnc, r.numero_factura] }));
+  }, [rowsRaw, fProveedor]);
   const hayConvertir = useMemo(() => rows.some((r) => r.estado === "pagado" && !r.gasto_operativo_id), [rows]);
   const cuentaEditada: Row | null = editingId ? ((rows as Row[]).find((r) => r.id === editingId) ?? null) : null;
 
@@ -703,7 +707,7 @@ function CuentasPorPagarPage() {
             </div>
             <div className="flex-1 min-w-[200px]">
               <Label className="text-xs">Proveedor</Label>
-              <SearchInput value={fProveedor} onValueChange={setFProveedor} placeholder="Buscar por nombre…" />
+              <SearchInput value={fProveedor} onValueChange={setFProveedor} placeholder="Buscar proveedor, NCF, RNC o factura…" />
             </div>
             <ColumnasCxpMenu {...columnas} />
           </div>

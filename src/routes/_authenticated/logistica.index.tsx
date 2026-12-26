@@ -1,3 +1,4 @@
+import { coincideFila, prepararBusqueda } from "@/lib/busqueda-identificadores";
 import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { leerPaginado } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
@@ -80,10 +81,10 @@ function LogisticaIndex() {
     },
     onError: (e: any) => toast.error(e.message ?? "No se pudo mover a papelera"),
   });
-  const normalizar = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const busqueda = prepararBusqueda(q);
   const activasOnly = (search as { estado?: string }).estado === "activas";
   const filtered = operaciones
-    .filter((o: any) => !q || normalizar(`${o.numero} ${o.clientes?.nombre}`).includes(normalizar(q)))
+    .filter((o: any) => coincideFila(busqueda, { textos: [o.clientes?.nombre], identificadores: [o.numero, o.bl_awb, o.bl_hijo_numero, o.booking, o.contenedor, o.manifiesto_no] }))
     .filter((o: any) => !activasOnly || o.estado !== "arribo");
   const ordenEstados = [...ETAPAS_LOGISTICA.map((e) => e.codigo), "finalizadas"];
   const grupos = ordenEstados.map((estado) => [estado, filtered.filter((o: any) => estado === "finalizadas" ? ["completada", "cancelada"].includes(o.estado) : o.estado === estado)] as const)

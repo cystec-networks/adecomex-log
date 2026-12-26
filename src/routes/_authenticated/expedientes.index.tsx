@@ -31,7 +31,8 @@ import { ExpedientesTextoCompleto } from "@/components/expedientes-texto-complet
 import { ExpedientesPaginador } from "@/components/expedientes-paginador";
 import { claveGrupoExpediente, normalizarFilasPorPagina, paginarExpedientes } from "@/lib/expedientes-paginacion";
 import { ANCHOS_COLUMNAS_FIJAS, anchoTablaFija, COLUMNAS_ANTERIORES, COLUMNAS_MOVIBLES, coincidenciasEnCompletados, hayFiltrosListado, tonoAtrasoEta, type ColumnaExpediente } from "@/lib/listado-expedientes-presentacion";
-import { indiceBusquedaExpediente, leerExpedientesCompletos, normalizarBusqueda } from "@/lib/expedientes-busqueda";
+import { identificadoresExpediente, indiceBusquedaExpediente, leerExpedientesCompletos } from "@/lib/expedientes-busqueda";
+import { coincideBusqueda, indiceIdentificadores, normalizarTextoBusqueda, prepararBusqueda } from "@/lib/busqueda-identificadores";
 import { toast } from "sonner";
 import { ESTADO_LABEL, ESTADOS_FILTRO } from "@/lib/estados-expediente";
 import { CierreLoteBoton } from "@/components/cierre-expediente";
@@ -144,8 +145,12 @@ function Expedientes() {
     },
   });
 
-  const indiceBusqueda = useMemo(() => new Map((data ?? []).map(e => [e.id, indiceBusquedaExpediente(e)])), [data]);
-  const terminoBusqueda = normalizarBusqueda(q.trim());
+  // El listado nuevo busca en campos explícitos; el anterior, en la fila completa. Los códigos se comparan igual en ambos.
+  const indiceBusqueda = useMemo(() => new Map((data ?? []).map((e: any) => [e.id, {
+    texto: preview.activa ? indiceBusquedaExpediente(e) : normalizarTextoBusqueda(JSON.stringify(e)),
+    identificadores: indiceIdentificadores(identificadoresExpediente(e)),
+  }])), [data, preview.activa]);
+  const busqueda = useMemo(() => prepararBusqueda(q), [q]);
 
   const trashMut = useMutation({
     mutationFn: async (id: string) => {
@@ -238,9 +243,8 @@ function Expedientes() {
       const d = daysFromToday(e.fecha_compromiso);
       if (isNaN(d) || d < 0 || d > 7) return false;
     }
-    if (q && (preview.activa
-      ? !(indiceBusqueda.get(e.id) ?? "").includes(terminoBusqueda)
-      : !norm(JSON.stringify(e)).includes(norm(q)))) return false;
+    const indice = indiceBusqueda.get(e.id);
+    if (q && !coincideBusqueda(busqueda, indice?.texto ?? "", indice?.identificadores ?? "")) return false;
     return true;
   });
 

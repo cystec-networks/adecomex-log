@@ -1,6 +1,7 @@
 import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { useEffect, useRef, useState } from "react";
 import { sanitizeSearchTerm } from "@/lib/search-filter";
+import { compactarIdentificador, patronIdentificador, prepararBusqueda } from "@/lib/busqueda-identificadores";
 import { Loader2, FolderKanban, Inbox, FileCheck2, Truck, Users } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -65,38 +66,49 @@ export function GlobalSearch() {
     queryKey: ["global-search", debounced],
     enabled: debounced.length >= 2,
     queryFn: async (): Promise<Result[]> => {
-      const term = sanitizeSearchTerm(debounced);
-      if (!term) return [];
-      const q = `%${term}%`;
+      // Hasta ocho códigos pegados; cada uno se busca por separado.
+      const terminos = prepararBusqueda(debounced).terminos.slice(0, 8);
+      // Nombres: comparación normal. Códigos: además, sin espacios, guiones, puntos ni barras.
+      const filtro = (textos: string[], identificadores: string[]) => {
+        const partes: string[] = [];
+        for (const termino of terminos) {
+          const texto = sanitizeSearchTerm(termino.texto);
+          if (texto) for (const columna of [...textos, ...identificadores]) partes.push(`${columna}.ilike.%${texto}%`);
+          const patron = patronIdentificador(termino.compacto);
+          if (patron) for (const columna of identificadores) partes.push(`${columna}.imatch."${patron}"`);
+        }
+        return partes.join(",");
+      };
+      if (!filtro(["x"], ["y"])) return [];
       const [exp, sol, per, tra, cli] = await Promise.all([
         supabase
           .from("expedientes")
-          .select("id,numero,bl_awb,numero_dua,numero_vuce, cliente:clientes(nombre)")
+          .select("id,numero,bl_awb,numero_dua,numero_vuce,numeros_contenedores, cliente:clientes(nombre)")
           .is("eliminado_en", null)
-          .or(`numero.ilike.${q},bl_awb.ilike.${q},numero_dua.ilike.${q},numero_vuce.ilike.${q}`)
+          .or(filtro([], ["numero", "bl_awb", "numero_dua", "numero_vuce", "numeros_contenedores"]))
           .limit(5),
         supabase
           .from("solicitudes")
           .select("id,numero,origen,puerto_llegada, cliente:clientes(nombre)")
           .is("eliminado_en", null)
-          .or(`numero.ilike.${q},origen.ilike.${q},puerto_llegada.ilike.${q}`)
+          .or(filtro(["origen", "puerto_llegada"], ["numero"]))
           .limit(5),
         supabase
           .from("permisos")
           .select("id,numero,numero_resolucion,institucion_emisora")
           .is("eliminado_en", null)
-          .or(`numero.ilike.${q},numero_resolucion.ilike.${q},institucion_emisora.ilike.${q}`)
+          .or(filtro(["institucion_emisora"], ["numero", "numero_resolucion"]))
           .limit(5),
         supabase
           .from("transportes")
           .select("id,numero_viaje,placa_contenedor,transportista")
           .is("eliminado_en", null)
-          .or(`numero_viaje.ilike.${q},placa_contenedor.ilike.${q},transportista.ilike.${q}`)
+          .or(filtro(["transportista"], ["numero_viaje", "placa_contenedor"]))
           .limit(5),
         supabase
           .from("clientes")
           .select("id,nombre,rnc")
-          .or(`nombre.ilike.${q},rnc.ilike.${q}`)
+          .or(filtro(["nombre"], ["rnc"]))
           .limit(5),
       ]);
 
@@ -106,7 +118,10 @@ export function GlobalSearch() {
           id: e.id,
           kind: "expediente",
           primary: e.numero,
-          secondary: [(e as any).cliente?.nombre, e.bl_awb, e.numero_dua].filter(Boolean).join(" · "),
+          secondary: [(e as any).cliente?.nombre, e.bl_awb, e.numero_dua,
+            // El contenedor solo se muestra cuando es lo que se buscó.
+            terminos.some(t => t.compacto && compactarIdentificador(e.numeros_contenedores ?? "").includes(t.compacto)) ? e.numeros_contenedores : null,
+          ].filter(Boolean).join(" · "),
           href: `/expedientes/${e.id}`,
         });
       }

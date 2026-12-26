@@ -3,6 +3,7 @@ import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { textoPegadoEnLinea } from "@/lib/busqueda-identificadores";
 
 type SearchInputProps = Omit<ComponentProps<"input">, "className" | "onChange" | "type" | "value"> & {
   value: string;
@@ -14,7 +15,7 @@ type SearchInputProps = Omit<ComponentProps<"input">, "className" | "onChange" |
 
 /** Búsqueda controlada: la «×» y Escape limpian sin quitar el foco del campo. */
 export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(function SearchInput(
-  { value, onValueChange, onClear, className, inputClassName, onKeyDown, disabled, ...props },
+  { value, onValueChange, onClear, className, inputClassName, onKeyDown, onPaste, disabled, ...props },
   forwardedRef,
 ) {
   const localRef = useRef<HTMLInputElement | null>(null);
@@ -50,6 +51,17 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
         disabled={disabled}
         onChange={(event) => onValueChange(event.target.value)}
         onKeyDown={manejarTecla}
+        onPaste={(event) => {
+          onPaste?.(event);
+          const pegado = event.clipboardData.getData("text");
+          // Un campo de una línea uniría los códigos; se conservan separados por comas.
+          if (event.defaultPrevented || !/[\r\n]/.test(pegado)) return;
+          event.preventDefault();
+          const campo = event.currentTarget;
+          const inicio = campo.selectionStart ?? value.length;
+          const fin = campo.selectionEnd ?? value.length;
+          onValueChange(value.slice(0, inicio) + textoPegadoEnLinea(pegado) + value.slice(fin));
+        }}
         className={cn("pl-8 pr-8", inputClassName)}
       />
       {value.length > 0 && !disabled && (

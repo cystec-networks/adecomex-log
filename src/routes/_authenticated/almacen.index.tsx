@@ -1,3 +1,5 @@
+import { SearchInput } from "@/components/busqueda";
+import { coincideFila, prepararBusqueda } from "@/lib/busqueda-identificadores";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -59,11 +61,12 @@ function AlmacenPage() {
   });
 
   const filas = useMemo(() => {
-    const q = clienteFiltro.trim().toLowerCase();
+    const q = clienteFiltro.trim();
+    const busqueda = prepararBusqueda(q);
     return (stock ?? []).filter((s) => {
       if (almacenFiltro !== "todos" && s.almacen_id !== almacenFiltro) return false;
       if (soloExistencia && Number(s.cantidad_disponible) <= 0) return false;
-      if (q && !(s.expedientes?.clientes?.nombre ?? "").toLowerCase().includes(q)) return false;
+      if (q && !coincideFila(busqueda, { textos: [s.expedientes?.clientes?.nombre], identificadores: [s.expedientes?.numero] })) return false;
       return true;
     });
   }, [stock, almacenFiltro, clienteFiltro, soloExistencia]);
@@ -135,11 +138,13 @@ function AlmacenPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Input
-              className="h-8 w-52 text-xs"
-              placeholder="Filtrar por cliente…"
+            <SearchInput
+              className="h-8 w-60"
+              inputClassName="h-8 text-xs"
+              aria-label="Filtrar por cliente o Expediente"
+              placeholder="Filtrar por cliente o Expediente…"
               value={clienteFiltro}
-              onChange={(e) => setClienteFiltro(e.target.value)}
+              onValueChange={setClienteFiltro}
             />
             <div className="flex items-center gap-2">
               <Switch id="solo-exist" checked={soloExistencia} onCheckedChange={setSoloExistencia} />
