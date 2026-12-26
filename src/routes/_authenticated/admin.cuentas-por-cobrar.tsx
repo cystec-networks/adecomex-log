@@ -11,7 +11,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
 import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
-import { BotonResumenTabla, CuerpoResumenTabla, useResumenTabla } from "@/components/tabla-resumen";
+import { CuerpoResumenTabla, useResumenTabla } from "@/components/tabla-resumen";
+import { BarraAcciones, AccionBarra } from "@/components/barra-acciones";
 import type { ColumnaTabla } from "@/lib/tabla-columnas";
 import { useCurrentUser } from "@/lib/auth-hooks";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
 import { toast } from "@/lib/avisos";
-import { ChevronDown, ChevronRight, HandCoins, FileText } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, HandCoins, FileText } from "lucide-react";
 import { fmtLocalDate, daysFromToday } from "@/lib/dates";
 import { fmtRD } from "@/lib/facturas-ecf";
 
@@ -323,8 +324,10 @@ function CuentasPorCobrarPage() {
       <MarcoEncabezado className="flex flex-wrap items-center gap-2">
         <HandCoins className="h-5 w-5 text-primary" />
         <h1 className="text-2xl font-display font-bold">Cuentas por Cobrar</h1>
-        <BotonResumenTabla resumen={resumenSaldos} nombre="saldos" className="ml-auto" />
-        <Button onClick={() => abrirAplicar()}>Aplicar pago</Button>
+        <BarraAcciones nombre="Acciones de Cuentas por Cobrar" className="ml-auto"
+          principal={<AccionBarra nombre="Aplicar pago" icono={HandCoins} principal onClick={() => abrirAplicar()} />}
+          frecuentes={<AccionBarra nombre={resumenSaldos.abierto ? "Ocultar saldos" : "Mostrar saldos"} icono={resumenSaldos.abierto ? ChevronsDownUp : ChevronsUpDown} soloIcono aria-expanded={resumenSaldos.abierto} aria-controls={resumenSaldos.id} onClick={resumenSaldos.alternar} />}
+        />
       </MarcoEncabezado>
 
 

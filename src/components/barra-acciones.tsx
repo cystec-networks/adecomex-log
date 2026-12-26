@@ -7,19 +7,19 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/compon
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 
-/** Pilot only: navigation, permissions and mutations remain owned by each screen. */
-export function BarraAcciones({ nombre, principal, frecuentes, secundarias, mas }: {
-  nombre: string; principal: ReactNode; frecuentes?: ReactNode; secundarias?: ReactNode; mas: ReactNode;
+/** Common action bar (see root AGENTS.md): navigation, permissions and mutations remain owned by each screen. «Más» is omitted when the screen has nothing infrequent. */
+export function BarraAcciones({ nombre, principal, frecuentes, secundarias, mas, className }: {
+  nombre: string; principal: ReactNode; frecuentes?: ReactNode; secundarias?: ReactNode; mas?: ReactNode; className?: string;
 }) {
   return <TooltipProvider delayDuration={150}>
-    <div role="group" aria-label={nombre} className="barra-acciones flex shrink-0 items-center gap-1.5">
+    <div role="group" aria-label={nombre} className={cn("barra-acciones flex shrink-0 items-center gap-1.5", className)}>
       {principal}
       {frecuentes}
       {secundarias}
-      <DropdownMenu>
+      {mas && <DropdownMenu>
         <DropdownMenuTrigger asChild><Button variant="outline" size="sm" className="h-8 gap-1 px-2 text-[13px]" aria-label="Más acciones">Más<ChevronDown className="size-3.5" aria-hidden /></Button></DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="max-h-[min(28rem,80dvh)] overflow-y-auto">{mas}</DropdownMenuContent>
-      </DropdownMenu>
+      </DropdownMenu>}
     </div>
   </TooltipProvider>;
 }

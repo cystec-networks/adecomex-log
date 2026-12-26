@@ -13,7 +13,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
 import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
-import { BotonResumenTabla, CuerpoResumenTabla, useResumenTabla } from "@/components/tabla-resumen";
+import { CuerpoResumenTabla, useResumenTabla } from "@/components/tabla-resumen";
+import { BarraAcciones, AccionBarra } from "@/components/barra-acciones";
 import type { ColumnaTabla } from "@/lib/tabla-columnas";
 import { useCurrentUser } from "@/lib/auth-hooks";
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AlertTriangle, ClipboardList, Paperclip, Plus, Trash2, ExternalLink, Link2 } from "lucide-react";
+import { AlertTriangle, ChevronsDownUp, ChevronsUpDown, ClipboardList, Paperclip, Plus, Trash2, ExternalLink, Link2 } from "lucide-react";
 import { VincularFacturaDialog } from "@/components/vincular-factura-dialog";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/lib/avisos";
@@ -300,12 +301,10 @@ function FacturacionPage() {
             Registro interno de Comprobantes Fiscales Electrónicos ya emitidos y timbrados en la Oficina Virtual de la DGII.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <BotonResumenTabla resumen={resumen} nombre="aviso" />
-          <Button onClick={() => setOpenNew(true)}>
-            <Plus className="h-4 w-4" /> Nueva Factura e-CF
-          </Button>
-        </div>
+        <BarraAcciones nombre="Acciones de Facturación"
+          principal={<AccionBarra nombre="Nueva Factura e-CF" icono={Plus} principal onClick={() => setOpenNew(true)} />}
+          frecuentes={<AccionBarra nombre={resumen.abierto ? "Ocultar aviso" : "Mostrar aviso"} icono={resumen.abierto ? ChevronsDownUp : ChevronsUpDown} soloIcono aria-expanded={resumen.abierto} aria-controls={resumen.id} onClick={resumen.alternar} />}
+        />
       </MarcoEncabezado>
 
       <div className="flex flex-wrap items-center gap-2 text-xs" aria-label="Indicadores de vinculación">
