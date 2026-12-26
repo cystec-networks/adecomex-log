@@ -450,7 +450,7 @@ export function TransporteForm({ mode, id, expedienteId, controlInicial, embedde
         else nav({ to: "/transportes" });
       }
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message, { critico: true }),
   });
 
   useBorradorExpediente(form, embedded && loaded, save.isPending, () => save.mutateAsync(), save.isSuccess ? save.submittedAt : undefined);

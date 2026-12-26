@@ -396,7 +396,7 @@ function PanelRetenciones({ periodo, isAdmin, total }: { periodo: string; isAdmi
       setMonto(""); setCliente(""); setRef(""); setNotas("");
       invalidate();
     },
-    onError: (e: any) => toast.error(e?.message ?? "Error"),
+    onError: (e: any) => toast.error(e?.message ?? "Error", { critico: true }),
   });
 
   const update = useMutation({
@@ -412,7 +412,7 @@ function PanelRetenciones({ periodo, isAdmin, total }: { periodo: string; isAdmi
       setEditingId(null); setEditRow({});
       invalidate();
     },
-    onError: (e: any) => toast.error(e?.message ?? "Error"),
+    onError: (e: any) => toast.error(e?.message ?? "Error", { critico: true }),
   });
 
   const remove = useMutation({
@@ -580,7 +580,7 @@ function PanelAjustes({
       if (error) throw error;
     },
     onSuccess: () => { toast.success("Declaración guardada"); onSaved(); },
-    onError: (e: any) => toast.error(e?.message ?? "Error"),
+    onError: (e: any) => toast.error(e?.message ?? "Error", { critico: true }),
   });
 
   return (

@@ -271,7 +271,7 @@ export function PermisoForm({ mode, id, expedienteId, ordenId, embedded = false,
         else nav({ to: "/permisos" });
       }
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message, { critico: true }),
   });
 
   useBorradorExpediente(form, embedded && loaded, save.isPending || uploading, () => save.mutateAsync(), save.isSuccess ? save.submittedAt : undefined);

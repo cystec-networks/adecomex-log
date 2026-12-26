@@ -98,7 +98,7 @@ export function EscanearPagoPuerto({ expedienteId, documento, onDone }: { expedi
       qc.invalidateQueries({ queryKey: ["factura-ecf-edit"] });
       if (r.aviso) toast.warning(r.aviso, { duration: 12000 }); else toast.success(`Costo guardado y PDF vinculado · ${r.codigo}`);
       setOpen(false); reset();
-    }, onError: (e) => { toast.error(e.message); if (e.message.includes("El archivo ya está cargado")) setMensajeDuplicado(e.message); },
+    }, onError: (e) => { toast.error(e.message, { critico: true }); if (e.message.includes("El archivo ya está cargado")) setMensajeDuplicado(e.message); },
   });
   const iniciado = useRef(false);
   useEffect(() => { if (documento && !iniciado.current) { iniciado.current = true; analizar.mutate(); } }, [documento]);

@@ -173,7 +173,7 @@ export function TabRecepcion({ expedienteId }: { expedienteId: string }) {
       qc.invalidateQueries({ queryKey: ["incidencias", expedienteId] });
       setOpen(false);
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message, { critico: true }),
   });
 
   const setLinea = (idx: number, patch: Partial<Linea>) =>

@@ -123,7 +123,7 @@ export function ProductosCard({
       setOpen(false); setEditingId(null); setF(emptyForm);
       if (!local) invalidate();
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message, { critico: true }),
   });
 
   const eliminar = useMutation({

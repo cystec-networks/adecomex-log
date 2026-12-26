@@ -552,7 +552,7 @@ function ControlesGuardadoHeader({ expedienteId, compacto = false, soloGuardar =
           size={compacto ? "sm" : "default"}
           className={compacto ? "relative w-24 shrink-0 px-3" : "relative w-32 shrink-0 px-3"}
           disabled={!registro?.hayCambios || registro?.pendiente}
-          onClick={() => { void registro?.guardar().catch(() => toast.error("No se pudieron guardar todos los cambios; revisa los datos pendientes.")); }}
+          onClick={() => { void registro?.guardar().catch(() => toast.error("No se pudieron guardar todos los cambios; revisa los datos pendientes.", { critico: true })); }}
           title={!registro?.hayCambios ? "Sin cambios" : "Guardar cambios de todas las fichas"}
           aria-label="Guardar cambios"
         >
@@ -1666,7 +1666,7 @@ function DetalleExpediente() {
             <div ref={panelDos ? observarFilaEstado : undefined} data-nivel-estado={panelDos ? nivelEstado : undefined} className={panelDos ? "expediente-header-state panel-dos-fila-estado flex min-w-0 items-center gap-2 overflow-hidden" : "expediente-header-state grid min-w-0 grid-cols-[auto_minmax(0,1fr)_2rem] items-center gap-1.5"}>
               {!panelDos && <Label className="mb-0 whitespace-nowrap text-xs text-muted-foreground md:text-sm">Estado:</Label>}
               {barraPrevia ? <DropdownMenu modal={false}>
-                {panelDos ? <Tooltip><TooltipTrigger asChild><DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm" aria-label={`Estado del expediente: ${ESTADO_LABEL[expData.estado]}. Pulsa para cambiarlo`} data-estado={expData.estado} className="panel-dos-estado h-7 min-w-0 shrink-0 gap-1 px-2 text-xs">{etiquetasFilaEstado(nivelEstado, 0, 0, 0).estadoConRotulo && <span className="text-[11px] font-normal text-muted-foreground">Estado:</span>}<span className="truncate font-bold">{ESTADO_LABEL[expData.estado]}</span><ChevronDown className="h-3.5 w-3.5 shrink-0" /></Button></DropdownMenuTrigger></TooltipTrigger><TooltipContent>Estado del expediente. Pulsa para cambiarlo</TooltipContent></Tooltip>
+                {panelDos ? <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm" aria-label={`Estado del expediente: ${ESTADO_LABEL[expData.estado]}. Pulsa para cambiarlo`} data-estado={expData.estado} className="panel-dos-estado h-7 min-w-0 shrink-0 gap-1 px-2 text-xs">{etiquetasFilaEstado(nivelEstado, 0, 0, 0).estadoConRotulo && <span className="text-[11px] font-normal text-muted-foreground">Estado:</span>}<span className="truncate font-bold">{ESTADO_LABEL[expData.estado]}</span><ChevronDown className="h-3.5 w-3.5 shrink-0" /></Button></DropdownMenuTrigger>
                 : <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm" aria-label="Estado del expediente" className="h-8 min-w-0 justify-between text-xs"><span className="truncate">{ESTADO_LABEL[expData.estado]}</span><ChevronDown className="ml-1 h-3.5 w-3.5 shrink-0" /></Button></DropdownMenuTrigger>}
                 <DropdownMenuContent align="start" className="max-h-[70vh] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto">
                   {(!modoEdicion || !canEditExpediente) && <DropdownMenuLabel className="whitespace-normal text-xs font-normal text-muted-foreground">{canEditExpediente ? "Pulsa Editar para cambiar el estado" : "No tienes permiso para cambiar el estado"}</DropdownMenuLabel>}
@@ -2963,7 +2963,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
     },
     onError: async (e: any) => {
       if (e?.message === "Tasa Oficial DGA requerida") return; // ya se notificó con scroll al campo
-      toast.error(await avisoDuplicadoExpediente(e, form, exp.id) ?? e.message, { duration: 10000 });
+      toast.error(await avisoDuplicadoExpediente(e, form, exp.id) ?? e.message, { critico: true });
     },
   });
 
@@ -3089,7 +3089,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
     if (save.isError) {
       setEstadoGuardado("error");
       const msg = String((save.error as any)?.message ?? "");
-      toast.error(msg.startsWith("Expediente Completado") ? msg : "✗ No se pudo guardar, intenta de nuevo");
+      toast.error(msg.startsWith("Expediente Completado") ? msg : "✗ No se pudo guardar, intenta de nuevo", { critico: true });
       const t = setTimeout(() => setEstadoGuardado(null), 6000);
       return () => clearTimeout(t);
     }
@@ -3293,11 +3293,11 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
         setNumeroRespaldo(true);
         setForm((f) => (String(f.numero ?? "").trim() ? f : { ...f, numero: sugerido }));
         setCamposFaltantes((prev) => new Set(prev).add("req-numero"));
-        toast.error(AVISO_NUMERO_RESPALDO, { duration: 12000 });
+        toast.error(AVISO_NUMERO_RESPALDO, { critico: true });
         setTimeout(() => document.getElementById("req-numero")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
         return;
       }
-      toast.error(await avisoDuplicadoExpediente(e, form) ?? e.message, { duration: 10000 });
+      toast.error(await avisoDuplicadoExpediente(e, form) ?? e.message, { critico: true });
     },
   });
 
@@ -8319,18 +8319,11 @@ function ForzarRegresoEstadoDialog({
         if (!v) { setDestino(""); setMotivo(""); }
       }}
     >
-      {!sinTrigger && <TooltipProvider delayDuration={200}>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <DialogTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Cambiar estado" title="Cambiar estado" className="h-8 w-8 shrink-0 text-foreground">
-                <Pencil className="h-3.5 w-3.5" />
-              </Button>
-            </DialogTrigger>
-          </TooltipTrigger>
-          <TooltipContent>Cambiar estado</TooltipContent>
-        </Tooltip>
-      </TooltipProvider>}
+      {!sinTrigger && <DialogTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label="Cambiar estado" title="Cambiar estado" className="h-8 w-8 shrink-0 text-foreground">
+          <Pencil className="h-3.5 w-3.5" />
+        </Button>
+      </DialogTrigger>}
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Cambiar estado del expediente</DialogTitle>

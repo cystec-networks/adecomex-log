@@ -435,7 +435,7 @@ function DetalleLogistica() {
     }
     await guardarContenedores(id);
     await logAuditoria(id, "editado");
-  }, onSuccess: () => { toast.success("Cambios guardados"); setModoEdicion(false); qc.invalidateQueries({ queryKey: ["operacion-logistica", id] }); qc.invalidateQueries({ queryKey: ["contenedores-logistica", id] }); qc.invalidateQueries({ queryKey: ["operaciones-logistica"] }); qc.invalidateQueries({ queryKey: ["auditoria-logistica", id] }); history.replaceState(null, "", `/logistica/${id}`); }, onError: (e: any) => toast.error(e.message) });
+  }, onSuccess: () => { toast.success("Cambios guardados"); setModoEdicion(false); qc.invalidateQueries({ queryKey: ["operacion-logistica", id] }); qc.invalidateQueries({ queryKey: ["contenedores-logistica", id] }); qc.invalidateQueries({ queryKey: ["operaciones-logistica"] }); qc.invalidateQueries({ queryKey: ["auditoria-logistica", id] }); history.replaceState(null, "", `/logistica/${id}`); }, onError: (e: any) => toast.error(e.message, { critico: true }) });
 
   const createMut = useMutation({ mutationFn: async () => {
     if (!form) throw new Error("Formulario incompleto.");
@@ -471,7 +471,7 @@ function DetalleLogistica() {
     }
     await logAuditoria(newId, "creado");
     return data;
-  }, onSuccess: (data) => { toast.success("Operación creada"); qc.invalidateQueries({ queryKey: ["operaciones-logistica"] }); nav({ to: "/logistica/$id", params: { id: data.id }, search: { nuevo: "1" } }); }, onError: (e: any) => toast.error(e.message) });
+  }, onSuccess: (data) => { toast.success("Operación creada"); qc.invalidateQueries({ queryKey: ["operaciones-logistica"] }); nav({ to: "/logistica/$id", params: { id: data.id }, search: { nuevo: "1" } }); }, onError: (e: any) => toast.error(e.message, { critico: true }) });
 
   const completarEtapa = useMutation({ mutationFn: async (etapaId: string) => {
     const currentIndex = etapas.findIndex((e) => e.id === etapaId);

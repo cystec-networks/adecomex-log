@@ -6,12 +6,16 @@ export const DURACION_AVISO: Record<TipoAviso, number> = {
   success: 3000,
   info: 4000,
   warning: 6000,
-  error: Infinity,
+  error: 10000,
   loading: Infinity,
 };
 
-export function duracionAviso(tipo: TipoAviso): number {
-  return DURACION_AVISO[tipo];
+export function duracionAviso(tipo: TipoAviso, critico = false): number {
+  return tipo === "error" && critico ? Infinity : DURACION_AVISO[tipo];
+}
+
+export function debeCerrarErrorAlCambiarPantalla(critico: boolean): boolean {
+  return !critico;
 }
 
 export function textoAvisoAgrupado(mensaje: string, cantidad: number): string {

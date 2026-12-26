@@ -66,6 +66,7 @@ export function PlantillaEditor({
       type="button"
       variant={active ? "secondary" : "ghost"}
       size="sm"
+      iconOnly
       className="h-8 w-8 p-0"
       title={title}
       onClick={onClick}

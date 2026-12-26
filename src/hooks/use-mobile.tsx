@@ -11,8 +11,14 @@ export function useIsMobile(breakpoint = MOBILE_BREAKPOINT) {
       setIsMobile(window.innerWidth < breakpoint);
     };
     mql.addEventListener("change", onChange);
+    window.addEventListener("resize", onChange);
+    window.visualViewport?.addEventListener("resize", onChange);
     setIsMobile(window.innerWidth < breakpoint);
-    return () => mql.removeEventListener("change", onChange);
+    return () => {
+      mql.removeEventListener("change", onChange);
+      window.removeEventListener("resize", onChange);
+      window.visualViewport?.removeEventListener("resize", onChange);
+    };
   }, [breakpoint]);
 
   return !!isMobile;

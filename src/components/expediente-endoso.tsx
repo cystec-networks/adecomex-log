@@ -117,7 +117,7 @@ export function EndosoSection({ expedienteId, clienteOriginal, editable, solicit
       setEndosadoId(id); setNuevoCli(null);
       toast.success("Cliente creado");
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message, { critico: true }),
   });
 
   const guardar = useMutation({
@@ -155,7 +155,7 @@ export function EndosoSection({ expedienteId, clienteOriginal, editable, solicit
       qc.invalidateQueries({ queryKey: ["expedientes"] });
       toast.success("Endoso guardado");
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message, { critico: true }),
   });
 
   const endosoPendiente = editable && (Boolean(file) || endosadoId !== (endoso?.consignatario_endosado_id ?? "") || fecha !== (endoso?.fecha_endoso ?? "") || obs !== (endoso?.observaciones ?? ""));

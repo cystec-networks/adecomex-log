@@ -182,7 +182,7 @@ export function ChecklistHitos({ expedienteId }: { expedienteId: string }) {
       qc.invalidateQueries({ queryKey: ["expediente-hitos", expedienteId] });
       qc.invalidateQueries({ queryKey: ["reminders"] });
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message, { critico: true }),
   });
 
   const [guardando, setGuardando] = useState(false);

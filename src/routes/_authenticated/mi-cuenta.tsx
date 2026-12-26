@@ -93,15 +93,15 @@ function MiCuenta() {
           <form onSubmit={submit} className="space-y-4">
             <div className="space-y-1.5">
               <Label>Contraseña actual</Label>
-              <CampoContrasena autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
+              <CampoContrasena aria-label="Contraseña actual" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
             </div>
             <div className="space-y-1.5">
               <Label>Nueva contraseña</Label>
-              <CampoContrasena autoComplete="new-password" value={pwd} onChange={(e) => setPwd(e.target.value)} required minLength={8} />
+              <CampoContrasena aria-label="Nueva contraseña" autoComplete="new-password" value={pwd} onChange={(e) => setPwd(e.target.value)} required minLength={8} />
             </div>
             <div className="space-y-1.5">
               <Label>Confirmar nueva contraseña</Label>
-              <CampoContrasena autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={8} />
+              <CampoContrasena aria-label="Confirmar nueva contraseña" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={8} />
             </div>
             <div className="flex items-center justify-end">
               <Button type="submit" disabled={loading}>
@@ -127,7 +127,7 @@ function FirmaCorreoCard({ profile }: { profile: { id: string; nombre: string; f
       .update({ firma_nombre: nombre.trim() || null, firma_cargo: cargo.trim() || null })
       .eq("id", profile.id);
     setSaving(false);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(error.message, { critico: true });
     toast.success("Firma de correo guardada");
   };
   return (

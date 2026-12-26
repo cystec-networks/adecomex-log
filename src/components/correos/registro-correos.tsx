@@ -245,9 +245,9 @@ export function RegistroCorreos({ filtroInicial, correoDestacado }: { filtroInic
                         {pendientes.length > 0 && <div data-correo-casillas className="w-0 min-w-full rounded-md border border-warning/40 bg-warning/10 px-1 py-0.5">
                           {pendientes.map((p) => (
                             <div key={p.storage_path} data-correo-casilla className="flex items-center gap-0.5">
-                              <Tooltip><TooltipTrigger asChild><span className="inline-flex shrink-0">
+                              <span className="inline-flex shrink-0">
                                 <DocumentoPreviewButton path={p.storage_path} nombreOriginal={p.nombre} tipoDocumento={p.tipo} expedienteNumero={c.expediente_numero} size="icon" variant="ghost" className="h-6 w-6" title={`Ver ${p.nombre}`}><Eye className="h-3.5 w-3.5" /></DocumentoPreviewButton>
-                              </span></TooltipTrigger><TooltipContent>Ver</TooltipContent></Tooltip>
+                              </span>
                               <Tooltip><TooltipTrigger asChild>
                                 <Button size="icon" variant="ghost" className="h-6 w-6 shrink-0" aria-label={`Reemplazar el archivo de ${p.tipo} por ${p.nombre}`} disabled={decidir.isPending} data-correo-reemplazar onClick={() => setReemplazo({ registroId: c.id, ruta: p.storage_path, nombre: p.nombre, tipo: p.tipo, expedienteId: c.expediente_id ?? null })}><Replace className="h-3.5 w-3.5" /></Button>
                               </TooltipTrigger><TooltipContent>Reemplazar</TooltipContent></Tooltip>

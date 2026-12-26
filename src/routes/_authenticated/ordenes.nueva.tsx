@@ -91,7 +91,7 @@ function NuevaOrden() {
       toast.success(`Orden ${o.numero} creada`);
       nav({ to: "/ordenes/$id", params: { id: o.id } });
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message, { critico: true }),
   });
 
   if (roles && !canEdit) {

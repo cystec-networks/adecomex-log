@@ -24,7 +24,7 @@ export function TamanoInterfazControl({ interfaz }: { interfaz: ReturnType<typeo
   };
   return <DropdownMenu>
     <DropdownMenuTrigger asChild>
-      <Button variant="ghost" size="sm" className={`h-8 shrink-0 gap-1 text-[12px] ${interfaz.activa ? "w-8 px-0" : "px-2"}`} aria-label="Tamaño de interfaz" title={interfaz.activa ? `Tamaño de interfaz: ${ETIQUETAS_TAMANO[interfaz.tamano]}` : "Tamaño de interfaz y modo de escritorio"}>
+      <Button variant="ghost" size="sm" iconOnly={interfaz.activa} className={`h-8 shrink-0 gap-1 text-[12px] ${interfaz.activa ? "w-8 px-0" : "px-2"}`} aria-label="Tamaño de interfaz" title={interfaz.activa ? `Tamaño de interfaz: ${ETIQUETAS_TAMANO[interfaz.tamano]}` : "Tamaño de interfaz y modo de escritorio"}>
         <Rows3 className="size-3.5" />
         {!interfaz.activa && <><span>Diseño adaptable</span><ChevronDown className="size-3" /></>}
       </Button>

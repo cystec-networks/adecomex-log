@@ -7,6 +7,7 @@ import { toast } from "@/lib/avisos";
 import { CheckCircle2, ChevronDown, CircleSlash, Lock, RotateCcw, XCircle, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { AccionBarra } from "@/components/barra-acciones";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Textarea } from "@/components/ui/textarea";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -161,7 +162,7 @@ export function RequisitosCierrePanel({ exp, onIrFicha, accionHost = null, accio
   const permiteReabrir = puedeReabrir(roles);
   const pendientesSnap: string[] = Array.isArray(snap?.pendientes) ? snap.pendientes : [];
 
-  const accionCompletar = permiteCompletar && <span className="inline-flex" title={completado ? "El expediente ya está Completado" : !ev ? "Revisando requisitos de cierre" : undefined}><Button type="button" size="sm" className={accionesEnBarra ? "h-8" : "h-7"}
+  const accionCompletar = permiteCompletar && <span className="inline-flex"><Button type="button" size="sm" className={accionesEnBarra ? "h-8" : "h-7"}
     variant={!completado && ev ? "default" : "outline"} disabled={completado || !ev}
     title={completado ? "El expediente ya está Completado" : !ev ? "Revisando requisitos de cierre" : undefined}
     onClick={() => { setMotivo(""); setDialogo("completar"); }}>
@@ -294,12 +295,14 @@ export function CierreLoteBoton({ className, barraAcciones = false }: { classNam
   const { data: roles } = useMyRoles();
   const [abierto, setAbierto] = useState(false);
   if (!puedeCompletar(roles)) return null;
-  const boton = <Button size="sm" variant="outline" className={className} onClick={() => setAbierto(true)} aria-label="Completar en lote" title="Completar Expedientes Facturados en lote, con vista previa">
-    <CheckCircle2 className="mr-1 h-4 w-4" /><span className={barraAcciones ? "barra-accion-texto" : undefined}>Completar en lote</span>
-  </Button>;
+  const boton = barraAcciones
+    ? <AccionBarra nombre="Completar en lote" icono={CheckCircle2} className={className} onClick={() => setAbierto(true)} />
+    : <Button size="sm" variant="outline" className={className} onClick={() => setAbierto(true)} aria-label="Completar en lote">
+      <CheckCircle2 className="mr-1 h-4 w-4" />Completar en lote
+    </Button>;
   return (
     <>
-      {barraAcciones ? <Tooltip><TooltipTrigger asChild>{boton}</TooltipTrigger><TooltipContent>Completar en lote · con vista previa</TooltipContent></Tooltip> : boton}
+      {boton}
       {abierto && <CierreLoteDialog onClose={() => setAbierto(false)} esAdmin={puedeReabrir(roles)} />}
     </>
   );

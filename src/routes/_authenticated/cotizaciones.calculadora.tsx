@@ -781,7 +781,7 @@ function CalculadoraRapida() {
       toast.success("Cálculo guardado");
       qc.invalidateQueries({ queryKey: ["calculos-pre-liquidacion"] });
     } catch (e: any) {
-      toast.error(e.message ?? "No se pudo guardar el cálculo");
+      toast.error(e.message ?? "No se pudo guardar el cálculo", { critico: true });
     } finally {
       setGuardando(false);
     }

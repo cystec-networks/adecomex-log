@@ -50,6 +50,7 @@ export function EmailButton({
         type="button"
         variant="ghost"
         size="sm"
+        iconOnly
         onClick={handleClick}
         title={title}
         aria-label={title}

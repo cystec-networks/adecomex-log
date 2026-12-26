@@ -4,10 +4,11 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -19,6 +20,7 @@ import { esFalloModuloDinamico, instalarRecuperacionModulos, recargarPorModuloDe
 import { instalarLimpiezaCachePdf } from "@/lib/pdf-cache-sesion";
 import { bloqueoActual } from "@/lib/sesion-reingreso";
 import { alCerrarseSesionSola, resolverBloqueoPorSesion } from "@/lib/sesion-verificacion";
+import { cerrarErroresAlCambiarPantalla } from "@/lib/avisos";
 
 function NotFoundComponent() {
   return (
@@ -122,6 +124,14 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  const pathname = useRouterState({ select: (r) => r.location.pathname });
+  const rutaAnterior = useRef(pathname);
+
+  useEffect(() => {
+    if (rutaAnterior.current === pathname) return;
+    rutaAnterior.current = pathname;
+    cerrarErroresAlCambiarPantalla();
+  }, [pathname]);
 
   useEffect(() => {
     let usuarioPrevio: string | null | undefined;

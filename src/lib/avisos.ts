@@ -1,43 +1,48 @@
 import type { ReactNode } from "react";
 import { toast as sonner, type ExternalToast, type ToastT } from "sonner";
-import { duracionAviso, textoAvisoAgrupado, type TipoAviso } from "./avisos-reglas";
+import { debeCerrarErrorAlCambiarPantalla, duracionAviso, textoAvisoAgrupado, type TipoAviso } from "./avisos-reglas";
 
 type MensajeAviso = ReactNode | (() => ReactNode);
+export type OpcionesAviso = ExternalToast & { critico?: boolean };
 type GrupoAviso = { id: string | number; cantidad: number };
 
 const grupos = new Map<string, GrupoAviso>();
+const registrados = new Map<string | number, { tipo: TipoAviso; critico: boolean }>();
 let correlativo = 0;
 
-function claveAviso(tipo: TipoAviso, mensaje: MensajeAviso, data?: ExternalToast): string | null {
+function claveAviso(tipo: TipoAviso, mensaje: MensajeAviso, data?: OpcionesAviso): string | null {
   if (tipo === "loading" || data?.id !== undefined || typeof mensaje !== "string") return null;
   if (data?.description !== undefined && typeof data.description !== "string") return null;
-  return `${tipo}\u0000${mensaje}\u0000${data?.description ?? ""}`;
+  return `${tipo}\u0000${data?.critico ? "critico" : "normal"}\u0000${mensaje}\u0000${data?.description ?? ""}`;
 }
 
-function mostrar(tipo: TipoAviso, mensaje: MensajeAviso, data: ExternalToast = {}): string | number {
+function mostrar(tipo: TipoAviso, mensaje: MensajeAviso, data: OpcionesAviso = {}): string | number {
+  const { critico = false, ...datos } = data;
   const clave = claveAviso(tipo, mensaje, data);
   const anterior = clave ? grupos.get(clave) : undefined;
   const cantidad = anterior ? anterior.cantidad + 1 : 1;
-  const id = data.id ?? anterior?.id ?? (clave ? `aviso-${++correlativo}` : undefined);
-  if (clave) grupos.set(clave, { id: id ?? `aviso-${correlativo}`, cantidad });
+  const id = datos.id ?? anterior?.id ?? `aviso-${++correlativo}`;
+  if (clave) grupos.set(clave, { id, cantidad });
+  registrados.set(id, { tipo, critico });
 
   const limpiarGrupo = () => {
+    registrados.delete(id);
     if (!clave) return;
     const actual = grupos.get(clave);
     if (actual && actual.id === id) grupos.delete(clave);
   };
   const opciones: ExternalToast = {
-    ...data,
-    ...(id !== undefined ? { id } : {}),
-    duration: duracionAviso(tipo),
-    closeButton: data.closeButton ?? true,
+    ...datos,
+    id,
+    duration: duracionAviso(tipo, critico),
+    closeButton: datos.closeButton ?? true,
     onDismiss: (aviso: ToastT) => {
       limpiarGrupo();
-      data.onDismiss?.(aviso);
+      datos.onDismiss?.(aviso);
     },
     onAutoClose: (aviso: ToastT) => {
       limpiarGrupo();
-      data.onAutoClose?.(aviso);
+      datos.onAutoClose?.(aviso);
     },
   };
   const titulo = typeof mensaje === "string" ? textoAvisoAgrupado(mensaje, cantidad) : mensaje;
@@ -54,22 +59,30 @@ function mostrar(tipo: TipoAviso, mensaje: MensajeAviso, data: ExternalToast = {
 }
 
 function dismiss(id?: number | string): string | number {
-  if (id === undefined) grupos.clear();
+  if (id === undefined) { grupos.clear(); registrados.clear(); }
   else {
+    registrados.delete(id);
     for (const [clave, grupo] of grupos) if (grupo.id === id) grupos.delete(clave);
   }
   return sonner.dismiss(id);
 }
 
+/** Al cambiar de pantalla solo se retiran los errores ordinarios; los críticos conservan su contexto. */
+export function cerrarErroresAlCambiarPantalla(): void {
+  for (const [id, aviso] of registrados) {
+    if (aviso.tipo === "error" && debeCerrarErrorAlCambiarPantalla(aviso.critico)) dismiss(id);
+  }
+}
+
 export const toast = Object.assign(
-  (mensaje: MensajeAviso, data?: ExternalToast) => mostrar("default", mensaje, data),
+  (mensaje: MensajeAviso, data?: OpcionesAviso) => mostrar("default", mensaje, data),
   {
-    success: (mensaje: MensajeAviso, data?: ExternalToast) => mostrar("success", mensaje, data),
-    info: (mensaje: MensajeAviso, data?: ExternalToast) => mostrar("info", mensaje, data),
-    warning: (mensaje: MensajeAviso, data?: ExternalToast) => mostrar("warning", mensaje, data),
-    error: (mensaje: MensajeAviso, data?: ExternalToast) => mostrar("error", mensaje, data),
-    loading: (mensaje: MensajeAviso, data?: ExternalToast) => mostrar("loading", mensaje, data),
-    message: (mensaje: MensajeAviso, data?: ExternalToast) => mostrar("message", mensaje, data),
+    success: (mensaje: MensajeAviso, data?: OpcionesAviso) => mostrar("success", mensaje, data),
+    info: (mensaje: MensajeAviso, data?: OpcionesAviso) => mostrar("info", mensaje, data),
+    warning: (mensaje: MensajeAviso, data?: OpcionesAviso) => mostrar("warning", mensaje, data),
+    error: (mensaje: MensajeAviso, data?: OpcionesAviso) => mostrar("error", mensaje, data),
+    loading: (mensaje: MensajeAviso, data?: OpcionesAviso) => mostrar("loading", mensaje, data),
+    message: (mensaje: MensajeAviso, data?: OpcionesAviso) => mostrar("message", mensaje, data),
     dismiss,
     custom: sonner.custom,
     promise: sonner.promise,

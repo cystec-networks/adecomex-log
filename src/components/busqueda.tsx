@@ -65,16 +65,19 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
         className={cn("pl-8 pr-8", inputClassName)}
       />
       {value.length > 0 && !disabled && (
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-xs"
+          iconOnly
           aria-label="Limpiar búsqueda"
           title="Limpiar búsqueda"
-          className="absolute right-1.5 top-1/2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute right-1.5 top-1/2 size-6 -translate-y-1/2 rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"
           onMouseDown={(event) => event.preventDefault()}
           onClick={limpiar}
         >
           <span aria-hidden="true" className="text-lg leading-none">×</span>
-        </button>
+        </Button>
       )}
     </div>
   );
