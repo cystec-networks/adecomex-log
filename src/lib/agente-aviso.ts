@@ -5,6 +5,9 @@ export const AGENTE_MENSAJES = "agente-mensajes:v1";
 export const AGENTE_AVISO_MS = 8000;
 export type AvisoAgente = { id: string; texto: string; href: string };
 export function mensajesAgenteActivos(valor: unknown): boolean { return valor !== false; }
+export function puedeAnimarAgente(activado: boolean, reducirMovimiento: boolean, pestanaActiva: boolean) {
+  return activado && !reducirMovimiento && pestanaActiva;
+}
 export function elegirAvisoAgente(reminders: Reminder[], viajes: FilaViajeFacturado[]): AvisoAgente | null {
   const orden = { critica: 0, alta: 1, media: 2 };
   const r = [...reminders].sort((a, b) => orden[a.severity] - orden[b.severity])[0];

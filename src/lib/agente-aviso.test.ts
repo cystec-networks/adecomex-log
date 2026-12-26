@@ -1,9 +1,17 @@
 import { describe, it, expect } from "vitest";
-import { avisoVigente, colocarBurbuja, elegirAvisoAgente, mensajesAgenteActivos, puedeMostrarAviso, seSolapan } from "./agente-aviso";
+import { avisoVigente, colocarBurbuja, elegirAvisoAgente, mensajesAgenteActivos, puedeAnimarAgente, puedeMostrarAviso, seSolapan } from "./agente-aviso";
 import type { Reminder } from "./reminders-reglas";
 
 const aviso: Reminder = { id: "correo:1", kind: "solicitud_correo_pendiente", severity: "critica", title: "Solicitud pendiente en Correos", detail: "", href: "/expedientes/correo", createdAt: "2026-12-26" };
 describe("avisos discretos del Agente", () => {
+  it("permite el saludo solo con pestaña activa e interruptor encendido", () => {
+    expect(puedeAnimarAgente(true, false, true)).toBe(true);
+    expect(puedeAnimarAgente(true, false, false)).toBe(false);
+    expect(puedeAnimarAgente(false, false, true)).toBe(false);
+  });
+  it("reducir movimiento impide el saludo incluso con avisos", () => {
+    expect(puedeAnimarAgente(true, true, true)).toBe(false);
+  });
   it("sin avisos reales no muestra nada", () => expect(elegirAvisoAgente([], [])).toBeNull());
   it("reutiliza texto y destino del aviso existente", () => expect(elegirAvisoAgente([aviso], [])).toEqual({ id: aviso.id, texto: aviso.title, href: aviso.href }));
   it("reutiliza la regla de viaje entregado y parcialmente facturado", () => {
