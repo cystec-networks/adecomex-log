@@ -27,6 +27,7 @@ import { z } from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
+import { etiquetaTransporteVia, notasTransporteCompartido, transportesCompartidos, transportesVia } from "@/lib/rentabilidad-transporte";
 import { autoguardaProductoCorrecto, cambioProductoCorrecto } from "@/lib/producto-correcto-rectificacion";
 import { mensajeDuplicadoExpediente } from "@/lib/expediente-duplicados";
 import { AVISO_NUMERO_RESPALDO, esFalloNumeracionAutomatica, sugerirNumeroExpediente } from "@/lib/numero-expediente-respaldo";
@@ -4778,8 +4779,8 @@ function RentabilidadCard({ expedienteId }: { expedienteId: string }) {
     enabled: allowed,
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("v_rentabilidad_expediente" as any)
-        .select("total_facturado,total_costos_reales,total_gastos,margen_real,margen_pct")
+        .from("v_rentabilidad_expediente_transporte" as any)
+        .select("total_facturado,total_costos_reales,total_gastos,margen_real,margen_pct,ingreso_transporte,ingreso_cedido,transportes_via,transportes_compartidos")
         .eq("expediente_id", expedienteId)
         .maybeSingle();
       if (error) throw error;
@@ -4793,6 +4794,13 @@ function RentabilidadCard({ expedienteId }: { expedienteId: string }) {
   const gastos = Number(data?.total_gastos ?? 0);
   const margen = Number(data?.margen_real ?? 0);
   const pct = data?.margen_pct == null ? null : Number(data.margen_pct);
+  // Ingreso de los Transportes del Expediente que no figura ya entre sus cobros (nunca se cuenta dos veces).
+  const via = transportesVia(data?.transportes_via);
+  const ingresoVia = Number(data?.ingreso_transporte ?? 0);
+  const cedido = Number(data?.ingreso_cedido ?? 0);
+  const compartidos = transportesCompartidos(data?.transportes_compartidos);
+  const notasCompartido = notasTransporteCompartido(compartidos);
+  const hayVia = via.length > 0;
   const tone = margen < 0 ? "text-destructive" : pct != null && pct < 15 ? "text-amber-600" : "text-[var(--success)]";
   return (
     <Card className={margen < 0 ? "border-destructive/40" : ""}>
@@ -4802,8 +4810,22 @@ function RentabilidadCard({ expedienteId }: { expedienteId: string }) {
           {margen < 0 && <Badge variant="destructive" className="ml-2">Margen negativo</Badge>}
         </CardTitle>
       </CardHeader>
-      <CardContent className="grid gap-3 md:grid-cols-4">
-        <div><div className="text-xs text-muted-foreground">Total facturado</div><div className="text-xl font-display font-bold mt-1">{fmt(fact)}</div></div>
+      <CardContent className={`grid gap-3 ${hayVia ? "md:grid-cols-5" : "md:grid-cols-4"}`} data-testid="rentabilidad-expediente">
+        <div>
+          <div className="text-xs text-muted-foreground">Total facturado</div>
+          <div className="text-xl font-display font-bold mt-1">{fmt(fact)}</div>
+          {cedido > 0 && (
+            <div className="text-xs text-muted-foreground mt-0.5" data-testid="rentabilidad-cedido">
+              − {fmt(cedido)} mostrado en {[...new Set(compartidos.map((c) => c.expediente))].join(", ")}
+            </div>
+          )}
+        </div>
+        {hayVia && (
+          <div data-testid="rentabilidad-via-transporte">
+            <div className="text-xs text-muted-foreground" title="Ingreso facturado a través de los Transportes de este Expediente. No incluye lo que ya figura en Total facturado.">{etiquetaTransporteVia(via)}</div>
+            <div className="text-xl font-display font-bold mt-1">{fmt(ingresoVia)}</div>
+          </div>
+        )}
         <div><div className="text-xs text-muted-foreground">Costos reales</div><div className="text-xl font-display font-bold mt-1">{fmt(costos)}</div></div>
         <div><div className="text-xs text-muted-foreground">Gastos</div><div className="text-xl font-display font-bold mt-1">{fmt(gastos)}</div></div>
         <div>
@@ -4811,6 +4833,11 @@ function RentabilidadCard({ expedienteId }: { expedienteId: string }) {
           <div className={`text-xl font-display font-bold mt-1 ${tone}`}>{fmt(margen)}</div>
           <div className={`text-xs mt-0.5 ${tone}`}>{pct == null ? "— sin facturación" : `${pct.toFixed(1)}%`}</div>
         </div>
+        {notasCompartido.map((nota) => (
+          <div key={nota} className="col-span-full rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[13px] text-amber-900" data-testid="rentabilidad-transporte-compartido">
+            {nota}
+          </div>
+        ))}
       </CardContent>
     </Card>
   );
@@ -4819,6 +4846,7 @@ function RentabilidadCard({ expedienteId }: { expedienteId: string }) {
 function TabCostos({ expedienteId, exp, canEdit }: { expedienteId: string; exp: any; canEdit: boolean }) {
   return (
     <div className="space-y-4">
+      <RentabilidadCard expedienteId={expedienteId} />
       <div className="flex justify-end" title="Genera una pre-factura desde este expediente y conviértela en la factura e-CF definitiva.">
         <CotizacionServiciosExpedienteButton exp={exp} />
       </div>

@@ -1212,6 +1212,13 @@
       "when": 1798256822001,
       "tag": "0172_auditoria_renglon_otros_a_transporte",
       "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1798258063137,
+      "tag": "0173_rentabilidad_expediente_transporte",
+      "breakpoints": true
     }
   ]
 }

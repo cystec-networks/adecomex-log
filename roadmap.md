@@ -280,3 +280,8 @@
 - [ ] Rentabilidad del Expediente con línea «Transporte (vía TR-…)»: aprobada la regla (26/12); espera que el dueño apruebe la lista de márgenes y decida a qué Expediente va el ingreso cuando la factura es de otro Expediente (E327/EXP-11418, E311/202609I328). No activar antes.
 - [ ] Paso 2: filas 8 (E329→TR-000047) y 10 (E319→TR-000046) tras aprobar la lista; fila 9 (E309→TR-000045) espera decisión. La fila 10 baja RD$ 48,000.00 el ingreso del Dashboard Financiero (doble conteo actual): confirmar antes.
 - [ ] Paso 3 (sin aprobar): incluye que el Dashboard de Transportes aplique la tarifa vigente (hoy difiere RD$ 2,981.46 del listado).
+
+## Transportes · Rentabilidad con Transportes (26/12/2026)
+- Hecho en vista previa, sin publicar: costos de TR-000028 y TR-000045 corregidos, línea «Transporte (vía TR-…)» y nota de Transporte compartido en la Rentabilidad de la ficha.
+- Espera a Francisco: cliente de TR-000028 (BIOAGRO o BIOQUIMICA); aviso «Posible viaje sin facturar»; corrección del doble conteo del Dashboard Financiero; filas 8, 9 y 10; paso 3; publicar.
+- Mejora futura sin aprobar: reparto proporcional por contenedores del costo y del ingreso.

@@ -348,9 +348,10 @@ function RentabilidadExpedientesPanel() {
   const { data, isLoading } = useQuery({
     queryKey: ["v-rentabilidad-expediente"],
     queryFn: async () => {
+      // «Facturado» incluye el ingreso vía Transporte, contado una sola vez (misma lectura que la Rentabilidad del Expediente).
       const { data, error } = await leerPaginado(() => supabase
-        .from("v_rentabilidad_expediente" as any)
-        .select("expediente_id,numero,estado,total_facturado,total_costos_reales,total_gastos,margen_real,margen_pct"), "rentabilidad expediente", "expediente_id");
+        .from("v_rentabilidad_expediente_transporte" as any)
+        .select("expediente_id,numero,estado,total_facturado:ingreso_total,total_costos_reales,total_gastos,margen_real,margen_pct"), "rentabilidad expediente", "expediente_id");
       if (error) throw error;
       return (data ?? []) as any[];
     },

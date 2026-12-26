@@ -156,6 +156,13 @@ export type Database = {
             referencedColumns: ["expediente_id"]
           },
           {
+            foreignKeyName: "almacen_stock_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
+            referencedColumns: ["expediente_id"]
+          },
+          {
             foreignKeyName: "almacen_stock_mercancia_item_id_fkey"
             columns: ["mercancia_item_id"]
             isOneToOne: true
@@ -405,6 +412,13 @@ export type Database = {
             columns: ["expediente_id"]
             isOneToOne: false
             referencedRelation: "v_rentabilidad_expediente"
+            referencedColumns: ["expediente_id"]
+          },
+          {
+            foreignKeyName: "autocompletado_lotes_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
             referencedColumns: ["expediente_id"]
           },
         ]
@@ -1451,6 +1465,13 @@ export type Database = {
             referencedRelation: "v_rentabilidad_expediente"
             referencedColumns: ["expediente_id"]
           },
+          {
+            foreignKeyName: "catalogo_tasas_arancelarias_origen_expediente_id_fkey"
+            columns: ["origen_expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
+            referencedColumns: ["expediente_id"]
+          },
         ]
       }
       catalogo_tasas_cambio: {
@@ -2067,6 +2088,13 @@ export type Database = {
             referencedColumns: ["expediente_id"]
           },
           {
+            foreignKeyName: "confirmaciones_correo_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
+            referencedColumns: ["expediente_id"]
+          },
+          {
             foreignKeyName: "confirmaciones_correo_solicitud_correo_id_fkey"
             columns: ["solicitud_correo_id"]
             isOneToOne: false
@@ -2187,6 +2215,13 @@ export type Database = {
             columns: ["expediente_id"]
             isOneToOne: false
             referencedRelation: "v_rentabilidad_expediente"
+            referencedColumns: ["expediente_id"]
+          },
+          {
+            foreignKeyName: "correo_documentos_combinados_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
             referencedColumns: ["expediente_id"]
           },
           {
@@ -2360,6 +2395,13 @@ export type Database = {
             referencedColumns: ["expediente_id"]
           },
           {
+            foreignKeyName: "correos_recibidos_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
+            referencedColumns: ["expediente_id"]
+          },
+          {
             foreignKeyName: "correos_recibidos_solicitud_id_fkey"
             columns: ["solicitud_id"]
             isOneToOne: false
@@ -2448,6 +2490,13 @@ export type Database = {
             referencedRelation: "v_rentabilidad_expediente"
             referencedColumns: ["expediente_id"]
           },
+          {
+            foreignKeyName: "costos_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
+            referencedColumns: ["expediente_id"]
+          },
         ]
       }
       costos_producto: {
@@ -2516,6 +2565,13 @@ export type Database = {
             columns: ["expediente_id"]
             isOneToOne: false
             referencedRelation: "v_rentabilidad_expediente"
+            referencedColumns: ["expediente_id"]
+          },
+          {
+            foreignKeyName: "costos_producto_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
             referencedColumns: ["expediente_id"]
           },
         ]
@@ -2828,6 +2884,13 @@ export type Database = {
             referencedColumns: ["expediente_id"]
           },
           {
+            foreignKeyName: "cotizaciones_servicios_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
+            referencedColumns: ["expediente_id"]
+          },
+          {
             foreignKeyName: "cotizaciones_servicios_factura_id_fkey"
             columns: ["factura_id"]
             isOneToOne: false
@@ -3008,6 +3071,13 @@ export type Database = {
             columns: ["expediente_id"]
             isOneToOne: false
             referencedRelation: "v_rentabilidad_expediente"
+            referencedColumns: ["expediente_id"]
+          },
+          {
+            foreignKeyName: "cuentas_por_pagar_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
             referencedColumns: ["expediente_id"]
           },
           {
@@ -3437,6 +3507,13 @@ export type Database = {
             referencedRelation: "v_rentabilidad_expediente"
             referencedColumns: ["expediente_id"]
           },
+          {
+            foreignKeyName: "documentos_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
+            referencedColumns: ["expediente_id"]
+          },
         ]
       }
       documentos_generados: {
@@ -3502,6 +3579,13 @@ export type Database = {
             columns: ["expediente_id"]
             isOneToOne: false
             referencedRelation: "v_rentabilidad_expediente"
+            referencedColumns: ["expediente_id"]
+          },
+          {
+            foreignKeyName: "documentos_generados_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
             referencedColumns: ["expediente_id"]
           },
           {
@@ -3643,6 +3727,13 @@ export type Database = {
             columns: ["expediente_id"]
             isOneToOne: false
             referencedRelation: "v_rentabilidad_expediente"
+            referencedColumns: ["expediente_id"]
+          },
+          {
+            foreignKeyName: "documentos_papelera_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
             referencedColumns: ["expediente_id"]
           },
         ]
@@ -4093,6 +4184,13 @@ export type Database = {
             referencedRelation: "v_rentabilidad_expediente"
             referencedColumns: ["expediente_id"]
           },
+          {
+            foreignKeyName: "etapas_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
+            referencedColumns: ["expediente_id"]
+          },
         ]
       }
       expediente_cierre_lote_items: {
@@ -4155,6 +4253,13 @@ export type Database = {
             columns: ["expediente_id"]
             isOneToOne: false
             referencedRelation: "v_rentabilidad_expediente"
+            referencedColumns: ["expediente_id"]
+          },
+          {
+            foreignKeyName: "expediente_cierre_lote_items_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
             referencedColumns: ["expediente_id"]
           },
           {
@@ -4265,6 +4370,13 @@ export type Database = {
             referencedRelation: "v_rentabilidad_expediente"
             referencedColumns: ["expediente_id"]
           },
+          {
+            foreignKeyName: "expediente_contenedores_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
+            referencedColumns: ["expediente_id"]
+          },
         ]
       }
       expediente_endosos: {
@@ -4365,6 +4477,13 @@ export type Database = {
             referencedRelation: "v_rentabilidad_expediente"
             referencedColumns: ["expediente_id"]
           },
+          {
+            foreignKeyName: "expediente_endosos_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
+            referencedColumns: ["expediente_id"]
+          },
         ]
       }
       expediente_envios_gestor: {
@@ -4433,6 +4552,13 @@ export type Database = {
             columns: ["expediente_id"]
             isOneToOne: false
             referencedRelation: "v_rentabilidad_expediente"
+            referencedColumns: ["expediente_id"]
+          },
+          {
+            foreignKeyName: "expediente_envios_gestor_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
             referencedColumns: ["expediente_id"]
           },
           {
@@ -4540,6 +4666,13 @@ export type Database = {
             referencedColumns: ["expediente_id"]
           },
           {
+            foreignKeyName: "expediente_hitos_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
+            referencedColumns: ["expediente_id"]
+          },
+          {
             foreignKeyName: "expediente_hitos_hito_codigo_fkey"
             columns: ["hito_codigo"]
             isOneToOne: false
@@ -4605,6 +4738,13 @@ export type Database = {
             columns: ["expediente_id"]
             isOneToOne: false
             referencedRelation: "v_rentabilidad_expediente"
+            referencedColumns: ["expediente_id"]
+          },
+          {
+            foreignKeyName: "expediente_servicio_aduanero_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
             referencedColumns: ["expediente_id"]
           },
         ]
@@ -4703,6 +4843,13 @@ export type Database = {
             columns: ["expediente_id"]
             isOneToOne: false
             referencedRelation: "v_rentabilidad_expediente"
+            referencedColumns: ["expediente_id"]
+          },
+          {
+            foreignKeyName: "expediente_siga_procesos_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
             referencedColumns: ["expediente_id"]
           },
         ]
@@ -5309,6 +5456,13 @@ export type Database = {
             referencedColumns: ["expediente_id"]
           },
           {
+            foreignKeyName: "facturas_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
+            referencedColumns: ["expediente_id"]
+          },
+          {
             foreignKeyName: "facturas_factura_ecf_id_fkey"
             columns: ["factura_ecf_id"]
             isOneToOne: false
@@ -5528,6 +5682,13 @@ export type Database = {
             referencedColumns: ["expediente_id"]
           },
           {
+            foreignKeyName: "facturas_ecf_asignaciones_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
+            referencedColumns: ["expediente_id"]
+          },
+          {
             foreignKeyName: "facturas_ecf_asignaciones_factura_id_fkey"
             columns: ["factura_id"]
             isOneToOne: false
@@ -5650,6 +5811,13 @@ export type Database = {
             columns: ["expediente_id"]
             isOneToOne: false
             referencedRelation: "v_rentabilidad_expediente"
+            referencedColumns: ["expediente_id"]
+          },
+          {
+            foreignKeyName: "facturas_ecf_lineas_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
             referencedColumns: ["expediente_id"]
           },
           {
@@ -5913,6 +6081,13 @@ export type Database = {
             columns: ["expediente_id"]
             isOneToOne: false
             referencedRelation: "v_rentabilidad_expediente"
+            referencedColumns: ["expediente_id"]
+          },
+          {
+            foreignKeyName: "gastos_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
             referencedColumns: ["expediente_id"]
           },
         ]
@@ -6326,6 +6501,13 @@ export type Database = {
             columns: ["expediente_id"]
             isOneToOne: false
             referencedRelation: "v_rentabilidad_expediente"
+            referencedColumns: ["expediente_id"]
+          },
+          {
+            foreignKeyName: "incidencias_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
             referencedColumns: ["expediente_id"]
           },
           {
@@ -6825,6 +7007,13 @@ export type Database = {
             columns: ["expediente_id"]
             isOneToOne: false
             referencedRelation: "v_rentabilidad_expediente"
+            referencedColumns: ["expediente_id"]
+          },
+          {
+            foreignKeyName: "mercancia_items_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
             referencedColumns: ["expediente_id"]
           },
         ]
@@ -7637,6 +7826,13 @@ export type Database = {
             referencedColumns: ["expediente_id"]
           },
           {
+            foreignKeyName: "operaciones_logistica_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
+            referencedColumns: ["expediente_id"]
+          },
+          {
             foreignKeyName: "operaciones_logistica_orden_id_fkey"
             columns: ["orden_id"]
             isOneToOne: false
@@ -8011,6 +8207,13 @@ export type Database = {
             referencedColumns: ["expediente_id"]
           },
           {
+            foreignKeyName: "permisos_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
+            referencedColumns: ["expediente_id"]
+          },
+          {
             foreignKeyName: "permisos_orden_id_fkey"
             columns: ["orden_id"]
             isOneToOne: false
@@ -8380,6 +8583,13 @@ export type Database = {
             columns: ["expediente_id"]
             isOneToOne: false
             referencedRelation: "v_rentabilidad_expediente"
+            referencedColumns: ["expediente_id"]
+          },
+          {
+            foreignKeyName: "recepciones_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
             referencedColumns: ["expediente_id"]
           },
         ]
@@ -8871,6 +9081,13 @@ export type Database = {
             columns: ["expediente_id"]
             isOneToOne: false
             referencedRelation: "v_rentabilidad_expediente"
+            referencedColumns: ["expediente_id"]
+          },
+          {
+            foreignKeyName: "solicitudes_correo_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
             referencedColumns: ["expediente_id"]
           },
         ]
@@ -9531,6 +9748,13 @@ export type Database = {
             referencedColumns: ["expediente_id"]
           },
           {
+            foreignKeyName: "transportes_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
+            referencedColumns: ["expediente_id"]
+          },
+          {
             foreignKeyName: "transportes_factura_ecf_id_fkey"
             columns: ["factura_ecf_id"]
             isOneToOne: false
@@ -9849,6 +10073,13 @@ export type Database = {
             referencedRelation: "v_rentabilidad_expediente"
             referencedColumns: ["expediente_id"]
           },
+          {
+            foreignKeyName: "mercancia_items_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
+            referencedColumns: ["expediente_id"]
+          },
         ]
       }
       v_pagos_cliente: {
@@ -9945,6 +10176,13 @@ export type Database = {
             referencedRelation: "v_rentabilidad_expediente"
             referencedColumns: ["expediente_id"]
           },
+          {
+            foreignKeyName: "permisos_expediente_id_fkey"
+            columns: ["expediente_id"]
+            isOneToOne: false
+            referencedRelation: "v_rentabilidad_expediente_transporte"
+            referencedColumns: ["expediente_id"]
+          },
         ]
       }
       v_programas_estudiante: {
@@ -10017,6 +10255,36 @@ export type Database = {
           total_costos_usd: number | null
           total_facturado: number | null
           total_gastos: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "expedientes_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_rentabilidad_expediente_transporte: {
+        Row: {
+          cliente_id: string | null
+          estado: Database["public"]["Enums"]["expediente_estado"] | null
+          expediente_id: string | null
+          ingreso_cedido: number | null
+          ingreso_total: number | null
+          ingreso_transporte: number | null
+          margen_pct: number | null
+          margen_real: number | null
+          margen_sin_transporte: number | null
+          numero: string | null
+          total_costos_reales: number | null
+          total_costos_usd: number | null
+          total_facturado: number | null
+          total_gastos: number | null
+          transportes_compartidos: Json | null
+          transportes_via: Json | null
         }
         ComputedFields: never
         Relationships: [
