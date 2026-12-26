@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { leerTodasLasFilas } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
@@ -328,11 +329,11 @@ function ReembolsosPage() {
               <Button size="icon" variant="outline" onClick={() => mover(1)} title="Siguiente">
                 <ChevronRight className="h-4 w-4" />
               </Button>
-              <Input
+              <SearchInput
                 placeholder="Cliente o expediente…"
                 className="w-[200px]"
                 value={cliente}
-                onChange={(e) => setCliente(e.target.value)}
+                onValueChange={setCliente}
               />
               <Select value={estadoFiltro} onValueChange={(v) => setEstadoFiltro(v as any)}>
                 <SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger>
@@ -370,9 +371,13 @@ function ReembolsosPage() {
           {isLoading ? (
             <div className="py-8 text-center text-muted-foreground">Cargando…</div>
           ) : visibles.length === 0 ? (
-            <div className="py-8 text-center text-muted-foreground">
-              No hay solicitudes de reembolso en este período.
-            </div>
+            <ListadoSinResultados
+              busqueda={cliente}
+              filtrosActivos={estadoFiltro !== "todos"}
+              onLimpiarBusqueda={() => setCliente("")}
+              onLimpiarFiltros={() => setEstadoFiltro("todos")}
+              mensajeVacio="No hay solicitudes de reembolso en este período."
+            />
           ) : (
             <table className="w-full text-sm">
               <thead>

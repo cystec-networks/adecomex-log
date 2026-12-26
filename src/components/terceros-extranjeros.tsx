@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { BookUser, Plus, Pencil, Search } from "lucide-react";
+import { BookUser, Plus, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ROLES_SIGA, type RolSiga } from "@/lib/terceros-certificado";
@@ -102,20 +103,25 @@ export function TerceroExtranjeroPicker({
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[360px] p-0">
         <div className="p-2 border-b flex items-center gap-2">
-          <Search className="h-4 w-4 text-muted-foreground" />
-          <Input
+          <SearchInput
             autoFocus
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onValueChange={setQ}
             placeholder="Buscar por nombre o TID…"
-            className="h-8 border-0 shadow-none focus-visible:ring-0 px-0"
+            className="flex-1"
+            inputClassName="h-8 border-0 shadow-none focus-visible:ring-0"
           />
         </div>
         <div className="max-h-64 overflow-auto">
           {isLoading ? (
             <p className="p-3 text-sm text-muted-foreground">Buscando…</p>
           ) : rows.length === 0 ? (
-            <p className="p-3 text-sm text-muted-foreground">Sin resultados en el catálogo.</p>
+            <ListadoSinResultados
+              busqueda={q}
+              onLimpiarBusqueda={() => setQ("")}
+              mensajeVacio="Sin resultados en el catálogo."
+              className="p-3"
+            />
           ) : (
             rows.map((r) => (
                <Button
@@ -269,7 +275,7 @@ export function TercerosExtranjerosCatalog({ isAdmin }: { isAdmin: boolean }) {
       <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
         <CardTitle className="text-base">Terceros Extranjeros (Exportadores / Productores)</CardTitle>
         <div className="flex items-center gap-2">
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar…" className="h-9 w-48" />
+          <SearchInput value={q} onValueChange={setQ} placeholder="Buscar…" className="h-9 w-48" inputClassName="h-9" />
           <Button size="sm" onClick={() => abrir(null)}>
             <Plus className="h-4 w-4 mr-1" /> Nuevo
           </Button>
@@ -292,7 +298,7 @@ export function TercerosExtranjerosCatalog({ isAdmin }: { isAdmin: boolean }) {
               {filtered.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-6">
-                    Sin registros.
+                    <ListadoSinResultados busqueda={q} onLimpiarBusqueda={() => setQ("")} mensajeVacio="Sin registros." className="p-0" />
                   </TableCell>
                 </TableRow>
               ) : (

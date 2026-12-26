@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { leerPaginado } from "@/lib/lectura-completa";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -5,14 +6,14 @@ import { Fragment } from "react";
 import { supabasePortal as supabase } from "@/integrations/supabase/portal-client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
+
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { estadoLabel } from "@/lib/estados-expediente";
 import { fmtLocalDate, daysFromToday } from "@/lib/dates";
 import { useGruposColapsados, EstadoDivider } from "@/lib/grupos-colapsados";
-import { FolderKanban, PackageOpen, Search, ChevronRight } from "lucide-react";
+import { FolderKanban, PackageOpen, ChevronRight } from "lucide-react";
 import { useState } from "react";
 
 export const Route = createFileRoute("/_portal/portal/embarques")({
@@ -170,17 +171,14 @@ function PortalListado() {
         <p className="text-sm text-muted-foreground">Consulta el estado y documentos de tus operaciones.</p>
       </div>
 
-      <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none" />
-        <Input
-          type="text"
-          value={query}
-          onChange={(e) => handleSearch(e.target.value)}
-          placeholder="Busca por número de embarque o BL/AWB..."
-          className="pl-12 pr-4 py-5 text-lg w-full"
-          aria-label="Buscar embarque por número o BL/AWB"
-        />
-      </div>
+      <SearchInput
+        value={query}
+        onValueChange={handleSearch}
+        placeholder="Busca por número de embarque o BL/AWB..."
+        className="w-full"
+        inputClassName="pl-12 pr-10 py-5 text-lg"
+        aria-label="Buscar embarque por número o BL/AWB"
+      />
 
       {isLoading && <div className="text-sm text-muted-foreground">Cargando…</div>}
 
@@ -197,7 +195,12 @@ function PortalListado() {
       {!isLoading && query && filtered.length === 0 && (expedientes?.length ?? 0) > 0 && (
         <Card>
           <CardContent className="py-12 text-center text-muted-foreground">
-            <div className="font-medium text-foreground">No se encontró ningún embarque con ese número o BL/AWB</div>
+            <ListadoSinResultados
+              busqueda={query}
+              onLimpiarBusqueda={() => handleSearch("")}
+              mensajeVacio="No se encontró ningún embarque con ese número o BL/AWB"
+              className="p-0"
+            />
           </CardContent>
         </Card>
       )}

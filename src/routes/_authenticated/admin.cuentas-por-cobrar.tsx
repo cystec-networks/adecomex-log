@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { PdfGeneradoPreviewButton } from "@/components/pdf-generado-preview-button";
@@ -352,11 +353,12 @@ function CuentasPorCobrarPage() {
         <BarraTabla>
           <CardTitle className="text-base">Facturas emitidas</CardTitle>
           <div className="ml-auto flex flex-wrap items-center gap-3">
-            <Input
+            <SearchInput
               placeholder="Buscar cliente, RNC o eNCF…"
               value={fCliente}
-              onChange={(e) => setFCliente(e.target.value)}
+              onValueChange={setFCliente}
               className="h-8 w-64"
+              inputClassName="h-8"
             />
             {fBucket !== "todos" && (
               <Button variant="ghost" size="sm" onClick={() => setFBucket("todos")}>Quitar filtro de antigüedad</Button>
@@ -391,7 +393,7 @@ function CuentasPorCobrarPage() {
                 <tr><td colSpan={totalColumnas} className="py-6 text-center text-muted-foreground">Cargando…</td></tr>
               )}
               {!isLoading && filtradas.length === 0 && (
-                <tr><td colSpan={totalColumnas} className="py-6 text-center text-muted-foreground">Sin facturas para mostrar</td></tr>
+                <tr><td colSpan={totalColumnas} className="py-6 text-center text-muted-foreground"><ListadoSinResultados busqueda={fCliente} filtrosActivos={enriquecidas.length > 0 && (fBucket !== "todos" || soloSaldo)} onLimpiarBusqueda={() => setFCliente("")} onLimpiarFiltros={() => { setFBucket("todos"); setSoloSaldo(false); }} mensajeVacio="Sin facturas para mostrar" /></td></tr>
               )}
               {filtradas.map((f) => {
                 const ps = pagosPorFactura[f.id] ?? [];

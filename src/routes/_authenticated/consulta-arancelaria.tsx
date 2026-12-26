@@ -1,8 +1,9 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { Search, BookOpen, AlertTriangle, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { BookOpen, AlertTriangle, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { arancelConsultaOptions } from "@/lib/catalogo-arancelario-queries";
 import { SECCIONES_ARANCEL } from "@/lib/catalogo-arancelario";
 import { useCurrentUser, useMyRoles } from "@/lib/auth-hooks";
@@ -13,7 +14,7 @@ import { ImportarArancelDialog } from "@/components/importar-arancel-dialog";
 import { ImportarNotasCapituloDialog } from "@/components/importar-notas-capitulo-dialog";
 import { NotasCapituloPanel } from "@/components/notas-capitulo-panel";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -66,7 +67,7 @@ function ConsultaArancelaria() {
     <div className="text-xs text-muted-foreground">Arancel de Aduanas · República Dominicana · Ley 14-93 y modificaciones · 7ma Enmienda SA 2022</div>
     <TarjetaTabla>
     <BarraTabla>
-      <div className="relative flex-1 min-w-56"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input aria-label="Buscar código o descripción" placeholder="Código o descripción de mercancía…" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" /></div>
+      <SearchInput aria-label="Buscar código o descripción" placeholder="Código o descripción de mercancía…" value={q} onValueChange={setQ} className="min-w-56 flex-1" />
       <Select value={capitulo} onValueChange={(v) => { setCapitulo(v); setPagina(0); }}><SelectTrigger aria-label="Filtrar capítulo" className="w-48"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todos los capítulos</SelectItem>{Array.from({ length: 97 }, (_, i) => <SelectItem key={i + 1} value={String(i + 1)}>Capítulo {String(i + 1).padStart(2, "0")}</SelectItem>)}</SelectContent></Select>
       {capitulo !== "todos" && <Button variant="outline" aria-label="Ver notas del Capítulo" onClick={() => setNotasCapitulo(Number(capitulo))}><BookOpen className="h-4 w-4 mr-2" />Ver notas del Capítulo</Button>}
       <Select value={seccion} onValueChange={(v) => { setSeccion(v); setPagina(0); }}><SelectTrigger aria-label="Filtrar sección" className="w-48"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todas">Todas las secciones</SelectItem>{SECCIONES_ARANCEL.map((s) => <SelectItem key={s} value={s}>Sección {s}</SelectItem>)}</SelectContent></Select>
@@ -82,7 +83,7 @@ function ConsultaArancelaria() {
           <td className="px-3 py-2 whitespace-nowrap"><Button variant="link" className="h-auto p-0 text-xs font-mono" onClick={(e) => { e.stopPropagation(); setDetalle(r); }}>{r.codigo}</Button></td>
           <td className="py-2 pr-3"><div className={`flex items-start gap-2 ${["pl-3", "pl-6", "pl-9", "pl-12", "pl-16"][Math.min(4, Math.max(0, r.nivel))]}`}><span className={r.es_hoja ? "" : "font-semibold"}>{r.descripcion}</span>{r.requiere_permiso && <AlertTriangle aria-label="Requiere permiso" className="h-4 w-4 shrink-0 text-destructive" />}</div></td>
           {ve("gravamen") && <td className="px-3 py-2 text-right tabular-nums">{r.gravamen_pct == null ? "—" : `${r.gravamen_pct}%`}</td>}{ve("itbis") && <td className="px-3 py-2 text-center whitespace-nowrap">{r.exento_itbis === true ? "Exento (0%)" : "18%"}</td>}{ve("capitulo") && <td className="px-3 py-2 text-center">{r.capitulo == null ? "—" : String(r.capitulo).padStart(2, "0")}</td>}
-        </tr>)}{!rows.length && !isFetching && <tr><td colSpan={columnas.cantidad} className="py-12 text-center text-muted-foreground">{inicial.data.count === 0 ? "Catálogo sin partidas cargadas." : "Sin resultados para estos filtros."}</td></tr>}</tbody>
+        </tr>)}{!rows.length && !isFetching && <tr><td colSpan={columnas.cantidad} className="py-12 text-center text-muted-foreground"><ListadoSinResultados busqueda={q} filtrosActivos={capitulo !== "todos" || seccion !== "todas"} onLimpiarBusqueda={() => setQ("")} onLimpiarFiltros={() => { setCapitulo("todos"); setSeccion("todas"); setPagina(0); }} mensajeVacio={inicial.data.count === 0 ? "Catálogo sin partidas cargadas." : "No hay partidas para mostrar."} /></td></tr>}</tbody>
       </table>
     </ZonaTabla>
     </ContenidoTabla>

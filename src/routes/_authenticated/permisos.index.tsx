@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { leerTodasLasFilas } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -55,6 +56,7 @@ export const Route = createFileRoute("/_authenticated/permisos/")({
 
 function Permisos() {
   const { vencimiento } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [estado, setEstado] = useState("todos");
@@ -197,12 +199,12 @@ function Permisos() {
               {(clientes ?? []).map((c: any) => <SelectItem key={c.id} value={c.id}>{c.nombre}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Input placeholder="Buscar…" value={q} onChange={(e) => setQ(e.target.value)} className="h-8 min-w-0 max-w-xs flex-1 basis-32" />
+          <SearchInput placeholder="Buscar…" value={q} onValueChange={setQ} className="h-8 min-w-0 max-w-xs flex-1 basis-32" inputClassName="h-8" />
           <ColumnasTablaMenu {...columnas} />
         </BarraTabla>
         <ContenidoTabla className="p-0">
           {rows.length === 0 ? (
-            <div className="px-4 py-8 text-center text-muted-foreground text-sm">Sin permisos VUCE.</div>
+            <div className="px-4 py-8 text-center text-muted-foreground text-sm"><ListadoSinResultados busqueda={q} filtrosActivos={estado !== "todos" || cliente !== "todos" || Boolean(vencimiento)} onLimpiarBusqueda={() => setQ("")} onLimpiarFiltros={() => { setEstado("todos"); setCliente("todos"); if (vencimiento) void navigate({ search: {} }); }} mensajeVacio="Sin permisos VUCE." /></div>
           ) : (
             <ZonaTabla aria-label="Permisos VUCE">
               <table className="w-full text-[13px]">

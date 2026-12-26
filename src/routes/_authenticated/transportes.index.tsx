@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { leerTodasLasFilas, leerPaginado } from "@/lib/lectura-completa";
 import { leerTarifasCliente } from "@/lib/transporte-tarifas-queries";
 import { MarcoEncabezado } from "@/components/marco-comun";
@@ -100,6 +101,7 @@ export const Route = createFileRoute("/_authenticated/transportes/")({
 
 function Transportes() {
   const { estado: estadoParam } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [estado, setEstado] = useState(estadoParam ?? "todos");
@@ -349,13 +351,13 @@ function Transportes() {
               {(clientes ?? []).map((c: any) => <SelectItem key={c.id} value={c.id}>{c.nombre}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Input placeholder="Buscar…" value={q} onChange={(e) => setQ(e.target.value)} className="h-8 min-w-0 max-w-xs flex-1 basis-32" />
+          <SearchInput placeholder="Buscar…" value={q} onValueChange={setQ} className="h-8 min-w-0 max-w-xs flex-1 basis-32" inputClassName="h-8" />
           {/* Un solo «Restablecer columnas»: devuelve las columnas visibles y el orden arrastrado. */}
           <ColumnasTablaMenu {...menuColumnas} alRestablecer={ordenColumnas.restablecer} />
         </BarraTabla>
         <ContenidoTabla className="p-0">
           {rows.length === 0 ? (
-            <div className="px-4 py-8 text-center text-muted-foreground text-sm">{rango ? "Sin transportes en este período." : "Sin transportes."}</div>
+            <div className="px-4 py-8 text-center text-muted-foreground text-sm"><ListadoSinResultados busqueda={q} filtrosActivos={estado !== "todos" || cliente !== "todos" || Boolean(rango)} onLimpiarBusqueda={() => setQ("")} onLimpiarFiltros={() => { setEstado("todos"); setCliente("todos"); setModo("todo"); if (estadoParam) void navigate({ search: {} }); }} mensajeVacio={rango ? "Sin transportes en este período." : "Sin transportes."} /></div>
           ) : (
             <ZonaTabla aria-label="Transportes">
               {/* El reordenador envuelve la tabla: sus textos de accesibilidad no pueden vivir dentro de <thead>. */}

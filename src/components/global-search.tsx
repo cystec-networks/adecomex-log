@@ -1,7 +1,7 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { useEffect, useRef, useState } from "react";
 import { sanitizeSearchTerm } from "@/lib/search-filter";
-import { Search, Loader2, FolderKanban, Inbox, FileCheck2, Truck, Users } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { Loader2, FolderKanban, Inbox, FileCheck2, Truck, Users } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -155,26 +155,33 @@ export function GlobalSearch() {
 
   return (
     <div ref={boxRef} className="relative min-w-0 flex-1 max-w-md">
-      <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-      <Input
+      <SearchInput
         ref={inputRef}
         aria-label={preview.activa ? "Buscar en toda la aplicación" : "Buscar expediente, BL/AWB, solicitud, cliente"}
         value={query}
-        onChange={(e) => {
-          setQuery(e.target.value);
+        onValueChange={(value) => {
+          setQuery(value);
           setOpen(true);
         }}
+        onClear={() => setOpen(false)}
+        onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}
         onFocus={() => setOpen(true)}
         placeholder={preview.activa ? "Buscar en toda la aplicación…" : "Buscar expediente, BL/AWB, solicitud, cliente…"}
-        className="pl-9 h-9 bg-background"
+        className="w-full"
+        inputClassName="h-9 bg-background"
       />
       {isFetching && debounced.length >= 2 && (
-        <Loader2 className="h-4 w-4 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground animate-spin" />
+        <Loader2 className={`h-4 w-4 absolute ${query ? "right-9" : "right-3"} top-1/2 -translate-y-1/2 text-muted-foreground animate-spin`} />
       )}
       {showPanel && (
         <div className="absolute top-full mt-1 left-0 right-0 bg-popover border rounded-md shadow-lg z-50 max-h-[70vh] overflow-auto">
           {(!data || data.length === 0) && !isFetching && (
-            <div className="p-4 text-sm text-muted-foreground text-center">Sin resultados para "{debounced}"</div>
+            <ListadoSinResultados
+              busqueda={debounced}
+              onLimpiarBusqueda={() => { setQuery(""); setOpen(false); }}
+              mensajeVacio="Sin resultados."
+              className="p-4"
+            />
           )}
           {(Object.keys(grouped) as Array<Result["kind"]>).map((kind) => {
             const Icon = KIND_META[kind].icon;

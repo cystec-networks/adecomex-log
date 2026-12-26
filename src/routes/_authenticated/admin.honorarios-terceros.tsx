@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { leerTodasLasFilas } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
@@ -382,7 +383,7 @@ function HonorariosPage() {
                   {proveedores.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
                 </SelectContent>
               </Select>
-              <Input placeholder="Cliente o expediente…" className="w-[180px]" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+              <SearchInput placeholder="Cliente o expediente…" className="w-[180px]" value={busqueda} onValueChange={setBusqueda} />
               <Select value={estadoFiltro} onValueChange={(v) => setEstadoFiltro(v as any)}>
                 <SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -417,7 +418,7 @@ function HonorariosPage() {
           {isLoading ? (
             <div className="py-8 text-center text-muted-foreground">Cargando…</div>
           ) : visibles.length === 0 ? (
-            <div className="py-8 text-center text-muted-foreground">No hay honorarios de terceros en este período.</div>
+            <div className="py-8 text-center text-muted-foreground"><ListadoSinResultados busqueda={busqueda} filtrosActivos={proveedor !== "todos" || estadoFiltro !== "todos"} onLimpiarBusqueda={() => setBusqueda("")} onLimpiarFiltros={() => { setProveedor("todos"); setEstadoFiltro("todos"); }} mensajeVacio="No hay honorarios de terceros en este período." /></div>
           ) : (
             <TooltipProvider delayDuration={200}>
             <table className="w-full text-sm">

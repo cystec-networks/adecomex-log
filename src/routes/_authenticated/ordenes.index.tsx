@@ -1,10 +1,10 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { leerPaginado } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -95,7 +95,7 @@ function Ordenes() {
       <Card>
         <CardHeader className="flex-row items-center gap-3">
           <CardTitle className="text-base flex-1">{filtered.length} órdenes</CardTitle>
-          <Input placeholder="Buscar…" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />
+          <SearchInput placeholder="Buscar…" value={q} onValueChange={setQ} className="max-w-xs" />
           {canEdit && (
             <Button asChild><Link to="/ordenes/nueva"><Plus className="h-4 w-4 mr-1" />Nueva orden de compras</Link></Button>
           )}
@@ -161,7 +161,7 @@ function Ordenes() {
               ))}
 
               {filtered.length === 0 && (
-                <tr><td colSpan={9} className="px-4 py-8 text-center text-muted-foreground">Sin órdenes.</td></tr>
+                <tr><td colSpan={9} className="px-4 py-8 text-center text-muted-foreground"><ListadoSinResultados busqueda={q} onLimpiarBusqueda={() => setQ("")} mensajeVacio="Sin órdenes." /></td></tr>
               )}
             </tbody>
           </table>

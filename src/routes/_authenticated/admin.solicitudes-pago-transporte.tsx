@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { leerPaginado } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
@@ -459,11 +460,12 @@ function SolicitudesPagoTransportePage() {
                 <SelectItem value="vinculada">Vinculadas</SelectItem>
               </SelectContent>
             </Select>
-            <Input
+            <SearchInput
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onValueChange={setQ}
               placeholder="Buscar por número, transportista o referencia"
               className="h-8 sm:w-[340px]"
+              inputClassName="h-8"
             />
           </div>
           <div className="text-xs text-muted-foreground">{filtradas.length} solicitud(es)</div>
@@ -489,7 +491,7 @@ function SolicitudesPagoTransportePage() {
               {isLoading ? (
                 <tr><td colSpan={columnas.cantidad} className="py-6 text-center text-muted-foreground">Cargando…</td></tr>
               ) : filtradas.length === 0 ? (
-                <tr><td colSpan={columnas.cantidad} className="py-6 text-center text-muted-foreground">Sin solicitudes</td></tr>
+                <tr><td colSpan={columnas.cantidad} className="py-6 text-center text-muted-foreground"><ListadoSinResultados busqueda={q} filtrosActivos={estado !== "todas"} onLimpiarBusqueda={() => setQ("")} onLimpiarFiltros={() => { setEstado("todas"); void nav({ to: "/admin/solicitudes-pago-transporte", search: {} }); }} mensajeVacio="Sin solicitudes" /></td></tr>
               ) : filtradas.map((r) => (
                 <tr key={r.id}>
                   {ve("creada") && <td className="px-3 py-1.5 whitespace-nowrap">{fmtLocalDate(r.created_at)}</td>}

@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -232,7 +233,7 @@ function Empleados() {
       </MarcoEncabezado>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Input placeholder="Buscar por nombre o cédula..." value={q} onChange={(e) => setQ(e.target.value)} className="max-w-sm" />
+        <SearchInput placeholder="Buscar por nombre o cédula..." value={q} onValueChange={setQ} className="max-w-sm" />
         <Select value={estado} onValueChange={setEstado}>
           <SelectTrigger className="w-[160px]"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -294,7 +295,7 @@ function Empleados() {
                   </td>
                 </tr>
               ))}
-              {filtered.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">Sin resultados.</td></tr>}
+              {filtered.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-muted-foreground"><ListadoSinResultados busqueda={q} filtrosActivos={estado !== "todos" || depto !== "todos"} onLimpiarBusqueda={() => setQ("")} onLimpiarFiltros={() => { setEstado("todos"); setDepto("todos"); }} mensajeVacio="Sin empleados registrados." /></td></tr>}
             </tbody>
           </table>
         </CardContent>

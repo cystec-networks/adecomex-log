@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { leerPaginado } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
@@ -6,7 +7,7 @@ import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Check, ExternalLink, FileText, Pencil, Play, Plus, RotateCcw, Search, Sparkles, Trash2, Upload } from "lucide-react";
+import { Check, ExternalLink, FileText, Pencil, Play, Plus, RotateCcw, Sparkles, Trash2, Upload } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -302,15 +303,13 @@ function BaseNormativa() {
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap gap-2">
-            <div className="relative min-w-[14rem] flex-1">
-              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-                placeholder="Buscar por título, tipo o número…"
-                className="h-9 pl-8 text-[13px]"
-              />
-            </div>
+            <SearchInput
+              value={busqueda}
+              onValueChange={setBusqueda}
+              placeholder="Buscar por título, tipo o número…"
+              className="min-w-[14rem] flex-1"
+              inputClassName="h-9 text-[13px]"
+            />
             <Select value={vigencia} onValueChange={setVigencia}>
               <SelectTrigger className="h-9 w-[12rem] text-[13px]">
                 <SelectValue />
@@ -329,11 +328,14 @@ function BaseNormativa() {
           {isLoading ? (
             <p className="text-[12px] text-muted-foreground">Cargando…</p>
           ) : filtrados.length === 0 ? (
-            <p className="text-[12px] text-muted-foreground">
-              {documentos.length
-                ? "No hay documentos con esos filtros."
-                : "Todavía no hay documentos. Pulsa «Subir documento» para cargar el primero."}
-            </p>
+            <ListadoSinResultados
+              busqueda={busqueda}
+              filtrosActivos={vigencia !== "todas"}
+              onLimpiarBusqueda={() => setBusqueda("")}
+              onLimpiarFiltros={() => setVigencia("todas")}
+              mensajeVacio="Todavía no hay documentos. Pulsa «Subir documento» para cargar el primero."
+              className="items-start text-left"
+            />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-[12px]">

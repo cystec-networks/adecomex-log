@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { MarcoEncabezado, useMarcoComun } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { sanitizeSearchTerm } from "@/lib/search-filter";
@@ -13,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Pencil, Trash2, ArrowLeft, Search } from "lucide-react";
+import { Plus, Pencil, Trash2, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { TercerosExtranjerosCatalog } from "@/components/terceros-extranjeros";
 import { DepositosDestinoCatalog } from "@/components/depositos-destino-catalog";
@@ -319,15 +320,13 @@ function CatalogTable({ table, isAdmin }: { table: TableKey; isAdmin: boolean })
           )}
         </CardTitle>
         <div className="flex-1" />
-        <div className="relative w-64">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Buscar por nombre o código…"
-            className="pl-8 h-9"
-            value={q}
-            onChange={(e) => { setQ(e.target.value); setPage(0); }}
-          />
-        </div>
+        <SearchInput
+          placeholder="Buscar por nombre o código…"
+          className="w-64"
+          inputClassName="h-9"
+          value={q}
+          onValueChange={(value) => { setQ(value); setPage(0); }}
+        />
         {isAdmin && (
           <Button size="sm" onClick={() => setDialog({ mode: "new" })}>
             <Plus className="h-4 w-4 mr-1" />Agregar
@@ -345,7 +344,7 @@ function CatalogTable({ table, isAdmin }: { table: TableKey; isAdmin: boolean })
             </thead>
             <tbody>
               {(data?.rows ?? []).length === 0 && !isFetching && (
-                <tr><td colSpan={fields.length + 1} className="px-3 py-8 text-center text-muted-foreground">Sin resultados.</td></tr>
+                <tr><td colSpan={fields.length + 1} className="px-3 py-8 text-center text-muted-foreground"><ListadoSinResultados busqueda={q} onLimpiarBusqueda={() => { setQ(""); setPage(0); }} mensajeVacio="Sin registros." /></td></tr>
               )}
               {(data?.rows ?? []).map((r: any) => (
                 <tr key={r.id ?? r.codigo} className="border-t">

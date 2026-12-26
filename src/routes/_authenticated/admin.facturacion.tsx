@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { leerTodasLasFilas } from "@/lib/lectura-completa";
 import { contarEcfSinVinculo } from "@/lib/facturacion-sin-vinculo";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
@@ -339,7 +340,7 @@ function FacturacionPage() {
         <BarraTabla className="items-end">
             <div className="space-y-1">
               <Label className="text-xs">Buscar</Label>
-              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="e-NCF, cliente, RNC…" className="h-8 w-48" />
+              <SearchInput value={q} onValueChange={setQ} placeholder="e-NCF, cliente, RNC…" className="h-8 w-48" inputClassName="h-8" />
             </div>
             <div className="space-y-1">
               <Label className="text-xs">Cliente</Label>
@@ -411,7 +412,7 @@ function FacturacionPage() {
               <tbody>
                 {isLoading && <tr><td colSpan={columnas.cantidad} className="px-4 py-8 text-center text-muted-foreground">Cargando…</td></tr>}
                 {!isLoading && filtered.length === 0 && (
-                  <tr><td colSpan={columnas.cantidad} className="px-4 py-8 text-center text-muted-foreground">Sin facturas registradas.</td></tr>
+                  <tr><td colSpan={columnas.cantidad} className="px-4 py-8 text-center text-muted-foreground"><ListadoSinResultados busqueda={q} filtrosActivos={clienteFiltro !== "__all__" || tipoFiltro !== "__all__" || Boolean(desde) || Boolean(hasta) || vincFiltro !== "__all__"} onLimpiarBusqueda={() => setQ("")} onLimpiarFiltros={() => { setClienteFiltro("__all__"); setTipoFiltro("__all__"); setDesde(""); setHasta(""); setVincFiltro("__all__"); }} mensajeVacio="Sin facturas registradas." /></td></tr>
                 )}
                 {grupos.flatMap((grupo) => [
                   <tr key={`mes-${grupo.mes}`} data-tabla-fila="grupo" className="bg-muted/70 border-y border-border cursor-pointer hover:bg-muted" onClick={() => toggleGrupo(grupo.mes)} aria-expanded={estaAbierto(grupo.mes)}>

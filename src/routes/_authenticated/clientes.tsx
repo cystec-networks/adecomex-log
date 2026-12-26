@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -166,7 +167,7 @@ function Clientes() {
       <Card>
         <CardHeader className="flex-row items-center justify-between">
           <CardTitle className="text-base">{filtered.length} clientes</CardTitle>
-          <Input placeholder="Buscar por nombre o RNC…" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />
+          <SearchInput placeholder="Buscar por nombre o RNC…" value={q} onValueChange={setQ} className="max-w-xs" />
         </CardHeader>
         <CardContent className="p-0 overflow-auto max-h-[70vh]">
           <table className="w-full text-sm">
@@ -205,7 +206,7 @@ function Clientes() {
                 </tr>
               ))}
               {filtered.length === 0 && (
-                <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">Sin clientes registrados.</td></tr>
+                <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground"><ListadoSinResultados busqueda={q} onLimpiarBusqueda={() => setQ("")} mensajeVacio="Sin clientes registrados." /></td></tr>
               )}
             </tbody>
           </table>

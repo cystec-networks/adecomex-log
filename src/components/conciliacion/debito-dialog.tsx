@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -137,13 +138,13 @@ function PagoExistente({ mov, onDone }: { mov: MovimientoBanco; onDone: () => vo
       <div className="space-y-2 border-t pt-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="text-[13px] font-medium flex-1">Elegir entradas a mano (una o varias)</div>
-          <Input className="h-8 w-56" placeholder="Buscar TF, beneficiario, monto…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <SearchInput className="h-8 w-56" inputClassName="h-8" placeholder="Buscar TF, beneficiario, monto…" value={q} onValueChange={setQ} />
           <label className="flex items-center gap-1.5 text-[12px]">
             <Checkbox checked={todas} onCheckedChange={(v) => setTodas(!!v)} /> Todas las fechas
           </label>
         </div>
         <div className="max-h-56 overflow-auto rounded-md border">
-          {libres.length === 0 && <div className="p-3 text-[13px] text-muted-foreground">No hay entradas pendientes en ese rango.</div>}
+          {libres.length === 0 && <ListadoSinResultados busqueda={q} onLimpiarBusqueda={() => setQ("")} mensajeVacio="No hay entradas pendientes en ese rango." className="p-3" />}
           {libres.map((e) => {
             const k = `${e.origen_tipo}:${e.id}`;
             return (

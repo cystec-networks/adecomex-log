@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { leerTodasLasFilas } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
@@ -8,8 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { ArrowLeft, ExternalLink, Search } from "lucide-react";
+
+import { ArrowLeft, ExternalLink } from "lucide-react";
 import { fmtLocalDate } from "@/lib/dates";
 import { FacturaEcfSelector } from "@/components/factura-ecf-selector";
 import { VincularFacturaDialog } from "@/components/vincular-factura-dialog";
@@ -132,10 +133,7 @@ function PendientesPage() {
             Regulariza los registros históricos que tienen un N° de factura anotado pero aún no están vinculados a un e-CF formal.
           </p>
         </div>
-        <div className="relative w-64">
-          <Search className="h-4 w-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar…" className="pl-8" />
-        </div>
+        <SearchInput value={q} onValueChange={setQ} placeholder="Buscar…" className="w-64" />
       </MarcoEncabezado>
 
       <Card>
@@ -158,7 +156,7 @@ function PendientesPage() {
             </thead>
             <tbody>
               {expsFiltered.length === 0 && (
-                <tr><td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">Sin expedientes pendientes.</td></tr>
+                <tr><td colSpan={6} className="px-4 py-6 text-center text-muted-foreground"><ListadoSinResultados busqueda={q} onLimpiarBusqueda={() => setQ("")} mensajeVacio="Sin expedientes pendientes." /></td></tr>
               )}
               {gruposExp.flatMap((g) => [
                 <tr key={`mes-${g.mes}`} className="bg-muted/70 border-y border-border cursor-pointer hover:bg-muted" onClick={() => toggleGrupo(g.mes)} aria-expanded={estaAbierto(g.mes)}>
@@ -212,7 +210,7 @@ function PendientesPage() {
             </thead>
             <tbody>
               {trsFiltered.length === 0 && (
-                <tr><td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">Sin transportes pendientes.</td></tr>
+                <tr><td colSpan={6} className="px-4 py-6 text-center text-muted-foreground"><ListadoSinResultados busqueda={q} onLimpiarBusqueda={() => setQ("")} mensajeVacio="Sin transportes pendientes." /></td></tr>
               )}
               {trsFiltered.map((t: any) => (
                 <tr key={t.id} className="border-b last:border-0 hover:bg-muted/20">

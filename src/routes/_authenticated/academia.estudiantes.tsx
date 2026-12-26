@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -209,7 +210,7 @@ function Estudiantes() {
         </div>
       </MarcoEncabezado>
 
-      <Input placeholder="Buscar por nombre, cédula o email..." value={q} onChange={(e) => setQ(e.target.value)} className="max-w-md" />
+      <SearchInput placeholder="Buscar por nombre, cédula o email..." value={q} onValueChange={setQ} className="max-w-md" />
 
       <Card>
         <CardContent className="p-0 overflow-auto max-h-[70vh]">
@@ -253,7 +254,7 @@ function Estudiantes() {
                   </td>
                 </tr>
               ))}
-              {filtered.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">Sin resultados.</td></tr>}
+              {filtered.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-muted-foreground"><ListadoSinResultados busqueda={q} onLimpiarBusqueda={() => setQ("")} mensajeVacio="Sin estudiantes registrados." /></td></tr>}
             </tbody>
           </table>
         </CardContent>

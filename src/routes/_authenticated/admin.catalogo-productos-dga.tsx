@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -18,7 +19,7 @@ import { useCurrentUser } from "@/lib/auth-hooks";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Upload, Search, Loader2, Trash2, PackageSearch, Pencil } from "lucide-react";
+import { Upload, Loader2, Trash2, PackageSearch, Pencil } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -231,9 +232,8 @@ function CatalogoProductosDgaPage() {
             <p className="text-xs text-muted-foreground">Mostrando hasta 100 resultados.</p>
           </div>
           <div className="relative w-72 max-w-full">
-            <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre, partida, marca…" className="pl-9 h-8" />
-            {isFetching && <Loader2 className="h-4 w-4 absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-muted-foreground" />}
+            <SearchInput value={q} onValueChange={setQ} placeholder="Buscar por nombre, partida, marca…" className="w-full" inputClassName="h-8" />
+            {isFetching && <Loader2 className={`h-4 w-4 absolute ${q ? "right-9" : "right-3"} top-1/2 -translate-y-1/2 animate-spin text-muted-foreground`} />}
           </div>
           <BotonResumenTabla resumen={resumenTabla} nombre="carga" />
           <ColumnasTablaMenu {...columnas} />
@@ -261,7 +261,7 @@ function CatalogoProductosDgaPage() {
             <tbody>
               {rows.length === 0 ? (
                 <tr><td colSpan={columnas.cantidad} className="px-3 py-8 text-center text-xs text-muted-foreground">
-                  {q ? "Sin resultados." : "Aún no has cargado productos. Sube tu primer archivo .xlsx."}
+                  <ListadoSinResultados busqueda={q} onLimpiarBusqueda={() => setQ("")} mensajeVacio="Aún no has cargado productos. Sube tu primer archivo .xlsx." />
                 </td></tr>
               ) : rows.map((r: any) => (
                 <tr key={r.codigo_producto}>

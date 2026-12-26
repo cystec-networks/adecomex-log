@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -702,7 +703,7 @@ function CuentasPorPagarPage() {
             </div>
             <div className="flex-1 min-w-[200px]">
               <Label className="text-xs">Proveedor</Label>
-              <Input value={fProveedor} onChange={(e) => setFProveedor(e.target.value)} placeholder="Buscar por nombre…" />
+              <SearchInput value={fProveedor} onValueChange={setFProveedor} placeholder="Buscar por nombre…" />
             </div>
             <ColumnasCxpMenu {...columnas} />
           </div>
@@ -731,7 +732,7 @@ function CuentasPorPagarPage() {
                   <tr><td colSpan={totalColumnas} className="cxp-vacio text-muted-foreground">Cargando…</td></tr>
                 )}
                 {!isLoading && rows.length === 0 && (
-                  <tr><td colSpan={totalColumnas} className="cxp-vacio text-muted-foreground">Sin cuentas por pagar.</td></tr>
+                  <tr><td colSpan={totalColumnas} className="cxp-vacio text-muted-foreground"><ListadoSinResultados busqueda={fProveedor} filtrosActivos={fEstado !== "todos" || fMoneda !== "todas" || fCategoria !== "todas"} onLimpiarBusqueda={() => setFProveedor("")} onLimpiarFiltros={() => { setFEstado("todos"); setFMoneda("todas"); setFCategoria("todas"); }} mensajeVacio="Sin cuentas por pagar." /></td></tr>
                 )}
                 {!isLoading && agrupar === "ninguna" && rows.map((r) => renderRow(r))}
                 {!isLoading && agrupar !== "ninguna" && grupos.map((g) => {

@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -891,7 +892,7 @@ function Expedientes() {
             </DropdownMenu>}
             {preview.activa && escritorioFijo && <Button variant="outline" size="sm" className="h-8 w-8 shrink-0 p-0" onClick={() => preferenciasColumnas.guardarModoEnfoque(true)} title="Modo enfoque: tabla a casi toda la pantalla (Esc para volver)" aria-label="Modo enfoque"><Maximize2 className="size-3.5" /></Button>}
             {preview.activa && !escritorioFijo && filtrosActivos && <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-[13px]" onClick={quitarFiltros} title="Quitar filtros" aria-label="Quitar filtros"><X className="size-3.5" />{escritorioFijo ? null : [q.trim().length > 0, estado !== "todos", etaFilter !== "all", soloUrgentes].filter(Boolean).length > 1 ? "Quitar filtros" : "Quitar filtro"}</Button>}
-            {!preview.activa && <Input placeholder="Buscar por BL/AWB, expediente, cliente, mercancía o contenedor..." value={q} onChange={(e) => setQ(e.target.value)} className="min-w-[120px] flex-1 max-w-xs h-8 text-[13px]" />}
+            {!preview.activa && <SearchInput aria-label="Buscar en expedientes" placeholder="Buscar por BL/AWB, expediente, cliente, mercancía o contenedor..." value={q} onValueChange={setQ} className="min-w-[120px] h-8 flex-1 max-w-xs" inputClassName="h-8 text-[13px]" />}
           </div>
         </div>
       </div>
@@ -902,7 +903,7 @@ function Expedientes() {
           {preview.activa && isPending && <p role="status" className="px-4 py-8 text-center text-sm text-muted-foreground">Cargando expedientes…</p>}
           {preview.activa && isError && <div role="alert" className="px-4 py-8 text-center text-sm text-destructive">No se pudieron cargar todos los expedientes.<Button variant="outline" size="sm" className="ml-2" onClick={() => { void refetch(); }}>Reintentar</Button></div>}
           {filtered.length === 0 && !(preview.activa && (isPending || isError)) && (
-            <div className="px-4 py-8 text-center text-muted-foreground text-sm">{tipo === "completados" ? "Aún no hay Expedientes Completados. Se completan desde «Requisitos de cierre» en un Facturado o con «Completar en lote»." : "Sin expedientes. Crea uno con \"Nuevo Expediente\" o súbelo por OCR."}</div>
+            <div className="px-4 py-8 text-center text-muted-foreground text-sm"><ListadoSinResultados busqueda={q} filtrosActivos={estado !== "todos" || etaFilter !== "all" || soloUrgentes} onLimpiarBusqueda={() => setQ("")} onLimpiarFiltros={limpiarFiltrosPanel} mensajeVacio={tipo === "completados" ? "Aún no hay Expedientes Completados. Se completan desde «Requisitos de cierre» en un Facturado o con «Completar en lote»." : "Sin expedientes. Crea uno con \"Nuevo Expediente\" o súbelo por OCR."} /></div>
           )}
           <EncabezadosExpedientesOrdenables orden={preferenciasColumnas.orden} onMover={preferenciasColumnas.mover} activo={escritorioFijo}>
           <div ref={tablaRef} className={`expedientes-tabla-wrap overflow-auto ${preview.activa ? "min-h-0 flex-1" : "h-full"}`} onScroll={evento => {

@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { leerPaginado } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -42,6 +43,7 @@ export const Route = createFileRoute("/_authenticated/cotizaciones/")({
 
 function Cotizaciones() {
   const { sinConvertir = false } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const qc = useQueryClient();
   const { data: roles } = useMyRoles();
   const canEdit = (roles ?? []).some((r) => r === "admin" || r === "vendedor");
@@ -210,7 +212,7 @@ function Cotizaciones() {
               ))}
             </SelectContent>
           </Select>
-          <Input placeholder="Buscar…" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />
+          <SearchInput placeholder="Buscar…" value={q} onValueChange={setQ} className="max-w-xs" />
         </CardHeader>
         <CardContent className="p-0 overflow-auto max-h-[70vh]">
           <table className="w-full text-sm">
@@ -294,7 +296,7 @@ function Cotizaciones() {
               ))}
               {filtered.length === 0 && (
 
-                <tr><td colSpan={11} className="px-4 py-8 text-center text-muted-foreground">Sin cotizaciones.</td></tr>
+                <tr><td colSpan={11} className="px-4 py-8 text-center text-muted-foreground"><ListadoSinResultados busqueda={q} filtrosActivos={estado !== "todas" || sinConvertir} onLimpiarBusqueda={() => setQ("")} onLimpiarFiltros={() => { setEstado("todas"); if (sinConvertir) void navigate({ search: {} }); }} mensajeVacio="Sin cotizaciones." /></td></tr>
               )}
             </tbody>
           </table>

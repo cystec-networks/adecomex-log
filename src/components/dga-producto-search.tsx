@@ -1,3 +1,4 @@
+import { SearchInput } from "@/components/busqueda";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { normalizeBusqueda, parseDgaXlsx, type DgaProducto } from "@/lib/dga-productos";
@@ -6,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Search, Loader2, History, Plus, Upload } from "lucide-react";
+import { Loader2, History, Plus, Upload } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -184,15 +185,16 @@ export function DgaProductoSearch({ onSelect }: Props) {
   return (
     <div ref={wrapRef} className="relative">
       <div className="relative">
-        <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-        <Input
+        <SearchInput
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onValueChange={setQ}
+          onClear={() => setOpen(false)}
           onFocus={() => rows.length && setOpen(true)}
           placeholder="Buscar en histórico DGA por partida o nombre de producto…"
-          className="pl-9 h-9"
+          className="w-full"
+          inputClassName="h-9"
         />
-        {loading && <Loader2 className="h-4 w-4 absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-muted-foreground" />}
+        {loading && <Loader2 className="h-4 w-4 absolute right-9 top-1/2 -translate-y-1/2 animate-spin text-muted-foreground" />}
       </div>
       <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1">
         <History className="h-3 w-3" /> Histórico de referencia — no es obligatorio; siempre puedes declarar un producto nuevo.

@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { leerPaginado } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
@@ -37,6 +38,7 @@ function LogisticaIndex() {
   const [q, setQ] = useState("");
   const [toTrash, setToTrash] = useState<{ id: string; numero: string } | null>(null);
   const search = useSearch({ from: "/_authenticated/logistica/" });
+  const navigate = Route.useNavigate();
   const { data: roles } = useMyRoles();
   const canEdit = (roles ?? []).some((r) => r === "admin" || r === "logistica");
   const canSeeMargen = (roles ?? []).some((r) => r === "admin" || r === "logistica" || r === "finanzas");
@@ -96,7 +98,7 @@ function LogisticaIndex() {
       <Card>
         <CardHeader className="flex-row items-center gap-3">
           <CardTitle className="text-base flex-1 flex items-center gap-2"><Ship className="h-4 w-4" />{filtered.length} operaciones</CardTitle>
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por número o cliente…" className="max-w-sm" />
+          <SearchInput value={q} onValueChange={setQ} placeholder="Buscar por número o cliente…" className="max-w-sm" />
         </CardHeader>
         <CardContent className="p-0 overflow-auto max-h-[72vh]">
           <table className="w-full min-w-[940px] text-sm">
@@ -127,7 +129,7 @@ function LogisticaIndex() {
                    </td>
                  </tr>})}
               </Fragment>)}
-               {!isLoading && filtered.length === 0 && <tr><td colSpan={canSeeMargen ? 9 : 8} className="py-10 text-center text-muted-foreground">No hay operaciones de Logística.</td></tr>}
+               {!isLoading && filtered.length === 0 && <tr><td colSpan={canSeeMargen ? 9 : 8} className="py-10 text-center text-muted-foreground"><ListadoSinResultados busqueda={q} filtrosActivos={activasOnly} onLimpiarBusqueda={() => setQ("")} onLimpiarFiltros={() => { void navigate({ search: {} }); }} mensajeVacio="No hay operaciones de Logística." /></td></tr>}
             </tbody>
           </table>
         </CardContent>

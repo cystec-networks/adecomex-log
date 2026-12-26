@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { leerPaginado } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -436,14 +437,19 @@ function DetalleOrden() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <Input
+            <SearchInput
               placeholder="Buscar por número o tipo..."
               value={busquedaPermiso}
-              onChange={(e) => setBusquedaPermiso(e.target.value)}
+              onValueChange={setBusquedaPermiso}
             />
             <div className="max-h-60 overflow-auto border rounded-md">
               {disponiblesFiltrados.length === 0 ? (
-                <p className="p-3 text-sm text-muted-foreground">No hay permisos disponibles.</p>
+                <ListadoSinResultados
+                  busqueda={busquedaPermiso}
+                  onLimpiarBusqueda={() => setBusquedaPermiso("")}
+                  mensajeVacio="No hay permisos disponibles."
+                  className="p-3"
+                />
               ) : (
                 <table className="w-full text-sm">
                   <thead className="bg-muted text-muted-foreground">

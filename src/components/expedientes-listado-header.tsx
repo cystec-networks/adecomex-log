@@ -1,8 +1,8 @@
+import { SearchInput } from "@/components/busqueda";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, Plus, Search } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { CierreLoteBoton } from "@/components/cierre-expediente";
 import { HerramientasDgaVuceItems, HerramientasDgaVuceMenu, RastreosEnvioItems, RastreosEnvioMenu } from "@/components/accesos-rapidos-expediente";
@@ -57,8 +57,7 @@ export function ExpedientesListadoHeader({ tipoLabel, exportacion, contador, tot
         <h1 className="font-display text-base font-bold leading-8">Expedientes · <span aria-live="polite">{contadorVisible}</span></h1>
       </div>
       <div className="expedientes-listado-busqueda relative h-8 min-w-[180px] max-w-[320px] flex-1">
-        <Search aria-hidden="true" className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-        <Input ref={inputRef} aria-label="Buscar en expedientes" aria-keyshortcuts="/" placeholder="Buscar en expedientes…" value={query} onChange={e => onQuery(e.target.value)} className="h-8 min-w-0 pl-7 text-[13px] max-md:text-base" />
+        <SearchInput ref={inputRef} aria-label="Buscar en expedientes" aria-keyshortcuts="/" placeholder="Buscar en expedientes…" value={query} onValueChange={onQuery} className="h-8 min-w-0" inputClassName="h-8 text-[13px] max-md:text-base" />
       </div>
       <div className={`expedientes-listado-acciones ml-auto flex shrink-0 items-center gap-1 ${distribucion.dosLineas ? "flex-wrap justify-end" : ""}`}>
         <div ref={dgaRef} inert={distribucion.ocultarDga} aria-hidden={distribucion.ocultarDga} className={distribucion.ocultarDga ? hiddenTool : "shrink-0"}>

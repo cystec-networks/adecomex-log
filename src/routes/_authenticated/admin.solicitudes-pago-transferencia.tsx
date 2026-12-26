@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { leerPaginado } from "@/lib/lectura-completa";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
@@ -273,11 +274,12 @@ function SolicitudesPagoTransferenciaPage() {
         <BarraTabla>
           <CardTitle className="text-base">Listado</CardTitle>
           <CardDescription>{filtered.length} solicitud(es)</CardDescription>
-          <Input
+          <SearchInput
             placeholder="Buscar por secuencia, beneficiario, concepto…"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onValueChange={setQ}
             className="h-8 min-w-0 max-w-sm flex-1 basis-56"
+            inputClassName="h-8"
           />
           <div className="ml-auto"><ColumnasTablaMenu {...columnas} /></div>
         </BarraTabla>
@@ -301,7 +303,7 @@ function SolicitudesPagoTransferenciaPage() {
               {isLoading ? (
                 <tr><td colSpan={columnas.cantidad} className="py-6 text-center text-muted-foreground">Cargando…</td></tr>
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={columnas.cantidad} className="py-6 text-center text-muted-foreground">Sin solicitudes</td></tr>
+                <tr><td colSpan={columnas.cantidad} className="py-6 text-center text-muted-foreground"><ListadoSinResultados busqueda={q} onLimpiarBusqueda={() => setQ("")} mensajeVacio="Sin solicitudes" /></td></tr>
               ) : filtered.map((r) => (
                 <tr key={r.id} className={cn("border-b last:border-0 whitespace-nowrap", r.estado === "anulada" && "text-muted-foreground line-through decoration-muted-foreground/50")}>
                   <td className="py-1.5 pl-3 pr-3 font-mono font-medium">

@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
+import { Loader2, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 type Deposito = { codigo: string; nombre: string; area_codigo: string | null; centro_logistico: string | null };
@@ -149,9 +150,8 @@ export function DepositosDestinoCatalog({ isAdmin }: { isAdmin: boolean }) {
         <CardHeader className="flex flex-row items-center justify-between gap-3">
           <CardTitle className="text-base">Depósitos de Destino</CardTitle>
           <div className="relative w-72">
-            <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar código, nombre, administración…" className="pl-9 h-9" />
-            {isFetching && <Loader2 className="h-4 w-4 absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-muted-foreground" />}
+            <SearchInput value={q} onValueChange={setQ} placeholder="Buscar código, nombre, administración…" className="w-full" inputClassName="h-9" />
+            {isFetching && <Loader2 className="h-4 w-4 absolute right-9 top-1/2 -translate-y-1/2 animate-spin text-muted-foreground" />}
           </div>
         </CardHeader>
         <CardContent className="overflow-auto max-h-[70vh]">
@@ -168,7 +168,7 @@ export function DepositosDestinoCatalog({ isAdmin }: { isAdmin: boolean }) {
             <tbody>
               {filtrados.length === 0 ? (
                 <tr><td colSpan={5} className="px-3 py-8 text-center text-xs text-muted-foreground">
-                  {q ? "Sin resultados." : "Aún no hay depósitos. Carga un archivo .xlsx o agrega uno manualmente."}
+                  <ListadoSinResultados busqueda={q} onLimpiarBusqueda={() => setQ("")} mensajeVacio="Aún no hay depósitos. Carga un archivo .xlsx o agrega uno manualmente." className="p-0" />
                 </td></tr>
               ) : filtrados.map((r) => (
                 <tr key={r.codigo} className="border-t">

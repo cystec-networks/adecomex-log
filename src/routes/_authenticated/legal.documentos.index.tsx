@@ -1,3 +1,4 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -248,7 +249,7 @@ function DocumentosLegales() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Input placeholder="Buscar por número o entidad emisora..." value={q} onChange={(e) => setQ(e.target.value)} className="max-w-sm" />
+        <SearchInput placeholder="Buscar por número o entidad emisora..." value={q} onValueChange={setQ} className="max-w-sm" />
         <Select value={tipoFilter} onValueChange={setTipoFilter}>
           <SelectTrigger className="w-[260px]"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -300,7 +301,7 @@ function DocumentosLegales() {
                 </tr>
               ))}
               {filtered.length === 0 && (
-                <tr><td colSpan={8} className="p-6 text-center text-muted-foreground">Sin resultados.</td></tr>
+                <tr><td colSpan={8} className="p-6 text-center text-muted-foreground"><ListadoSinResultados busqueda={q} filtrosActivos={tipoFilter !== "todos"} onLimpiarBusqueda={() => setQ("")} onLimpiarFiltros={() => setTipoFilter("todos")} mensajeVacio="Sin documentos legales registrados." /></td></tr>
               )}
             </tbody>
           </table>

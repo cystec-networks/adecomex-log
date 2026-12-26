@@ -1,10 +1,11 @@
+import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { leerPaginado } from "@/lib/lectura-completa";
 import { leerTarifasCliente } from "@/lib/transporte-tarifas-queries";
 import { baseTransporteLegado, ventaDelViaje } from "@/lib/transporte-tarifa";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, Link2, Plus, Scissors, Search, X } from "lucide-react";
+import { AlertTriangle, Link2, Plus, Scissors, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -499,12 +500,9 @@ export function VinculacionFacturaEcf({
           </div>
           <div className="space-y-1.5 min-w-0">
             <label className="text-xs font-medium text-muted-foreground" htmlFor="vinculacion-buscar">Buscar por número, BL o contenedor</label>
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input id="vinculacion-buscar" className="pl-8" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ej.: 202611I4, TR-0000, MSCU…" />
-            </div>
+            <SearchInput id="vinculacion-buscar" className="w-full" value={q} onValueChange={setQ} placeholder="Ej.: 202611I4, TR-0000, MSCU…" />
             {buscando && <p className="text-xs text-muted-foreground">Buscando…</p>}
-            {qDebounced.trim().length >= 3 && !buscando && resultados.length === 0 && <p className="text-xs text-muted-foreground">Sin resultados.</p>}
+            {qDebounced.trim().length >= 3 && !buscando && resultados.length === 0 && <ListadoSinResultados busqueda={q} onLimpiarBusqueda={() => setQ("")} mensajeVacio="Sin resultados." className="px-0 py-3" />}
             <ul className="space-y-1">
               {resultados.map((c) => (
                 <li key={c.clave} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded border px-2 py-1 text-xs min-w-0" data-resultado={c.numero}>
