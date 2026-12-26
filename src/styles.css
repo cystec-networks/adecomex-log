@@ -1067,7 +1067,7 @@
 }
 .agente-controles-header { flex-shrink: 0; color: var(--primary-foreground); }
 .agente-indicacion-arrastre {
-  display: inline-flex;
+  display: none;
   width: 1.5rem;
   height: 1.5rem;
   align-items: center;
@@ -1075,8 +1075,12 @@
   opacity: 0.75;
   pointer-events: none;
 }
+.agente-flotante:has(> button:focus-visible) .agente-indicacion-arrastre {
+  display: inline-flex;
+}
 @media (hover: none), (pointer: coarse) {
   .agente-controles { opacity: 0.45; pointer-events: auto; }
+  .agente-indicacion-arrastre { display: inline-flex; }
 }
 @media (prefers-reduced-motion: reduce) {
   .agente-controles { transition: none; }

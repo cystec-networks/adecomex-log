@@ -127,8 +127,8 @@ export function AsistenteVirtual() {
     const cambio = { ArrowLeft: [-paso, 0], ArrowRight: [paso, 0], ArrowUp: [0, -paso], ArrowDown: [0, paso] }[e.key];
     if (cambio) { e.preventDefault(); mover(posicion.x + (cambio[0] ?? 0), posicion.y + (cambio[1] ?? 0)); }
   };
-  const indicacionArrastre = <span className="agente-indicacion-arrastre" title="Arrastra el icono para mover el Agente" aria-hidden="true"><Move className="h-3.5 w-3.5" /></span>;
-  const opciones = <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon-xs" aria-label="Opciones del Agente" title="Opciones del Agente"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">{!abierto && <DropdownMenuItem onSelect={() => { expandir(); }}><Maximize2 className="h-4 w-4" />Expandir</DropdownMenuItem>}<DropdownMenuItem onSelect={() => { minimizar(); }}>Minimizar Agente a icono pequeño</DropdownMenuItem><DropdownMenuItem onSelect={() => { setDesplazamiento(null); guardar({ ...pref, x: null, y: null }); }}>Restablecer posición</DropdownMenuItem></DropdownMenuContent></DropdownMenu>;
+  const indicacionArrastre = <span className="agente-indicacion-arrastre" title="Arrastra para mover" aria-hidden="true"><Move className="h-3.5 w-3.5" /></span>;
+  const opciones = <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon-xs" aria-label="Opciones del Agente" title="Opciones del Agente"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">{abierto ? <DropdownMenuItem onSelect={() => { minimizar(); }}>Minimizar</DropdownMenuItem> : <DropdownMenuItem onSelect={() => { expandir(); }}><Maximize2 className="h-4 w-4" />Expandir</DropdownMenuItem>}<DropdownMenuItem onSelect={() => { setDesplazamiento(null); guardar({ ...pref, x: null, y: null }); }}>Restablecer posición</DropdownMenuItem></DropdownMenuContent></DropdownMenu>;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [mensajesIniciales] = useState<UIMessage[]>(() => leerHistorialSesion());
 
@@ -493,7 +493,7 @@ export function AsistenteVirtual() {
         aria-label={abierto ? "Minimizar Agente" : `Abrir ${ASISTENTE_NOMBRE}`}
         aria-expanded={abierto}
         aria-keyshortcuts="Enter"
-        title={abierto ? "Minimizar Agente" : `${ASISTENTE_NOMBRE}. Arrastra para moverlo; con teclado usa las flechas.`}
+        title="Arrastra para mover"
         className={cn("absolute bottom-0 right-0 touch-none flex select-none items-center justify-center rounded-full border-2 border-primary bg-card shadow-xl transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", arrastrando ? "cursor-grabbing" : "cursor-grab")}
       >
         <img src={avatar} alt="" width={56} height={56} draggable={false} className={cn("object-contain", pref.pequeno && !abierto ? "h-10 w-10" : "h-14 w-14")} />
