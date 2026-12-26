@@ -277,4 +277,6 @@
 - [x] Navegador: TR83/TR77, edición bloqueada y diálogo 100/125 %, Flete/Ganancia del listado verificados. Sin publicar.
 
 - [x] Paso 2: diez vinculaciones aprobadas ejecutadas y verificadas (24/12/2026).
-- [ ] Paso 2: filas 8, 9 y 10 en espera de decisión del dueño sobre el ingreso visible en el Expediente.
+- [ ] Rentabilidad del Expediente con línea «Transporte (vía TR-…)»: aprobada la regla (26/12); espera que el dueño apruebe la lista de márgenes y decida a qué Expediente va el ingreso cuando la factura es de otro Expediente (E327/EXP-11418, E311/202609I328). No activar antes.
+- [ ] Paso 2: filas 8 (E329→TR-000047) y 10 (E319→TR-000046) tras aprobar la lista; fila 9 (E309→TR-000045) espera decisión. La fila 10 baja RD$ 48,000.00 el ingreso del Dashboard Financiero (doble conteo actual): confirmar antes.
+- [ ] Paso 3 (sin aprobar): incluye que el Dashboard de Transportes aplique la tarifa vigente (hoy difiere RD$ 2,981.46 del listado).
