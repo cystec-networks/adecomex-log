@@ -840,6 +840,7 @@ function DetalleExpediente() {
     new ResizeObserver(() => setAnchoTabs(el.clientWidth)).observe(el);
   }, []);
   const [avisosAbiertos, setAvisosAbiertos] = useState(false);
+  const [resumenAvisosAbierto, setResumenAvisosAbierto] = useState(false);
   const navExp = useNavigate();
   const qc = useQueryClient();
   const [tabOrder, setTabOrder] = useState<string[]>(DEFAULT_TAB_ORDER);
@@ -1405,6 +1406,7 @@ function DetalleExpediente() {
     const campo = campoParaAviso(texto);
     activarFicha(campo ? "info" : fichaParaAviso(texto));
     setAvisosAbiertos(false);
+    setResumenAvisosAbierto(false);
     if (!campo) return;
     window.setTimeout(() => {
       window.dispatchEvent(new CustomEvent("expediente-resolver-campo", { detail: campo }));
@@ -1536,17 +1538,31 @@ function DetalleExpediente() {
   const descripcionMercancia = String(expData.descripcion_mercancia ?? "");
   const descripcionControl = !isNuevo && <DescripcionDetalle texto={descripcionMercancia} panelDos={panelDos} expandida={descripcionExpandida} onAlternar={() => setDescripcionExpandida(v => !v)} />;
   const avisosCombinadosControl = !isNuevo && <div className={panelDos ? undefined : "mt-1"}><AvisoDocumentosCombinados documentos={combinados} /></div>;
-  const pendientesControl = !isNuevo && pendientesAvance.length > 0 && (
-    <div className={cn("expediente-header-alertas flex min-w-0 flex-wrap gap-x-3 gap-y-0 text-destructive", !panelDos && "mt-1")} role="status" aria-label="Pendientes para avanzar">
-      <span className="font-semibold">Pendientes para avanzar:</span>
-      {pendientesAvance.map((p) => <span key={p} className="break-words" title={p}>{panelDos && campoParaAviso(p) ? p.replace(/\s*\([^)]*\)\s*$/, "") : p}{panelDos && <Button type="button" variant="link" className="ml-1 h-auto p-0 text-xs text-primary underline underline-offset-2" onClick={() => resolverAviso(p)}>{campoParaAviso(p) ? "Ir al campo" : `Ir a ${TAB_LABELS[fichaParaAviso(p)]}`}</Button>}</span>)}
-    </div>
-  );
-  const alertasControl = !isNuevo && alertasHeader.length > 0 && (
-    <div className={cn("expediente-header-alertas flex min-w-0 flex-wrap gap-x-3 gap-y-0 text-destructive", !panelDos && "mt-1")} role="status" aria-label="Avisos del expediente">
-      <span className="font-semibold">Avisos:</span>
-      {alertasHeader.map((alerta) => <span key={alerta} className="break-words" title={alerta}>{alerta}</span>)}
-    </div>
+  const resumenAvisosTexto = `${pendientesAvance.length} ${pendientesAvance.length === 1 ? "pendiente" : "pendientes"} para avanzar · ${alertasHeader.length} ${alertasHeader.length === 1 ? "aviso" : "avisos"}`;
+  const resumenPendientesAvisosControl = !isNuevo && (pendientesAvance.length + alertasHeader.length) > 0 && (
+    <Collapsible open={resumenAvisosAbierto} onOpenChange={setResumenAvisosAbierto} className={cn("min-w-0", !panelDos && "mt-1")}>
+      <CollapsibleTrigger asChild>
+        <Button type="button" variant="ghost" data-tono={tonoAlertas(pendientesAvance.length, alertasHeader.length)} className="panel-dos-alertas group h-auto min-h-6 w-full min-w-0 justify-start gap-1.5 px-0 py-0.5 text-left text-xs font-semibold hover:bg-transparent md:text-sm" aria-label={`${resumenAvisosTexto}. Ver detalle`}>
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span className="min-w-0 truncate">{resumenAvisosTexto}</span>
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 transition-transform motion-reduce:transition-none group-data-[state=open]:rotate-180" aria-hidden />
+        </Button>
+      </CollapsibleTrigger>
+      <CollapsibleContent className="grid min-w-0 grid-cols-1 gap-x-6 gap-y-2 pt-1 text-[13px] text-destructive md:grid-cols-2">
+        {([["Pendientes para avanzar", pendientesAvance], ["Avisos", alertasHeader]] as const).map(([titulo, lista]) => lista.length > 0 && <section key={titulo} aria-label={titulo} className="min-w-0">
+          <h3 className="text-xs font-semibold">{titulo}</h3>
+          <ul className="mt-0.5 space-y-1">{lista.map((texto) => {
+            const campo = campoParaAviso(texto);
+            const ficha = fichaParaAviso(texto);
+            const visible = titulo === "Pendientes para avanzar" && panelDos && campo ? texto.replace(/\s*\([^)]*\)\s*$/, "") : texto;
+            return <li key={texto} className="flex min-w-0 flex-wrap items-start gap-x-2 gap-y-0.5">
+              <span className="min-w-0 flex-1 break-words" title={texto}>{visible}</span>
+              <Button type="button" variant="link" className="h-auto shrink-0 p-0 text-xs text-primary underline underline-offset-2" onClick={() => resolverAviso(texto)}>{campo ? "Ir al campo" : `Ir a ${TAB_LABELS[ficha]}`}</Button>
+            </li>;
+          })}</ul>
+        </section>)}
+      </CollapsibleContent>
+    </Collapsible>
   );
   const seguimientoControl = !isNuevo && <AvisosSeguimientoSiga exp={expData} onAvanzarManifestado={() => updateEstado.mutate("manifestado")} />;
   const confirmacionControl = !isNuevo && (
@@ -1588,7 +1604,7 @@ function DetalleExpediente() {
       </div>
     </section>
   );
-  const bloqueAvisos = <>{descripcionControl}{avisosCombinadosControl}{pendientesControl}{alertasControl}{seguimientoControl}{confirmacionControl}{borradorConfirmacionControl}</>;
+  const bloqueAvisos = <>{descripcionControl}{avisosCombinadosControl}{resumenPendientesAvisosControl}{seguimientoControl}{confirmacionControl}{borradorConfirmacionControl}</>;
   return (
     <div className={cn("marco-expediente-pagina max-w-[1600px] mx-auto space-y-6", (isNuevo || modoEdicion) && (nuevo || isNuevo ? "bg-emerald-50/40" : "bg-amber-50/40"))}>
       <ImpuestosSuspCtx.Provider value={suspEstado}>
@@ -2018,11 +2034,8 @@ function DetalleExpediente() {
         <TabsContent value="info" forceMount={fichasVisitadas.includes("info") ? true : undefined} className="data-[state=inactive]:hidden">
           {panelDos && <section className="panel-dos-bloque mb-2 space-y-0.5 border-b pb-1.5 text-[13px] print:hidden" aria-label="Resumen del expediente">
             {descripcionControl}
-            <div className="grid min-w-0 grid-cols-2 items-start gap-x-6 gap-y-0.5 [&>*]:min-w-0">
-              {pendientesControl}
-              {alertasControl}
-              {seguimientoControl}
-            </div>
+            {resumenPendientesAvisosControl}
+            {seguimientoControl}
             {confirmacionControl}
             <div className="panel-dos-inspeccion flex min-w-0 items-center gap-6 [&>*]:min-w-0">
               {tipoInspeccionControl}
