@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AGENTE_INICIAL, guardarCoordenadasAgente, limitarAgente, normalizarPosicionAgente, ubicarAgente } from "./agente-posicion";
+import { AGENTE_INICIAL, guardarCoordenadasAgente, limitarAgente, normalizarPosicionAgente, superaUmbralArrastre, ubicarAgente } from "./agente-posicion";
 describe("posición del Agente", () => {
   const ventana = { ancho: 1093, alto: 504 };
   it("impide salir por cualquiera de los bordes", () => {
@@ -18,5 +18,11 @@ describe("posición del Agente", () => {
   });
   it("normaliza preferencias corruptas y conserva el icono pequeño", () => {
     expect(normalizarPosicionAgente({ x: -2, y: Infinity, pequeno: true })).toEqual({ x: 0, y: null, pequeno: true });
+  });
+  it("distingue un clic de un arrastre a partir de 5 px", () => {
+    expect(superaUmbralArrastre(3, 4)).toBe(false);
+    expect(superaUmbralArrastre(5, 0)).toBe(false);
+    expect(superaUmbralArrastre(6, 0)).toBe(true);
+    expect(superaUmbralArrastre(4, 4)).toBe(true);
   });
 });

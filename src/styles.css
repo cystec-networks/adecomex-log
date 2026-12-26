@@ -1042,6 +1042,46 @@
 .tabla-zona tr[data-tabla-fila="detalle"] > * { background: color-mix(in oklab, var(--muted) 35%, var(--card)); }
 /* A group's label and total stay inside the visible width while the columns scroll sideways. */
 .tabla-zona .tabla-grupo-contenido { position: sticky; left: 0.75rem; width: calc(100cqw - 1.5rem - 8px); max-width: 100%; }
+
+/* El Agente se arrastra desde su icono; sus controles secundarios no ocupan la vista. */
+.agente-controles {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+.agente-flotante:hover .agente-controles,
+.agente-controles:focus-within,
+.agente-flotante:has(> button:focus) .agente-controles {
+  opacity: 1;
+  pointer-events: auto;
+}
+.agente-controles-flotante {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  color: var(--muted-foreground);
+}
+.agente-controles-header { flex-shrink: 0; color: var(--primary-foreground); }
+.agente-indicacion-arrastre {
+  display: inline-flex;
+  width: 1.5rem;
+  height: 1.5rem;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.75;
+  pointer-events: none;
+}
+@media (hover: none), (pointer: coarse) {
+  .agente-controles { opacity: 0.45; pointer-events: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agente-controles { transition: none; }
+}
+
 @media (min-width: 1000px) {
   /* Normally nothing scrolls but the zone; main scrolls only if the window is too short for the minimum. */
   main:has(.tabla-pagina) { overflow-x: hidden; overflow-y: auto; }

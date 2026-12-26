@@ -1,6 +1,10 @@
 export const AGENTE_PREFERENCIA = "agente-posicion:v1";
+export const UMBRAL_ARRASTRE_AGENTE = 5;
 export type PosicionAgente = { x: number | null; y: number | null; pequeno: boolean };
 export const AGENTE_INICIAL: PosicionAgente = { x: null, y: null, pequeno: false };
+export function superaUmbralArrastre(dx: number, dy: number) {
+  return Math.hypot(dx, dy) > UMBRAL_ARRASTRE_AGENTE;
+}
 export function normalizarPosicionAgente(valor: unknown): PosicionAgente {
   const v = valor && typeof valor === "object" ? valor as Record<string, unknown> : {};
   const numero = (n: unknown) => typeof n === "number" && Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : null;

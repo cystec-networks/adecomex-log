@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { GripVertical, MoreHorizontal, FileText, Minus, X, MessageCircleQuestion, RotateCcw, Square, Volume2, VolumeX } from "lucide-react";
+import { Maximize2, MoreHorizontal, Move, FileText, Minus, X, MessageCircleQuestion, RotateCcw, Square, Volume2, VolumeX } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -18,7 +18,7 @@ import {
 import { ASISTENTE_CLAVE_MODO_VOZ } from "@/lib/asistente-voz";
 import { useLecturaVoz } from "@/hooks/use-lectura-voz";
 import avatar from "@/assets/asistente-avatar.png";
-import { AGENTE_INICIAL, AGENTE_PREFERENCIA, guardarCoordenadasAgente, normalizarPosicionAgente, ubicarAgente, type PosicionAgente } from "@/lib/agente-posicion";
+import { AGENTE_INICIAL, AGENTE_PREFERENCIA, guardarCoordenadasAgente, normalizarPosicionAgente, superaUmbralArrastre, ubicarAgente, type PosicionAgente } from "@/lib/agente-posicion";
 import { guardarPreferenciaCuenta, leerPreferenciaCuenta } from "@/lib/preferencias-cuenta";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
@@ -70,6 +70,7 @@ export function AsistenteVirtual() {
   const [ventana, setVentana] = useState({ ancho: 1280, alto: 1800 });
   const [eleccion, setEleccion] = useState<PosicionAgente | null>(null);
   const [desplazamiento, setDesplazamiento] = useState<{ x: number; y: number } | null>(null);
+  const [arrastrando, setArrastrando] = useState(false);
   const arrastre = useRef<{ x: number; y: number; inicioX: number; inicioY: number; movido: boolean } | null>(null);
   const evitarClic = useRef(false);
   const lanzador = useRef<HTMLButtonElement>(null);
@@ -104,28 +105,30 @@ export function AsistenteVirtual() {
       if (e.button !== 0) return;
       e.currentTarget.setPointerCapture(e.pointerId);
       evitarClic.current = false;
+      setArrastrando(false);
       arrastre.current = { x: posicion.x, y: posicion.y, inicioX: e.clientX, inicioY: e.clientY, movido: false };
     },
     onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
       const a = arrastre.current; if (!a) return;
       const dx = e.clientX - a.inicioX, dy = e.clientY - a.inicioY;
-      if (Math.abs(dx) + Math.abs(dy) > 4) a.movido = true;
+      if (!a.movido && superaUmbralArrastre(dx, dy)) { a.movido = true; setArrastrando(true); }
       if (a.movido) setDesplazamiento(ubicarAgente({ ...pref, ...guardarCoordenadasAgente(a.x + dx, a.y + dy, ancho, alto, ventana) }, ancho, alto, ventana));
     },
     onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
       const a = arrastre.current; arrastre.current = null;
       if (a?.movido) { evitarClic.current = e.currentTarget === lanzador.current; mover(a.x + e.clientX - a.inicioX, a.y + e.clientY - a.inicioY); }
+      setArrastrando(false);
       setDesplazamiento(null);
     },
-    onPointerCancel: () => { arrastre.current = null; setDesplazamiento(null); },
+    onPointerCancel: () => { arrastre.current = null; setArrastrando(false); setDesplazamiento(null); },
   };
   const moverTeclado = (e: React.KeyboardEvent<HTMLElement>) => {
     const paso = e.shiftKey ? 40 : 10;
     const cambio = { ArrowLeft: [-paso, 0], ArrowRight: [paso, 0], ArrowUp: [0, -paso], ArrowDown: [0, paso] }[e.key];
     if (cambio) { e.preventDefault(); mover(posicion.x + (cambio[0] ?? 0), posicion.y + (cambio[1] ?? 0)); }
   };
-  const asa = <Button type="button" size="icon-xs" variant="ghost" aria-label="Mover Agente" title="Arrastra para mover el Agente. Con teclado: flechas; Mayús mueve más." className="touch-none cursor-move shrink-0" {...manejarArrastre} onKeyDown={moverTeclado}><GripVertical className="h-4 w-4" /></Button>;
-  const opciones = <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon-xs" aria-label="Opciones del Agente" title="Opciones del Agente"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => { detener(); setAbierto(false); guardar({ ...pref, pequeno: true }); }}>Minimizar Agente a icono pequeño</DropdownMenuItem><DropdownMenuItem onSelect={() => { setDesplazamiento(null); guardar({ ...pref, x: null, y: null }); }}>Restablecer posición</DropdownMenuItem></DropdownMenuContent></DropdownMenu>;
+  const indicacionArrastre = <span className="agente-indicacion-arrastre" title="Arrastra el icono para mover el Agente" aria-hidden="true"><Move className="h-3.5 w-3.5" /></span>;
+  const opciones = <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon-xs" aria-label="Opciones del Agente" title="Opciones del Agente"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">{!abierto && <DropdownMenuItem onSelect={() => { expandir(); }}><Maximize2 className="h-4 w-4" />Expandir</DropdownMenuItem>}<DropdownMenuItem onSelect={() => { minimizar(); }}>Minimizar Agente a icono pequeño</DropdownMenuItem><DropdownMenuItem onSelect={() => { setDesplazamiento(null); guardar({ ...pref, x: null, y: null }); }}>Restablecer posición</DropdownMenuItem></DropdownMenuContent></DropdownMenu>;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [mensajesIniciales] = useState<UIMessage[]>(() => leerHistorialSesion());
 
@@ -285,6 +288,20 @@ export function AsistenteVirtual() {
     lanzador.current?.focus();
   };
 
+  const expandir = () => {
+    setAbierto(true);
+    if (pref.pequeno) guardar({ ...pref, pequeno: false });
+  };
+
+  const tecladoLanzador = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === "Enter" && !abierto) {
+      e.preventDefault();
+      expandir();
+      return;
+    }
+    moverTeclado(e);
+  };
+
   const botonLectura = (id: string, texto: string) => {
     if (!vozSoportada) return null;
     const leyendo = hablandoId === id;
@@ -309,7 +326,7 @@ export function AsistenteVirtual() {
 
   return (
     <>
-      <div data-testid="agente-flotante" className="fixed z-40" style={{ left: posicion.x, top: posicion.y, width: ancho, height: alto }}>
+      <div data-testid="agente-flotante" className="agente-flotante fixed z-40" style={{ left: posicion.x, top: posicion.y, width: ancho, height: alto }}>
       {abierto && (
         <section
           role="dialog"
@@ -319,8 +336,7 @@ export function AsistenteVirtual() {
           className="absolute bottom-20 right-0 flex w-full flex-col overflow-hidden rounded-xl border bg-card text-card-foreground shadow-2xl"
         >
           <header className="flex items-center gap-1.5 bg-primary px-3 py-2.5 text-primary-foreground">
-            {asa}
-            {opciones}
+            <div className="agente-controles agente-controles-header">{indicacionArrastre}{opciones}</div>
             <img src={avatar} alt="" width={36} height={36} className="h-9 w-9 rounded-full bg-card object-contain p-0.5" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[14px] font-semibold leading-tight">{ASISTENTE_NOMBRE}</p>
@@ -462,22 +478,25 @@ export function AsistenteVirtual() {
         </section>
       )}
 
-      {!abierto && <div className="absolute left-0 top-0 flex flex-col rounded bg-card shadow-sm">{asa}{opciones}</div>}
+      {!abierto && <div className="agente-controles agente-controles-flotante">{indicacionArrastre}{opciones}</div>}
       <button
         ref={lanzador}
         {...manejarArrastre}
-        onKeyDown={moverTeclado}
+        onKeyDown={tecladoLanzador}
         style={{ width: pref.pequeno && !abierto ? 48 : 64, height: pref.pequeno && !abierto ? 48 : 64 }}
         type="button"
+        draggable={false}
         onClick={() => {
           if (evitarClic.current) { evitarClic.current = false; return; }
-          if (abierto) minimizar(); else setAbierto(true);
+          if (abierto) minimizar(); else expandir();
         }}
         aria-label={abierto ? "Minimizar Agente" : `Abrir ${ASISTENTE_NOMBRE}`}
-        title={abierto ? "Minimizar Agente" : ASISTENTE_NOMBRE}
-        className="absolute bottom-0 right-0 touch-none flex items-center justify-center rounded-full border-2 border-primary bg-card shadow-xl transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        aria-expanded={abierto}
+        aria-keyshortcuts="Enter"
+        title={abierto ? "Minimizar Agente" : `${ASISTENTE_NOMBRE}. Arrastra para moverlo; con teclado usa las flechas.`}
+        className={cn("absolute bottom-0 right-0 touch-none flex select-none items-center justify-center rounded-full border-2 border-primary bg-card shadow-xl transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", arrastrando ? "cursor-grabbing" : "cursor-grab")}
       >
-        <img src={avatar} alt="" width={56} height={56} className={cn("object-contain", pref.pequeno && !abierto ? "h-10 w-10" : "h-14 w-14")} />
+        <img src={avatar} alt="" width={56} height={56} draggable={false} className={cn("object-contain", pref.pequeno && !abierto ? "h-10 w-10" : "h-14 w-14")} />
         {!abierto && messages.length > 0 && (
           <span className="absolute right-0 top-0 h-3.5 w-3.5 rounded-full border-2 border-card bg-brand-red" />
         )}
