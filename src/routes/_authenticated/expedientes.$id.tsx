@@ -1,6 +1,5 @@
 import { AvisoViajeSinFacturar } from "@/components/aviso-viaje-sin-facturar";
 import { leerPaginado } from "@/lib/lectura-completa";
-import { puedeVerBarraPrevia } from "@/lib/barra-expediente-vista-previa";
 import { usePresentacionVistas } from "@/components/use-presentacion-vistas";
 import { useMarcoComun } from "@/components/marco-comun";
 import { PdfGeneradoPreviewButton } from "@/components/pdf-generado-preview-button";
@@ -792,7 +791,6 @@ function DetalleExpediente() {
   const [listoCierre, setListoCierre] = useState(false);
   const [dosFilas, setDosFilas] = useState(false);
   const barraPrevia = presentacion.barra;
-  const cambiarBarra = () => presentacion.actualizar({ barra: !barraPrevia });
   const panelDos = barraPrevia && !isNuevo && presentacion.panel;
   const solicitudOriginal = useSolicitudOriginalPreference(!isNuevo, usuarioBarra?.id);
   const informacionGeneral = useSolicitudOriginalPreference(panelDos, usuarioBarra?.id, true);
@@ -1634,11 +1632,6 @@ function DetalleExpediente() {
         data-dos-filas={dosFilas}
       >
         <div className={panelDos ? "space-y-0.5" : "space-y-1.5 md:space-y-2"}>
-        {!marco.activa && puedeVerBarraPrevia(usuarioBarra?.id) && !barraPrevia && <div className="flex justify-end print:hidden">
-          <Button type="button" variant="link" size="sm" className="h-auto whitespace-normal px-0 py-1 text-xs" onClick={cambiarBarra}>
-            {barraPrevia ? "Volver a la barra anterior" : "Probar nueva barra del Expediente"}
-          </Button>
-        </div>}
         <div data-marco-fila-titulo={!isNuevo || !marco.activa ? "" : undefined} className={isNuevo ? "expediente-nuevo-grid" : "expediente-header-grid"}>
           <Button variant="ghost" size="sm" asChild className="expediente-header-back shrink-0 px-2 md:px-3"><Link to="/expedientes"><ArrowLeft className="h-4 w-4 md:mr-1" /><span className="hidden md:inline exp-lbl-full">Volver</span></Link></Button>
           {isNuevo ? (
@@ -1924,7 +1917,6 @@ function DetalleExpediente() {
         </div>
 
         {marco.activa && isNuevo && <p className="expediente-nuevo-subtitle">Completa los campos a mano, o escanea el BL y/o la factura comercial para autollenarlos. El número se genera automáticamente.</p>}
-        {marco.activa && puedeVerBarraPrevia(usuarioBarra?.id) && !barraPrevia && <div className="flex justify-end print:hidden"><Button type="button" variant="link" size="sm" className="h-auto whitespace-normal px-0 py-1 text-xs" onClick={cambiarBarra}>Probar nueva barra del Expediente</Button></div>}
         {panelDos && <div ref={observarLineaDatos} data-nivel={nivelDatos} className="panel-dos-datos flex h-7 min-w-0 items-center gap-x-3 overflow-hidden whitespace-nowrap text-[13px]" aria-label="Datos básicos del expediente">
           <div className="flex min-w-0 max-w-[26%] shrink items-center gap-1">{datosEtiquetas.cliente && <span className="shrink-0 text-[11px] text-muted-foreground">Cliente</span>}<div className="min-w-0 [&_button]:min-h-0 [&_button]:text-[13px]">{clienteControl}</div></div>
           <DatoLinea etiqueta="BL/AWB" etiquetaCorta={datosEtiquetas.bl} valor={expData.bl_awb} rotulo />

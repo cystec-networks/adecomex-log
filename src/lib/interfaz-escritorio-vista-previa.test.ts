@@ -7,12 +7,12 @@ describe("Vista previa de interfaz fija de escritorio", () => {
     expect(ANCHO_MINIMO_ESCRITORIO).toBe(1000);
   });
 
-  it("está disponible para el equipo con sesión y cada persona puede volver", () => {
+  it("está disponible para el equipo con sesión y queda siempre activa", () => {
     expect(puedeVerInterfazEscritorio(USUARIO_VISTA_PREVIA_BARRA)).toBe(true);
     expect(puedeVerInterfazEscritorio("otro-usuario")).toBe(true);
     expect(puedeVerInterfazEscritorio(null)).toBe(false);
     expect(normalizarPreferenciasInterfaz("otro-usuario", null).activa).toBe(true);
-    expect(normalizarPreferenciasInterfaz("otro-usuario", { activa: false }).activa).toBe(false);
+    expect(normalizarPreferenciasInterfaz("otro-usuario", { activa: false }).activa).toBe(true);
   });
 
   it("inicia activa, Compacta y con el menú lateral cerrado para Francisco", () => {
@@ -37,11 +37,11 @@ describe("Vista previa de interfaz fija de escritorio", () => {
     expect(normalizarPreferenciasInterfaz(USUARIO_VISTA_PREVIA_BARRA, { tamano: "amplia", menuAbierto: false }).tamano).toBe("amplia");
   });
 
-  it("conserva la vuelta al diseño adaptable", () => {
-    expect(normalizarPreferenciasInterfaz(USUARIO_VISTA_PREVIA_BARRA, { activa: false }).activa).toBe(false);
+  it("ignora la antigua elección de diseño adaptable", () => {
+    expect(normalizarPreferenciasInterfaz(USUARIO_VISTA_PREVIA_BARRA, { activa: false }).activa).toBe(true);
   });
 
-  it("permite volver al menú anterior sin cambiar el resto de la interfaz", () => {
+  it("permite desactivar los paneles flotantes sin cambiar el resto de la interfaz", () => {
     const preferencias = normalizarPreferenciasInterfaz(USUARIO_VISTA_PREVIA_BARRA, { menuFlotante: false, tamano: "normal" });
     expect(preferencias.menuFlotante).toBe(false);
     expect(preferencias.activa).toBe(true);

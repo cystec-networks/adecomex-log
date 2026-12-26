@@ -785,13 +785,13 @@ function Expedientes() {
   return (
     <div ref={paginaRef} data-escritorio-fijo={escritorioFijo ? "true" : "false"} data-densidad={preferenciasColumnas.densidad} data-colorear-filas={preferenciasColumnas.colorearFilas ? "true" : "false"} data-modo-enfoque={enfoque ? "true" : "false"} className={`max-w-[1600px] mx-auto h-full min-h-0 flex flex-col ${preview.activa ? "expedientes-listado-preview w-full min-w-0 overflow-x-hidden p-3 space-y-2" : "p-3 md:p-4 space-y-3"}`}>
       <div className={`expedientes-listado-encabezados ${preview.activa ? "space-y-1" : "space-y-1.5"} shrink-0`}>
-        {preview.activa ? <ExpedientesListadoHeader escritorioFijo={escritorioFijo} tipoLabel={tipoLabel} exportacion={tipo === "exportacion"} contador={filtered.length} total={totalPestana} filtrando={filtrosActivos} cargando={isPending} query={q} onQuery={setQ} onAnterior={preview.alternar} /> : <div className="flex items-center justify-between gap-3 flex-wrap">
+        {preview.activa ? <ExpedientesListadoHeader escritorioFijo={escritorioFijo} tipoLabel={tipoLabel} exportacion={tipo === "exportacion"} contador={filtered.length} total={totalPestana} filtrando={filtrosActivos} cargando={isPending} query={q} onQuery={setQ} /> : <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="min-w-0">
             <h1 className="font-display text-lg font-bold leading-tight truncate">Expedientes · {tipoLabel}</h1>
             <p className="expediente-nuevo-subtitle">Expedientes aduanales agrupados por tipo de solicitud.</p>
           </div>
           <div className="flex items-center justify-end gap-1 flex-wrap">
-            <ExpedientesListadoAcciones exportacion={tipo === "exportacion"} anterior {...(preview.disponible ? { onAnterior: preview.alternar } : {})} />
+            <ExpedientesListadoAcciones exportacion={tipo === "exportacion"} />
           </div>
         </div>}
         <div data-marco-franja className="expedientes-listado-controles flex items-center justify-between gap-1.5 flex-wrap">

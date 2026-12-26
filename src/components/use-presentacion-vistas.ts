@@ -86,30 +86,23 @@ export function usePresentacionVistas() {
 
   useEffect(() => {
     if (!usuarioId || !disponible) return;
-    cargar(usuarioId);
-    // Another tab of the same browser changed the choice.
-    const alCambiar = (evento: StorageEvent) => {
-      if (evento.key !== claveLocalPresentacion(usuarioId) || estado.usuarioId !== usuarioId) return;
-      revision += 1;
-      publicar({ ...estado, preferencias: leerLocal(usuarioId), cargado: true });
-    };
-    window.addEventListener("storage", alCambiar);
-    return () => window.removeEventListener("storage", alCambiar);
+    revision += 1;
+    // La presentación nueva es fija: no se lee la elección guardada en cuenta o navegador.
+    publicar({ usuarioId, preferencias: PRESENTACION_INICIAL, cargado: true, sincronizacion: "cuenta" });
   }, [disponible, usuarioId]);
 
   const propio = disponible && actual.usuarioId === usuarioId;
-  const actualizar = useCallback((cambio: Partial<Omit<PreferenciasPresentacion, "actualizadoEn">>) => {
-    if (disponible) actualizarPresentacion(cambio);
-  }, [disponible]);
+  const actualizar = useCallback((_cambio: Partial<Omit<PreferenciasPresentacion, "actualizadoEn">>) => {
+    // API conservada hasta retirar las ramas anteriores en la fase 2; ya no permite regresos.
+  }, []);
 
   return useMemo(() => ({
     disponible,
     usuarioId: usuarioId ?? undefined,
-    // Until the account answers, keep what this browser last knew (same first paint as before).
-    listado: disponible && (propio ? actual.preferencias.listado : true),
-    barra: propio && actual.preferencias.barra,
-    panel: propio ? actual.preferencias.panel : true,
-    marco: propio ? actual.preferencias.marco : true,
+    listado: disponible && PRESENTACION_INICIAL.listado,
+    barra: disponible && PRESENTACION_INICIAL.barra,
+    panel: disponible && PRESENTACION_INICIAL.panel,
+    marco: disponible && PRESENTACION_INICIAL.marco,
     cargado: propio && actual.cargado,
     sincronizacion: propio ? actual.sincronizacion : "local" as EstadoSincronizacionPreferencia,
     actualizar,

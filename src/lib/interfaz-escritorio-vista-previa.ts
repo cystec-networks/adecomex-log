@@ -49,7 +49,8 @@ export function normalizarPreferenciasInterfaz(usuarioId: string | null | undefi
   const registro = valor && typeof valor === "object" ? valor as Record<string, unknown> : {};
   const inicial = inicialesInterfaz(usuarioId);
   return {
-    activa: disponible && registro.activa !== false,
+    // Fase 1: la composición nueva es fija; tamaño y menú lateral siguen siendo personales.
+    activa: disponible,
     tamano: normalizarTamanoInterfaz(registro.tamano, inicial.tamano),
     menuAbierto: typeof registro.menuAbierto === "boolean" ? registro.menuAbierto : inicial.menuAbierto,
     menuFlotante: typeof registro.menuFlotante === "boolean" ? registro.menuFlotante : true,

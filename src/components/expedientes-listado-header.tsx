@@ -3,11 +3,11 @@ import { useEffect, useRef } from "react";
 import { ExpedientesListadoAcciones } from "@/components/expedientes-listado-acciones";
 import { esAtajoBusqueda, puedeEnfocarBusqueda } from "@/lib/busqueda-atajos";
 
-export function ExpedientesListadoHeader({ tipoLabel, exportacion, contador, total, filtrando, cargando, query, onQuery, onAnterior }: {
+export function ExpedientesListadoHeader({ tipoLabel, exportacion, contador, total, filtrando, cargando, query, onQuery }: {
   tipoLabel: string; exportacion: boolean; contador: number; cargando: boolean;
   total: number; filtrando: boolean;
   escritorioFijo?: boolean;
-  query: string; onQuery: (value: string) => void; onAnterior: () => void;
+  query: string; onQuery: (value: string) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -30,7 +30,7 @@ export function ExpedientesListadoHeader({ tipoLabel, exportacion, contador, tot
         <SearchInput ref={inputRef} aria-label="Buscar en expedientes" aria-keyshortcuts="/" placeholder="Buscar en expedientes…" value={query} onValueChange={onQuery} className="h-8 min-w-0" inputClassName="h-8 text-[13px] max-md:text-base" />
       </div>
       <div className="ml-auto shrink-0">
-        <ExpedientesListadoAcciones exportacion={exportacion} onAnterior={onAnterior} />
+        <ExpedientesListadoAcciones exportacion={exportacion} />
       </div>
     </div>
   );

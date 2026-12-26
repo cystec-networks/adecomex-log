@@ -1,12 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { Plus, ShieldCheck, Ship, RotateCcw } from "lucide-react";
+import { Plus, ShieldCheck, Ship } from "lucide-react";
 import { BarraAcciones, AccionBarra } from "@/components/barra-acciones";
 import { CierreLoteBoton } from "@/components/cierre-expediente";
 import { HerramientasDgaVuceItems, RastreosEnvioItems } from "@/components/accesos-rapidos-expediente";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
-export function ExpedientesListadoAcciones({ exportacion, onAnterior, anterior = false }: { exportacion: boolean; onAnterior?: () => void; anterior?: boolean }) {
+export function ExpedientesListadoAcciones({ exportacion }: { exportacion: boolean }) {
   return <BarraAcciones nombre="Acciones de Expedientes"
     principal={<AccionBarra nombre="Nuevo Expediente" icono={Plus} principal asChild><Link to="/expedientes/$id" params={{ id: "nuevo" }} search={{ nuevo: "", solicitud: "", tipo: exportacion ? "exportacion" : "" }}><Plus className="size-4" aria-hidden /><span className="barra-accion-texto">Nuevo Expediente</span></Link></AccionBarra>}
     frecuentes={<DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" size="icon" className="h-8 w-8" aria-label="Rastreos de Envío" title="Rastreos de Envío"><Ship className="size-4" aria-hidden /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="max-h-[80dvh] overflow-y-auto"><RastreosEnvioItems /></DropdownMenuContent></DropdownMenu>}
@@ -14,7 +14,6 @@ export function ExpedientesListadoAcciones({ exportacion, onAnterior, anterior =
     mas={<>
       <DropdownMenuLabel>Consultas externas</DropdownMenuLabel>
       <DropdownMenuSub><DropdownMenuSubTrigger><ShieldCheck className="mr-2 size-4" />DGA/VUCE</DropdownMenuSubTrigger><DropdownMenuSubContent className="max-h-[80dvh] w-64 overflow-y-auto"><HerramientasDgaVuceItems /></DropdownMenuSubContent></DropdownMenuSub>
-      {onAnterior && <><DropdownMenuSeparator /><DropdownMenuLabel>Presentación</DropdownMenuLabel><DropdownMenuItem onSelect={onAnterior}><RotateCcw className="mr-2 size-4" />{anterior ? "Probar nuevo listado" : "Volver al listado anterior"}</DropdownMenuItem></>}
     </>}
   />;
 }
