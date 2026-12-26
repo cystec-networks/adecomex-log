@@ -1247,6 +1247,20 @@
       "when": 1798263895090,
       "tag": "0177_hito_factura_venta_via_transporte_solo_conserva",
       "breakpoints": true
+    },
+    {
+      "idx": 178,
+      "version": "7",
+      "when": 1798289776175,
+      "tag": "0178_gastos_papelera_completados_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 179,
+      "version": "7",
+      "when": 1798289850153,
+      "tag": "0179_verificar_gastos_papelera_sin_escrituras",
+      "breakpoints": true
     }
   ]
 }

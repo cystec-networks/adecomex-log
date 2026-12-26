@@ -10812,6 +10812,15 @@ export type Database = {
         Args: { p_desde: string; p_funcion: string }
         Returns: number
       }
+      gastos_papelera_lote: {
+        Args: {
+          p_accion: string
+          p_aviso?: boolean
+          p_confirmacion?: string
+          p_ids: string[]
+        }
+        Returns: number
+      }
       guardar_cargos_adicionales_factura: {
         Args: { p_cargos: Json; p_factura: string }
         Returns: Json

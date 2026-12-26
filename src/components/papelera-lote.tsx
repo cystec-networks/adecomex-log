@@ -52,7 +52,7 @@ export function BarraSeleccionLote({ cantidad, suma, ocupado, restaurarBloqueado
 export function ConfirmarLoteDialog({ accion, pestana, cantidad, suma, ejemplos, nota, ocupado, onConfirmar, onCerrar }: {
   accion: AccionLote | null; pestana: string; cantidad: number; suma: number | null;
   /** Primeros registros del lote, para reconocer qué se va a cambiar. */
-  ejemplos: readonly string[]; nota?: string | null; ocupado: boolean; onConfirmar: () => void; onCerrar: () => void;
+  ejemplos: readonly string[]; nota?: string | null; ocupado: boolean; onConfirmar: (texto: string) => void; onCerrar: () => void;
 }) {
   const [texto, setTexto] = useState("");
   useEffect(() => { if (!accion) setTexto(""); }, [accion]);
@@ -88,7 +88,7 @@ export function ConfirmarLoteDialog({ accion, pestana, cantidad, suma, ejemplos,
         )}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onCerrar} disabled={ocupado}>Cancelar</Button>
-          <Button type="button" variant={eliminar ? "destructive" : "default"} onClick={() => { if (listo) onConfirmar(); }} disabled={!listo || ocupado}>
+          <Button type="button" variant={eliminar ? "destructive" : "default"} onClick={() => { if (listo) onConfirmar(texto); }} disabled={!listo || ocupado}>
             {ocupado ? (eliminar ? "Eliminando…" : "Restaurando…") : eliminar ? "Eliminar definitivamente" : "Restaurar"}
           </Button>
         </DialogFooter>

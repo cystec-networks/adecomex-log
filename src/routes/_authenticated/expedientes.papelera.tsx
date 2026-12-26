@@ -170,17 +170,32 @@ function TablaRegistros({ kind, filas, cargando }: { kind: Kind; filas: Fila[]; 
   const enAccion = accion ? resumenLote(filasLote, new Set(accion.ids)) : null;
   const cols = def.columnas.filter((c) => c.fija || ve(c.id));
 
-  const ejecutar = async () => {
+  const ejecutar = async (confirmacion: string) => {
     if (!accion || !enAccion) return;
     setOcupado(true);
+    if (kind === "gastos") {
+      // El control de Administrador, el aviso y la Auditoría son atómicos en el servidor.
+      const { data, error } = await supabase.rpc("gastos_papelera_lote", {
+        p_ids: enAccion.elegidas.map((f) => f.id), p_accion: accion.tipo,
+        p_aviso: accion.tipo === "restaurar", p_confirmacion: confirmacion,
+      });
+      if (error) toast.error(mensajeError(error), { duration: 10000 });
+      else {
+        toast.success(`${data} gasto(s) ${accion.tipo === "restaurar" ? "restaurados" : "eliminados permanentemente"}, con Auditoría.`);
+        qc.invalidateQueries({ queryKey: ["gastos"] });
+        qc.invalidateQueries({ queryKey: ["papelera-gastos"] });
+        qc.invalidateQueries({ queryKey: ["rentabilidad"] });
+        setAccion(null); setSel(new Set());
+      }
+      setOcupado(false);
+      return;
+    }
     const hechos: FilaLote[] = []; const fallidos: FilaLote[] = []; let error: string | null = null;
     for (const lote of enLotesPapelera(enAccion.elegidas)) {
       const ids = lote.map((f) => f.id);
       const r = accion.tipo === "eliminar"
         ? await supabase.from(kind).delete().in("id", ids)
-        : kind === "gastos"
-          ? await supabase.from("gastos").update({ deleted_at: null, deleted_by: null }).in("id", ids)
-          : await supabase.from(kind).update({ eliminado_en: null, eliminado_por: null }).in("id", ids);
+        : await supabase.from(kind).update({ eliminado_en: null, eliminado_por: null }).in("id", ids);
       if (r.error) { fallidos.push(...lote); error = mensajeError(r.error); } else hechos.push(...lote);
     }
     if (hechos.length) {
@@ -243,6 +258,7 @@ function TablaRegistros({ kind, filas, cargando }: { kind: Kind; filas: Fila[]; 
         </ContenidoTabla>
       </TarjetaTabla>
       <ConfirmarLoteDialog accion={accion?.tipo ?? null} pestana={def.pestana} cantidad={enAccion?.cantidad ?? 0} suma={enAccion?.suma ?? null}
+        nota={kind === "gastos" && accion?.tipo === "restaurar" ? "Aviso: restaurar vuelve a incluir estos gastos en los costos y puede cambiar la rentabilidad, incluso si el Expediente está Completado. No se reabre ni se cambia su fecha de cierre. Al pulsar Restaurar aceptas este aviso; quedará en Auditoría." : null}
         ejemplos={(enAccion?.elegidas ?? []).slice(0, 5).map((f) => f.etiqueta)} ocupado={ocupado} onConfirmar={ejecutar} onCerrar={() => setAccion(null)} />
     </>
   );
