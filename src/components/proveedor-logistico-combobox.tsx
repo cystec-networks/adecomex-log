@@ -5,7 +5,7 @@ import { AutocompleteInput } from "@/components/autocomplete-input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Plus } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 
 export type ProveedorLogistico = {
   id: string;

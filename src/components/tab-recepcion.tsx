@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { PackageCheck, Plus } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { fmtLocalDate } from "@/lib/dates";
 
 type Linea = {

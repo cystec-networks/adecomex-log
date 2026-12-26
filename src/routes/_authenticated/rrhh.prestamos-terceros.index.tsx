@@ -20,7 +20,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Plus, Ban, DollarSign, Trash2, RotateCcw, CheckCircle2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { fmtLocalDate } from "@/lib/dates";
 import { EstadoPrestamoBadge, money } from "@/components/prestamos-empleado";
 

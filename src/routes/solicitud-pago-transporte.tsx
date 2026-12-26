@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, CheckCircle2, Copy, Printer } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { AdecomexFlowLogo } from "@/components/adecomex-flow-logo";
 import { SolicitudPagoPdfDialog } from "@/components/solicitud-pago-pdf-dialog";
 

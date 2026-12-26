@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { iniciarTareaLarga } from "@/lib/sesion-inactividad";
 import { CheckCircle2, Info, Loader2, RotateCw, Save, XCircle } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DocumentoGeneradoVistaPrevia } from "@/components/documento-vista-previa";

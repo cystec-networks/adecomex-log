@@ -6,7 +6,7 @@ import { Clock, Eye, FilePlus2, Info, ListChecks, Loader2, Paperclip, Replace, T
 import { DocumentoPreviewButton } from "@/components/documento-preview-dialog";
 import { nombreOriginalVistaPrevia } from "@/lib/documento-vista-previa";
 import { avisoInformativoCorreo, motivoSinAvisoInformativo } from "@/lib/correo-cliente";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { supabase } from "@/integrations/supabase/client";
 import { TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
 import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";

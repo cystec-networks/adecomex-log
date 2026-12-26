@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Plus, DollarSign, ChevronDown, ChevronRight } from "lucide-react";
 import React, { useMemo, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 
 export const Route = createFileRoute("/_authenticated/academia/inscripciones")({
   head: () => ({ meta: [

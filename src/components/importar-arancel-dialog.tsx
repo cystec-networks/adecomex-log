@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { leerCsvArancel, type FilaArancel } from "@/lib/catalogo-arancelario";
 import { importarArancel } from "@/lib/catalogo-arancelario.functions";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 
 type ErrorFila = { fila: number; mensaje: string };
 

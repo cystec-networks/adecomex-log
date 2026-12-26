@@ -152,7 +152,7 @@ function RootComponent() {
       <TooltipProvider>
         <Outlet />
         <ActualizacionApp />
-        <Toaster richColors position="top-right" />
+        <Toaster richColors />
       </TooltipProvider>
     </QueryClientProvider>
   );

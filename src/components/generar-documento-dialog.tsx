@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { Download, FileSignature, Save } from "lucide-react";
 import { resolverPlantilla } from "@/lib/plantillas-campos";
 import { conConsignatarioEfectivo } from "@/lib/consignatario-efectivo";

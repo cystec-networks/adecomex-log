@@ -18,7 +18,7 @@ import { RecibosPagoEmpleado } from "@/components/recibos-pago-empleado";
 
 import { ArrowLeft, Save, Trash2, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 
 import { nombreArchivoStorage } from "@/lib/nombre-archivo-storage";
 export const Route = createFileRoute("/_authenticated/rrhh/empleados/$id")({

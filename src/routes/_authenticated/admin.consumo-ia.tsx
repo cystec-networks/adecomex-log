@@ -3,7 +3,7 @@ import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { AlertTriangle, Gauge, Save } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";

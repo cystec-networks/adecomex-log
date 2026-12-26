@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ScrollText, AlertTriangle, Download, CheckCircle2, Info, Save, Trash2 } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { DgaCombobox } from "@/components/dga-combobox";
 import { TerceroExtranjeroPicker, type TerceroExtranjero } from "@/components/terceros-extranjeros";
 import { desdeCatalogo, separarDoc, terceroVacio, docConPrefijo, resolverTerceroCertificado, type TerceroCert, type RolSiga } from "@/lib/terceros-certificado";

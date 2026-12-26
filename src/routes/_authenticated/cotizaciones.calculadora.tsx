@@ -16,7 +16,7 @@ import { Calculator, Copy, X, FileDown, Plus, Trash2, Save, Pencil, Check } from
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { DgaProductoSearch } from "@/components/dga-producto-search";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { buscarSugerenciasProducto } from "@/lib/catalogo-arancelario-queries";
 import {
   ServicioAduaneroFields,

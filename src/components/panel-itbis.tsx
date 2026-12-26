@@ -14,7 +14,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { Save, Trash2, Pencil, X, Check, Download } from "lucide-react";
 import type * as XLSXNS from "xlsx";
 

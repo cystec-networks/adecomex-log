@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { AdecomexFlowLogo } from "@/components/adecomex-flow-logo";
 import { borrarMotivoCierre, leerMotivoCierre, registrarActividad } from "@/lib/sesion-inactividad";
 import { enviarCierresGuardados } from "@/lib/sesion-verificacion";

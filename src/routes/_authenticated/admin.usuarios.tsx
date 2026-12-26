@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ROLE_LABELS, type AppRole } from "@/lib/auth-hooks";
 import { adminCreateUser, adminDeleteUser, adminResetPassword } from "@/lib/admin-users.functions";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { useState } from "react";
 import { UserPlus, KeyRound, Trash2 } from "lucide-react";
 

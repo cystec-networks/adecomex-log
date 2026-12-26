@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { conConsignatarioEfectivo } from "@/lib/consignatario-efectivo";
 import { useQuery } from "@tanstack/react-query";
 import { FileText } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";

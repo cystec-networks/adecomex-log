@@ -24,7 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AlertTriangle, ClipboardList, Paperclip, Plus, Trash2, ExternalLink, Link2 } from "lucide-react";
 import { VincularFacturaDialog } from "@/components/vincular-factura-dialog";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { fmtLocalDate } from "@/lib/dates";
 import { FacturaEcfFormDialog } from "@/components/factura-ecf-selector";
 import { TIPOS_COMPROBANTE, tipoLabel, tipoBadgeClass, fmtRD, precioBase } from "@/lib/facturas-ecf";

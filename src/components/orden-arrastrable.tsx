@@ -19,7 +19,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { supabase } from "@/integrations/supabase/client";
 import { esOrdenPorDefecto, guardarOrdenPreferencia, leerOrdenPreferencia, moverEnOrden } from "@/lib/orden-preferencia";
 

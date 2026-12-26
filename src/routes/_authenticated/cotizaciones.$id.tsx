@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowLeft, Save, PackagePlus, Upload, FileText } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { useEffect, useState } from "react";
 import { CatalogoAutocomplete } from "@/components/catalogo-autocomplete";
 import { TerceroExtranjeroPicker } from "@/components/terceros-extranjeros";

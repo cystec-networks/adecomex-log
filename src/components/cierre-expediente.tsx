@@ -3,7 +3,7 @@ import { mostrarListoCierre } from "@/lib/expediente-estado-menu";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { CheckCircle2, ChevronDown, CircleSlash, Lock, RotateCcw, XCircle, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";

@@ -4,7 +4,7 @@ import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { History, Loader2, Undo2, Wand2 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";

@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { useEffect, useState } from "react";
 import { Save, MailSearch, Building2, Landmark } from "lucide-react";
 import { GMAIL_AUTHUSER_KEY, GMAIL_AUTHUSER_DEFAULT } from "@/lib/system-settings";

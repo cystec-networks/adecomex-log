@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, Ship, Clock, FileWarning, TrendingUp, Bell, Truck, RefreshCw, Mail, Banknote, Paperclip } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { leerTodasLasFilas, useReminders, type Reminder, type ReminderKind } from "@/lib/reminders";
 import { PLAZO_SIN_REGIMEN } from "@/lib/reminders-reglas";
 import { Button } from "@/components/ui/button";

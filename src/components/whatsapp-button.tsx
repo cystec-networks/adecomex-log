@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 
 // Simple WhatsApp SVG icon (brand green)
 function WhatsAppIcon({ className = "h-4 w-4" }: { className?: string }) {

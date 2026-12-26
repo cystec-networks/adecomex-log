@@ -3,7 +3,7 @@
 // nuevo tipo mostrando primero lo que completaría; solo se aplican los campos marcados (siempre en vacío).
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { Repeat2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";

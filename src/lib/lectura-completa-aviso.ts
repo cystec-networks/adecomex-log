@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { ErrorLecturaIncompleta, tablaPosiblementeTruncada } from "./lectura-completa";
 
 /** Error visible cuando una página de una lectura completa falla (se registra en la caché de consultas). */

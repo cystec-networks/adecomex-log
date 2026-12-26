@@ -14,7 +14,7 @@ import { ArrowLeft, FolderPlus, Save } from "lucide-react";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { EmailButton } from "@/components/email-button";
 import { SearchEmailButton } from "@/components/search-email-button";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { useEffect, useState } from "react";
 import { CatalogoAutocomplete } from "@/components/catalogo-autocomplete";
 import { DgaCombobox } from "@/components/dga-combobox";

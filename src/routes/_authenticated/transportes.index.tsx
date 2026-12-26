@@ -24,7 +24,7 @@ import { TruncatedCell } from "@/components/truncated-cell";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Trash2, Plus, Truck, Pencil, ChevronLeft, ChevronRight, Wallet, TrendingUp, BadgeMinus, RotateCcw, ChevronsDownUp, ChevronsUpDown, type LucideIcon } from "lucide-react";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { TRANSPORTE_ESTADOS, TRANSPORTE_TIPOS, estadoBadgeTransporte } from "@/components/transporte-form";
 import { parseLocalDate, fmtLocalDate, fmtLocalDateShort } from "@/lib/dates";
 import { useGruposColapsados, EstadoDivider } from "@/lib/grupos-colapsados";

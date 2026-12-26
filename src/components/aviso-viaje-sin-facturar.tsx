@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyRoles } from "@/lib/auth-hooks";
 import { puedeVerRentabilidad } from "@/lib/rentabilidad-transporte";

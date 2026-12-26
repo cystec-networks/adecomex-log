@@ -3,7 +3,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Maximize2, MoreHorizontal, Move, FileText, Minus, X, MessageCircleQuestion, RotateCcw, Square, Volume2, VolumeX } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";

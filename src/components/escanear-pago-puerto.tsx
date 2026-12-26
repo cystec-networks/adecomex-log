@@ -3,7 +3,7 @@ import { useEditorExpediente } from "@/components/expediente-guardado";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Sparkles, Loader2, AlertTriangle } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

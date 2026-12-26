@@ -17,7 +17,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { FileText, Download, CheckCircle2, AlertTriangle, History, Save } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { useMyRoles, useCurrentUser } from "@/lib/auth-hooks";
 import { fmtLocalDate } from "@/lib/dates";
 import { Navigate } from "@tanstack/react-router";

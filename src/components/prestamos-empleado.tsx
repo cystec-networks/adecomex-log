@@ -15,7 +15,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Plus, Ban, DollarSign } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { fmtLocalDate } from "@/lib/dates";
 
 export type Prestamo = {

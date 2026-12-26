@@ -21,7 +21,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { Plus, CreditCard, Trash2, Pencil, ChevronDown, ChevronRight, FileOutput, Paperclip } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TIPOS_BIENES_SERVICIOS } from "@/lib/fiscal-606";

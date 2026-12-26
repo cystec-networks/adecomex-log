@@ -11,7 +11,7 @@ import { CatalogCombobox } from "@/components/catalog-combobox";
 import { DgaProductoSearch } from "@/components/dga-producto-search";
 import { DgaCombobox } from "@/components/dga-combobox";
 import { Plus, Pencil, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { buscarSugerenciasProducto } from "@/lib/catalogo-arancelario-queries";
 import { datosProductoHistorico } from "@/lib/dga-productos";
 

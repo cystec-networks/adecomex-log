@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { leerCsvNotasCapitulo, type NotaCapitulo } from "@/lib/capitulo-notas";
 import { importarNotasCapitulo } from "@/lib/capitulo-notas.functions";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 
 export function ImportarNotasCapituloDialog() {
   const [open, setOpen] = useState(false);

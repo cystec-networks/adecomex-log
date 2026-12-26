@@ -1116,3 +1116,16 @@
   .barra-acciones .barra-accion-texto { display: none; }
   .barra-acciones .barra-accion-con-texto { width: 2rem; padding-inline: 0; gap: 0; }
 }
+
+
+/* Avisos globales: solo el aviso y sus controles reciben puntero; la zona libre no intercepta clics. */
+.avisos-globales[data-sonner-toaster] {
+  z-index: 40;
+  pointer-events: none;
+}
+.avisos-globales[data-sonner-toaster] [data-sonner-toast] {
+  pointer-events: auto;
+}
+.avisos-cerrar-todos {
+  pointer-events: auto;
+}

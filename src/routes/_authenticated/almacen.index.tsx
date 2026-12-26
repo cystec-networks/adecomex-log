@@ -14,7 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PackageMinus, Warehouse, ExternalLink } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { useMyRoles, useCurrentUser } from "@/lib/auth-hooks";
 
 export const Route = createFileRoute("/_authenticated/almacen/")({

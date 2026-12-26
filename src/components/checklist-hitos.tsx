@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { CheckCircle2, Clock, Circle, MinusCircle, AlertTriangle } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { daysFromToday } from "@/lib/dates";
 import { Link } from "@tanstack/react-router";
 import { Sparkles } from "lucide-react";

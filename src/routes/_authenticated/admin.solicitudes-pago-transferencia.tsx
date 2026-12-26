@@ -23,7 +23,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { Pencil, Plus, Printer, Trash2 } from "lucide-react";
 import { fmtLocalDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";

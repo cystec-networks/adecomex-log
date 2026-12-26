@@ -16,7 +16,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { FileText, Pencil, Plus, Trash2 } from "lucide-react";
 import { lazy, Suspense } from "react";
 

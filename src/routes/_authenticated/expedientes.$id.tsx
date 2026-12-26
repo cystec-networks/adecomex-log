@@ -63,7 +63,7 @@ import { Dispatch, Fragment, SetStateAction, useCallback, useEffect, useLayoutEf
 import { CLAVE_CUENTA_SOLICITUD_ORIGINAL, claveLocalSolicitudOriginal, etiquetasFilaEstado, etiquetasDatos, campoParaAviso, fichaParaAviso, normalizarPreferenciaSolicitudOriginal, tonoAlertas, type PreferenciaSolicitudOriginal } from "@/lib/panel-expediente-dos-niveles";
 import { elegirPreferenciaSincronizada, guardarPreferenciaCuenta, leerPreferenciaCuenta } from "@/lib/preferencias-cuenta";
 import { createPortal } from "react-dom";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { fmtLocalDate, parseLocalDate, daysFromToday, hoyRD, hoyRDISO } from "@/lib/dates";
 import { resumenPagoPuerto, esConceptoPagoPuerto } from "@/lib/pago-puerto";
 import { TIPO_DOCUMENTO_PAGO, costoDelPermiso } from "@/lib/pago-vuce";

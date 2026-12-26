@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { LogOut, GraduationCap } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { AdecomexFlowLogo } from "@/components/adecomex-flow-logo";
 
 export const Route = createFileRoute("/_portal-estudiante")({

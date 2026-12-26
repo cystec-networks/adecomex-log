@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, GraduationCap } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 
 export const Route = createFileRoute("/_portal-estudiante/portal-estudiante/cambiar-password")({
   ssr: false,

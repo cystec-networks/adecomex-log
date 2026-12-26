@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Sparkles, Send, Loader2, User, Bot } from "lucide-react";
 import { useRef, useState, useEffect } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { lazy, Suspense } from "react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";

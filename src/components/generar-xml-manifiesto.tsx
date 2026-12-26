@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertTriangle, CheckCircle2, Download, FileCode2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { buildImportManifestXml, downloadXml, loadBrokerConfig, validarManifiesto } from "@/lib/siga-xml";
 
 type Props = {

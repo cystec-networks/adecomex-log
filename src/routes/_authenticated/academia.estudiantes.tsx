@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Plus, Pencil, Trash2, AlertCircle, Trash, RotateCcw } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { useMyRoles } from "@/lib/auth-hooks";
 
 export const Route = createFileRoute("/_authenticated/academia/estudiantes")({

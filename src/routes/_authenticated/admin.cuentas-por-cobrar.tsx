@@ -26,7 +26,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { ChevronDown, ChevronRight, HandCoins, FileText } from "lucide-react";
 import { fmtLocalDate, daysFromToday } from "@/lib/dates";
 import { fmtRD } from "@/lib/facturas-ecf";

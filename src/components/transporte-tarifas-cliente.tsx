@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 
 const inicial = { cliente_id: "", origen: "", destino: "", tipo_servicio: "normal", desde: "", precio: "", precio_comprobante: "", activo: true };
 export function TransporteTarifasCliente() {

@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Settings } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { useCurrentUser } from "@/lib/auth-hooks";
 import { supabase } from "@/integrations/supabase/client";
 import { leerPreferenciaCuenta, guardarPreferenciaCuenta } from "@/lib/preferencias-cuenta";

@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowLeft, Check, Upload, FileText, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { DocumentoPreviewButton } from "@/components/documento-preview-dialog";
 import { PermisoVuceProductos } from "@/components/permiso-vuce-productos";
 import { productosVuceGuardados, type ProductoVuce } from "@/lib/permiso-vuce-productos";

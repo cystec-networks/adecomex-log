@@ -3,7 +3,7 @@ import { iniciarTareaLarga } from "@/lib/sesion-inactividad";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { Upload, FolderOpen, Loader2, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";

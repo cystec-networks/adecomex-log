@@ -33,7 +33,7 @@ import { claveGrupoExpediente, normalizarFilasPorPagina, paginarExpedientes } fr
 import { ANCHOS_COLUMNAS_FIJAS, anchoTablaFija, COLUMNAS_ANTERIORES, COLUMNAS_MOVIBLES, coincidenciasEnCompletados, hayFiltrosListado, tonoAtrasoEta, type ColumnaExpediente } from "@/lib/listado-expedientes-presentacion";
 import { identificadoresExpediente, indiceBusquedaExpediente, leerExpedientesCompletos } from "@/lib/expedientes-busqueda";
 import { coincideBusqueda, indiceIdentificadores, normalizarTextoBusqueda, prepararBusqueda } from "@/lib/busqueda-identificadores";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { ESTADO_LABEL, ESTADOS_FILTRO } from "@/lib/estados-expediente";
 import { ExpedientesListadoAcciones } from "@/components/expedientes-listado-acciones";
 import { alertaDeclaracionTardia } from "@/lib/alerta-168-21";

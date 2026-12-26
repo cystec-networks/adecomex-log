@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ChevronDown, ChevronRight, FileText, Repeat2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 
 import { nombreArchivoStorage } from "@/lib/nombre-archivo-storage";
 import { DocumentoPreviewButton } from "@/components/documento-preview-dialog";

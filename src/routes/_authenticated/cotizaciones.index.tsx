@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { parseLocalDate, fmtLocalDate } from "@/lib/dates";
 import { BadgeVigencia } from "@/components/badge-vigencia";
 import { useMyRoles } from "@/lib/auth-hooks";

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { NO_DETERMINADA } from "@/lib/copiloto-candidatos";
 import { Copy, Download, Loader2, Save } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { descargarExcelClasificacion, excelClasificacion, type FilaClasificacion } from "@/lib/copiloto-facturas";

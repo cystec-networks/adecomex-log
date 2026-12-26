@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { MailSearch } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { useGmailAuthuser } from "@/lib/system-settings";
 
 export interface SearchEmailButtonProps {

@@ -4,7 +4,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useState, type CSSProperties } from "react";
 import { AvisoDocumentosCombinados, useDocumentosCombinados } from "@/components/documentos-combinados-aviso";
-import { toast } from "sonner";
+import { toast } from "@/lib/avisos";
 import { ArrowLeft, CheckCircle2, Info, Mail, Trash2, FilePlus2, Link2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
