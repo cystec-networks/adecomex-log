@@ -14,7 +14,7 @@ type Pregunta = { id: string; pregunta: string; respuesta: string | null; orden:
 
 const CLAVE = ["asistente_preguntas_frecuentes"];
 
-/** Catálogo editable de las «Preguntas frecuentes» que muestra el asistente virtual. */
+/** Catálogo editable de las «Preguntas frecuentes» que muestra el Agente. */
 export function AsistentePreguntasCard() {
   const qc = useQueryClient();
   const [nueva, setNueva] = useState("");
@@ -102,10 +102,10 @@ export function AsistentePreguntasCard() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <MessageCircleQuestion className="h-4 w-4" /> Preguntas frecuentes del asistente virtual
+          <MessageCircleQuestion className="h-4 w-4" /> Preguntas frecuentes del Agente
         </CardTitle>
         <CardDescription>
-          Botones que aparecen al abrir el asistente. Solo se muestran las activas, en este orden. Las que tienen
+          Botones que aparecen al abrir el Agente. Solo se muestran las activas, en este orden. Las que tienen
           respuesta fija se contestan al instante, sin usar IA.
         </CardDescription>
       </CardHeader>

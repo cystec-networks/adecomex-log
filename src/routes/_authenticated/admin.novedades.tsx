@@ -68,7 +68,7 @@ type Intento = Database["public"]["Tables"]["fuentes_novedades_intentos"]["Row"]
 
 const TITULO = "Novedades de comercio exterior | ADECOMEX";
 const DESCRIPCION =
-  "Fuentes oficiales y novedades de aduanas y comercio exterior que consulta el Asistente ADECOMEX.";
+  "Fuentes oficiales y novedades de aduanas y comercio exterior que consulta el Agente.";
 
 export const Route = createFileRoute("/_authenticated/admin/novedades")({
   ssr: false,
@@ -465,7 +465,7 @@ function NovedadesAdmin() {
         <div>
           <h1 className="text-base font-semibold">Novedades de comercio exterior</h1>
           <p className="text-[12px] text-muted-foreground">
-            El Asistente ADECOMEX responde sobre novedades usando solo esta lista. La revisión
+            El Agente responde sobre novedades usando solo esta lista. La revisión
             automática corre en el servidor cada día a las 7:00 a. m., aunque nadie tenga la
             plataforma abierta.
           </p>
@@ -904,7 +904,7 @@ function NovedadesAdmin() {
           <DialogHeader>
             <DialogTitle>{novedadEditando?.id ? "Editar novedad" : "Agregar novedad"}</DialogTitle>
             <DialogDescription>
-              El asistente citará la fuente, la fecha y el enlace que indiques aquí.
+              El Agente citará la fuente, la fecha y el enlace que indiques aquí.
             </DialogDescription>
           </DialogHeader>
           <DialogBody>

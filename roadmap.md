@@ -299,3 +299,5 @@
 - [x] Pasos 5 a 7: lista de clientes distintos, Papelera por lote (solo vista previa) y comprobación final.
 - [ ] Espera a Francisco: NCF dudosos (TR-000057, TR-001300 y los que excluyó); E311 sigue vinculada completa a TR-000045 (incluye gestión).
 - [ ] Propuesto, sin aprobar: vincular E310000000363 a 202610I359.
+
+- [x] Agente: nombre en panel y menciones, posición por cuenta en Lovable Cloud (guardado/recarga real; preferencia creada por la prueba retirada), arrastre limitado a bordes, flechas/Enter/Escape, icono 48 px y Restablecer; debajo de cuadros. Zoom real Chrome 125 % / ventana 1366 × 630: 12 tablas + dos de margen + Finanzas, ningún control final tapado; se añadió reserva a Cuentas por Pagar. 73 pruebas y build OK; sin datos de negocio, roles, Auditoría histórica ni publicación. Las preguntas de IA nuevas no se ejercitaron.

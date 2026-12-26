@@ -42,7 +42,7 @@ const BUCKET = "base-normativa";
 const MAX_BYTES = 50 * 1024 * 1024;
 const TITULO = "Base normativa | ADECOMEX";
 const DESCRIPCION =
-  "Leyes, reglamentos, resoluciones, circulares y guías que consulta el Asistente ADECOMEX para responder sobre normativa.";
+  "Leyes, reglamentos, resoluciones, circulares y guías que consulta el Agente para responder sobre normativa.";
 
 export const Route = createFileRoute("/_authenticated/admin/base-normativa")({
   ssr: false,
@@ -275,7 +275,7 @@ function BaseNormativa() {
         <div>
           <h1 className="text-base font-semibold">Base normativa</h1>
           <p className="max-w-3xl text-[12px] text-muted-foreground">
-            El Asistente ADECOMEX responde sobre normativa usando solo estos documentos y la lista de
+            El Agente responde sobre normativa usando solo estos documentos y la lista de
             Novedades, citando documento, artículo o página, fecha y vigencia. Marca como «Derogado»
             lo que ya no aplica y deja «No verificado» lo que aún no has confirmado.
           </p>
@@ -291,7 +291,7 @@ function BaseNormativa() {
       <Card>
         <CardHeader className="space-y-1">
           <CardTitle className="text-sm">
-            Documentos ({documentos.length}) · {listos} disponible(s) para el asistente
+            Documentos ({documentos.length}) · {listos} disponible(s) para el Agente
           </CardTitle>
           <CardDescription className="text-[12px]">
             Al subir un PDF se extrae su texto, se divide en fragmentos con su página y artículo, y se

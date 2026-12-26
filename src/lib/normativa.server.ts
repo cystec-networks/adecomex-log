@@ -188,7 +188,7 @@ export async function vectorizarLote(admin: Admin, id: string): Promise<Resultad
     const aviso = doc.paginas_sin_texto
       ? ` ${doc.paginas_sin_texto} de ${doc.paginas} página(s) sin texto legible (posiblemente escaneadas) no se pueden consultar.`
       : "";
-    const mensaje = `Listo: ${total} fragmento(s) de ${doc.paginas ?? "?"} página(s) disponibles para el asistente.${aviso}`;
+    const mensaje = `Listo: ${total} fragmento(s) de ${doc.paginas ?? "?"} página(s) disponibles para el Agente.${aviso}`;
     await marcar(admin, id, {
       procesamiento_estado: "listo",
       procesamiento_mensaje: mensaje,

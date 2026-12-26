@@ -1,8 +1,12 @@
-// Reglas compartidas (cliente/servidor) del asistente virtual interno.
-// El asistente solo orienta: nunca recibe ni consulta datos reales de la plataforma.
+// Reglas compartidas (cliente/servidor) del Agente interno.
+// El Agente solo orienta: nunca recibe ni consulta datos reales de la plataforma.
 import type { UIMessage } from "ai";
 
-export const ASISTENTE_NOMBRE = "Asistente ADECOMEX";
+export const ASISTENTE_NOMBRE = "Agente";
+/** Renombra solo la presentación; nunca modifica textos guardados ni Auditoría. */
+export function textoVisibleAgente(texto: string): string {
+  return texto.replace(/\basistente(?:\s+virtual)?(?:\s+(?:de\s+)?ADECOMEX)?\b/gi, "Agente");
+}
 export const ASISTENTE_CLAVE_SESION = "adecomex.asistente.historial";
 /** Turnos (usuario + asistente) que se envían al modelo como contexto. */
 export const ASISTENTE_MAX_MENSAJES = 6;

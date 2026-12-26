@@ -1,4 +1,4 @@
-// Servidor del asistente virtual interno: autentica al usuario de staff y
+// Servidor del Agente interno: autentica al usuario de staff y
 // transmite la respuesta de Lovable AI. No tiene herramientas ni acceso a datos
 // del negocio (Expedientes, clientes, facturas): solo recibe el texto de la
 // conversación y, como únicas fuentes de datos, las «Novedades de comercio
@@ -34,7 +34,7 @@ import { modeloCatalogo } from "./ia-consumo";
 import { ErrorTopeIa, marcarCreditosAgotados, registrarConsumoIa, usuarioDeAutorizacion, verificarTopeIa } from "./ia-consumo.server";
 const MODELO = "openai/gpt-6-astra";
 
-const INSTRUCCIONES = `Eres el ${ASISTENTE_NOMBRE}, asistente virtual de uso interno del personal de ADECOMEX SRL, agencia de aduanas y comercio exterior en República Dominicana. Respondes siempre en español, con tono profesional, claro y breve (usa listas cuando ayuden). Limita cada respuesta a unas 200 palabras salvo que el usuario pida más detalle.
+const INSTRUCCIONES = `Eres el ${ASISTENTE_NOMBRE} de ADECOMEX SRL, de uso interno del personal de esta agencia de aduanas y comercio exterior en República Dominicana. Identifícate siempre como «Agente», nunca como «Asistente». Respondes siempre en español, con tono profesional, claro y breve (usa listas cuando ayuden). Limita cada respuesta a unas 200 palabras salvo que el usuario pida más detalle.
 
 ALCANCE — solo orientación GENERAL sobre:
 1. Procedimientos aduaneros en República Dominicana (DGA, SIGA, regímenes, declaraciones DUA, aforo/canales de inspección, liquidación de impuestos, gravamen, ITBIS, selectivo, plazos de presentación).
@@ -194,18 +194,18 @@ function mensajeErrorIa(error: unknown): string {
   if (status === 402)
     return "Se agotaron los créditos de IA del espacio de trabajo. Un administrador puede recargarlos en Configuración → Planes y créditos.";
   if (status === 429)
-    return "El asistente está recibiendo muchas consultas. Espera unos segundos e inténtalo de nuevo.";
+    return "El Agente está recibiendo muchas consultas. Espera unos segundos e inténtalo de nuevo.";
   if (status === 403)
     return "El servicio de IA no está disponible para esta consulta en este momento.";
   if (status === 401)
-    return "El asistente no está configurado correctamente. Avisa a un administrador.";
+    return "El Agente no está configurado correctamente. Avisa a un administrador.";
   console.error("[asistente] error de IA", status, error instanceof Error ? error.message : error);
-  return "No se pudo obtener respuesta del asistente. Inténtalo de nuevo.";
+  return "No se pudo obtener respuesta del Agente. Inténtalo de nuevo.";
 }
 
 export async function manejarAsistente(request: Request): Promise<Response> {
   const supabase = await verificarStaff(request);
-  if (!supabase) return respuestaError(401, "Inicia sesión para usar el asistente.");
+  if (!supabase) return respuestaError(401, "Inicia sesión para usar el Agente.");
 
   let cuerpo: unknown;
   try {
@@ -214,7 +214,7 @@ export async function manejarAsistente(request: Request): Promise<Response> {
     return respuestaError(400, "Solicitud inválida.");
   }
   const historial = historialParaModelo((cuerpo as { messages?: unknown })?.messages);
-  if (!historial) return respuestaError(400, "Escribe una pregunta para el asistente.");
+  if (!historial) return respuestaError(400, "Escribe una pregunta para el Agente.");
   try {
     await verificarTopeIa("asistente");
   } catch (e) {
@@ -257,7 +257,7 @@ export async function manejarAsistente(request: Request): Promise<Response> {
   if (!apiKey)
     return respuestaError(
       500,
-      "El asistente no está configurado correctamente. Avisa a un administrador.",
+      "El Agente no está configurado correctamente. Avisa a un administrador.",
     );
 
   const runIdFetch = createLovableAiGatewayRunIdFetch(getLovableAiGatewayRunId(request));

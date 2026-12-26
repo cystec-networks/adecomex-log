@@ -12,8 +12,8 @@ export const FUNCIONES_IA = {
   cuenta_por_pagar: "Cuentas por pagar",
   copiloto: "Copiloto arancelario",
   novedades: "Novedades de comercio exterior",
-  asistente: "Asistente ADECOMEX",
-  embeddings: "Índice de búsqueda (normativa y asistente)",
+  asistente: "Agente",
+  embeddings: "Índice de búsqueda (normativa y Agente)",
 } as const;
 export type FuncionIa = keyof typeof FUNCIONES_IA;
 export const nombreFuncionIa = (f: string) => (FUNCIONES_IA as Record<string, string>)[f] ?? f;

@@ -984,7 +984,7 @@
    en una zona que ocupa la altura restante, con encabezado y Acciones fijos. */
 .cxp-pagina { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; overflow-x: clip; }
 .cxp-pagina > * { flex-shrink: 0; min-width: 0; }
-.cxp-tabla-zona { position: relative; overflow: auto; max-height: calc(100dvh - 260px); min-height: 300px; container: cxp-tabla / inline-size; }
+.cxp-tabla-zona { position: relative; overflow: auto; max-height: calc(100dvh - 260px); min-height: 300px; padding-bottom: var(--tabla-reserva-asistente, 4.5rem); container: cxp-tabla / inline-size; }
 @media (min-width: 1000px) {
   .cxp-pagina { height: 100%; min-height: 0; }
   .cxp-pagina > .cxp-tabla-tarjeta { flex: 1 1 0; min-height: 16rem; display: flex; flex-direction: column; overflow: hidden; }
