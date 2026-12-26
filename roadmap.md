@@ -285,3 +285,5 @@
 - Hecho en vista previa (26/12), sin publicar: Dashboard Financiero cuenta cada factura una sola vez y sin ITBIS, a centavos; aviso «Posible viaje sin facturar»; espacio libre al final de «Finanzas»; TR-000028 con 2 viajes × 16,000.
 - Espera a Francisco: cliente de TR-000028 (BIOAGRO o BIOQUIMICA); posible décimo caso TR-000052 / E440000000003; filas 8, 9 y 10; paso 3; publicar.
 - Mejora futura sin aprobar: reparto proporcional por contenedores del costo y del ingreso.
+- Hecho en vista previa (26/12), sin publicar: «Gastos operativos» del Dashboard Financiero no suma los pagos de transporte que coinciden por NCF e importe con Transportes (67 de 85; RD$ 3,485,520.00).
+- Espera a Francisco: 18 pagos de transporte sin coincidencia (RD$ 1,447,000.00), varios por NCF mal escrito en el Transporte o importe parcial; no se corrige ningún dato sin su aprobación.

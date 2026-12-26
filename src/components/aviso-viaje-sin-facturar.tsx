@@ -24,6 +24,7 @@ export function AvisoViajeSinFacturar({ expedienteId, transporteId }: { expedien
     queryKey: ["aviso-viaje-sin-facturar", expedienteId ?? null, transporteId ?? null],
     enabled: allowed && !!(expedienteId || transporteId),
     queryFn: async () => {
+      // lectura-acotada: solo los Transportes de un Expediente o un único Transporte
       const q = supabase.from("v_transporte_viajes_facturados")
         .select("transporte_id,numero_viaje,estado,cantidad_viajes,total_pedido,facturado_transporte,cierre_id");
       const { data, error } = await (transporteId ? q.eq("transporte_id", transporteId) : q.eq("expediente_id", expedienteId ?? "")).order("numero_viaje");

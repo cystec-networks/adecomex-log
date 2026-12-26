@@ -1,6 +1,7 @@
 import { leerTodasLasFilas, leerPaginado } from "@/lib/lectura-completa";
 import { useMyRoles } from "@/lib/auth-hooks";
 import { puedeVerRentabilidad } from "@/lib/rentabilidad-transporte";
+import { CATEGORIA_PAGO_TRANSPORTES, coincidenciasPagoTransporte } from "@/lib/costo-transporte-duplicado";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -58,6 +59,9 @@ function DashboardFinanciero() {
   const to = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0, 23, 59, 59, 999);
   const fromStr = from.toISOString().slice(0, 10);
   const toStr = to.toISOString().slice(0, 10);
+  // Los gastos se leen con dos meses de holgura para que un pago y sus viajes de meses vecinos se reconozcan juntos.
+  const opexFromStr = new Date(from.getFullYear(), from.getMonth() - 2, 1).toISOString().slice(0, 10);
+  const opexToStr = new Date(to.getFullYear(), to.getMonth() + 3, 0).toISOString().slice(0, 10);
 
   const { data, isLoading } = useQuery({
     queryKey: ["dash-financiero", ymKey(anchor)],
@@ -72,12 +76,12 @@ function DashboardFinanciero() {
           .is("deleted_at", null)
           .gte("fecha", fromStr).lte("fecha", toStr).order("id").range(a, b), "gastos del período").then((data) => ({ data })),
         leerTodasLasFilas((a, b) => supabase.from("transportes")
-          .select("costo_viaje, factura_fecha, fecha_salida, eta")
+          .select("id, numero_viaje, costo_viaje, factura_costo_numero, factura_fecha, fecha_salida, eta")
           .is("eliminado_en", null).order("id").range(a, b), "transportes").then((data) => ({ data })),
         leerTodasLasFilas((a, b) => supabase.from("gastos_operativos")
-          .select("monto, moneda, fecha, concepto")
+          .select("id, monto, moneda, fecha, concepto, categoria, ncf_proveedor")
           .is("eliminado_en", null)
-          .gte("fecha", fromStr).lte("fecha", toStr).order("id").range(a, b), "gastos operativos del período").then((data) => ({ data })),
+          .gte("fecha", opexFromStr).lte("fecha", opexToStr).order("id").range(a, b), "gastos operativos del período").then((data) => ({ data })),
       ]);
       return {
         facturas: facRes.data ?? [],
@@ -125,10 +129,19 @@ function DashboardFinanciero() {
         if (k in costosTr) costosTr[k] += Number((t as any).costo_viaje || 0);
       }
     }
+    // Pagos de transporte cuyo NCF e importe coinciden con el costo de Transportes: ya están en Costos directos.
+    const pagosTr = (data?.opex ?? []).filter((o) => o.categoria === CATEGORIA_PAGO_TRANSPORTES);
+    const { coincidencias, sinCoincidencia } = coincidenciasPagoTransporte(
+      pagosTr.map((o) => ({ id: o.id, monto: Number(o.monto || 0), ncf: o.ncf_proveedor })),
+      (data?.transportes ?? []).map((t) => ({ id: t.id, numero: t.numero_viaje ?? "", costo: Number(t.costo_viaje || 0), ncf: t.factura_costo_numero })),
+    );
+    const yaContado = zero();
+    const sinCoincidenciaIds = new Set(sinCoincidencia.map((x) => x.gastoId));
     for (const o of data?.opex ?? []) {
       const d = parseDate((o as any).fecha);
       if (!d) continue;
       const k = ymKey(d);
+      if (coincidencias.has(o.id)) { if (k in yaContado) yaContado[k] = (yaContado[k] ?? 0) + Number(o.monto || 0); continue; }
       // Convertimos monotonía: por simplicidad, todo se agrega en su valor bruto (misma convención que otros dashboards)
       if (k in opex) opex[k] += Number((o as any).monto || 0);
     }
@@ -145,6 +158,7 @@ function DashboardFinanciero() {
         ingresos: ing, costosDir: costoDir, opex: opx, utilBruta, utilNeta, margen,
         ingresosExp: ingresosExp[m.key], ingresosTr: ingresosTr[m.key],
         costosExp: costosExp[m.key], costosTr: costosTr[m.key],
+        yaContado: yaContado[m.key] ?? 0,
       };
     });
 
@@ -156,7 +170,7 @@ function DashboardFinanciero() {
     const opexByConcepto = new Map<string, number>();
     for (const o of data?.opex ?? []) {
       const d = parseDate((o as any).fecha);
-      if (!d || ymKey(d) !== curKey) continue;
+      if (!d || ymKey(d) !== curKey || coincidencias.has(o.id)) continue;
       const c = (o as any).concepto || "—";
       opexByConcepto.set(c, (opexByConcepto.get(c) ?? 0) + Number((o as any).monto || 0));
     }
@@ -165,7 +179,16 @@ function DashboardFinanciero() {
       .sort((a, b) => b.monto - a.monto)
       .slice(0, 8);
 
-    return { serie, cur, prev, opexRanking };
+    const pagosSinCoincidencia = pagosTr.filter((o) => {
+      const d = parseDate(o.fecha);
+      return !!d && ymKey(d) === curKey && sinCoincidenciaIds.has(o.id);
+    });
+    const sinCoincidenciaMes = {
+      cantidad: pagosSinCoincidencia.length,
+      monto: pagosSinCoincidencia.reduce((s, o) => s + Number(o.monto || 0), 0),
+    };
+
+    return { serie, cur, prev, opexRanking, sinCoincidenciaMes };
   }, [data, anchor]);
 
   const delta = (curV: number, prevV: number) => {
@@ -235,6 +258,13 @@ function DashboardFinanciero() {
             </table>
             <p className="mt-3 text-xs text-muted-foreground" data-testid="nota-ingresos-una-vez">
               Cada factura se cuenta una sola vez: en su Transporte si está vinculada a uno, y siempre sin ITBIS.
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground" data-testid="nota-costo-transporte-una-vez">
+              El costo de transporte se cuenta una sola vez: «Gastos operativos» no incluye {fmtRD(view.cur?.yaContado ?? 0)} de
+              pagos de transporte cuyo NCF e importe coinciden con «Costos directos · Transporte».
+              {view.sinCoincidenciaMes.cantidad > 0 && (
+                <> Siguen como gasto {view.sinCoincidenciaMes.cantidad} pago(s) de transporte sin coincidencia por {fmtRD(view.sinCoincidenciaMes.monto)}.</>
+              )}
             </p>
           </CardContent>
         </Card>
