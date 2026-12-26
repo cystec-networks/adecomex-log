@@ -1929,7 +1929,7 @@ function DetalleExpediente() {
           <div className="flex min-w-0 max-w-[26%] shrink items-center gap-1">{datosEtiquetas.cliente && <span className="shrink-0 text-[11px] text-muted-foreground">Cliente</span>}<div className="min-w-0 [&_button]:min-h-0 [&_button]:text-[13px]">{clienteControl}</div></div>
           <DatoLinea etiqueta="BL/AWB" etiquetaCorta={datosEtiquetas.bl} valor={expData.bl_awb} rotulo />
           <div className="shrink-0 [&>div]:h-7 [&>div]:text-[13px]">{llegadaControl}</div>
-          <DatoLinea etiqueta="Puerto" valor={nivelDatos >= 1 ? (expData.puerto_arribo_codigo || expData.puerto_arribo) : expData.puerto_arribo} completo={expData.puerto_arribo} rotulo={datosEtiquetas.puerto} />
+          <DatoLinea etiqueta="Puerto" valor={expData.puerto_arribo} completo={expData.puerto_arribo} rotulo={datosEtiquetas.puerto} />
           <DatoLinea etiqueta="DUA" valor={expData.numero_dua} rotulo />
           <DatoLinea etiqueta="N.º de despacho" etiquetaCorta={datosEtiquetas.despacho} valor={expData.numero_igra} rotulo />
         </div>}
