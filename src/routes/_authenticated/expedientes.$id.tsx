@@ -58,7 +58,7 @@ import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ArrowLeft, UserCog, CheckCircle2, Circle, Clock, Upload, Plus, FileText, AlertTriangle, DollarSign, Pencil, Trash2, Copy, ExternalLink, Search, Scale, ShieldCheck, LayoutGrid, FileCheck, Download, Check, FileOutput, ChevronDown, ChevronRight, RefreshCw, Globe, Ship, Container, MoreVertical, Printer, Repeat2, Mail, Undo2 } from "lucide-react";
+import { ArrowLeft, UserCog, CheckCircle2, Circle, Upload, Plus, FileText, AlertTriangle, DollarSign, Pencil, Trash2, Copy, ExternalLink, Search, Scale, ShieldCheck, LayoutGrid, FileCheck, Download, Check, FileOutput, ChevronDown, ChevronRight, RefreshCw, Globe, Ship, Container, MoreVertical, Printer, Repeat2, Mail, Undo2 } from "lucide-react";
 import { Dispatch, Fragment, SetStateAction, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CLAVE_CUENTA_SOLICITUD_ORIGINAL, claveLocalSolicitudOriginal, etiquetasFilaEstado, etiquetasDatos, campoParaAviso, fichaParaAviso, normalizarPreferenciaSolicitudOriginal, tonoAlertas, type PreferenciaSolicitudOriginal } from "@/lib/panel-expediente-dos-niveles";
 import { elegirPreferenciaSincronizada, guardarPreferenciaCuenta, leerPreferenciaCuenta } from "@/lib/preferencias-cuenta";
@@ -696,22 +696,16 @@ export type OcrAplicado = {
   agregar?: boolean;
 };
 
-function AccionesOcasionalesGuardado({ expedienteId }: { expedienteId: string }) {
+function ActualizarDatosItem({ expedienteId }: { expedienteId: string }) {
   const qc = useQueryClient();
-  const registro = useGuardadoExpediente();
   const [refrescando, setRefrescando] = useState(false);
-  return <>
-    <DropdownMenuItem disabled={refrescando} onSelect={() => {
-      setRefrescando(true);
-      void (async () => {
-        try { await refrescarExpediente(qc, expedienteId); await qc.invalidateQueries(); }
-        finally { setRefrescando(false); }
-      })();
-    }}><RefreshCw className="h-4 w-4" />{refrescando ? "Actualizando…" : "Actualizar datos"}</DropdownMenuItem>
-    {registro?.hayDescartables && <DropdownMenuItem disabled={registro.pendiente} onSelect={() => {
-      if (confirm("¿Descartar los formularios sin guardar (documento, costo, factura, gasto, incidencia, ítem o pago escaneado)? Los cambios de las fichas no se tocan.")) registro.descartar();
-    }}><Undo2 className="h-4 w-4" />Descartar borradores</DropdownMenuItem>}
-  </>;
+  return <DropdownMenuItem disabled={refrescando} onSelect={() => {
+    setRefrescando(true);
+    void (async () => {
+      try { await refrescarExpediente(qc, expedienteId); await qc.invalidateQueries(); }
+      finally { setRefrescando(false); }
+    })();
+  }}><RefreshCw className="h-4 w-4" />{refrescando ? "Actualizando…" : "Actualizar datos"}</DropdownMenuItem>;
 }
 
 function DescripcionDetalle({ texto, panelDos, expandida, onAlternar }: { texto: string; panelDos: boolean; expandida: boolean; onAlternar: () => void }) {
@@ -796,7 +790,6 @@ function DetalleExpediente() {
   const [solicitudCompletar, setSolicitudCompletar] = useState(0);
   const [solicitudRegresar, setSolicitudRegresar] = useState(0);
   const [listoCierre, setListoCierre] = useState(false);
-  const [compactacion, setCompactacion] = useState(0);
   const [dosFilas, setDosFilas] = useState(false);
   const barraPrevia = presentacion.barra;
   const cambiarBarra = () => presentacion.actualizar({ barra: !barraPrevia });
@@ -805,7 +798,6 @@ function DetalleExpediente() {
   const informacionGeneral = useSolicitudOriginalPreference(panelDos, usuarioBarra?.id, true);
   const [descripcionExpandida, setDescripcionExpandida] = useState(false);
   useEffect(() => setDescripcionExpandida(false), [id]);
-  const cambiarPanel = () => presentacion.actualizar({ panel: !panelDos });
   const [nivelDatos, setNivelDatos] = useState(0);
   const [anchoDatos, setAnchoDatos] = useState(0);
   const lineaDatosRef = useRef<HTMLDivElement | null>(null);
@@ -1605,40 +1597,24 @@ function DetalleExpediente() {
         ref={(el) => {
           if (!el || (el as any)._roSet) return;
           (el as any)._roSet = true;
-          const anchos = { Generar: 70, "DGA/VUCE": 95, Rastreos: 85 };
           const upd = () => {
             document.documentElement.style.setProperty("--exp-header-h", `${el.offsetHeight}px`);
             const grid = el.querySelector(".expediente-header-grid");
             const toolbar = el.querySelector('[aria-label="Acciones del Expediente"]');
             if (!grid || !toolbar) return;
-            const ancho = grid.clientWidth;
-            const botones = Array.from(toolbar.querySelectorAll("button"));
-            for (const nombre of ["Generar", "DGA/VUCE", "Rastreos"] as const) {
-              const boton = botones.find(b => b.textContent?.trim() === nombre);
-              if (boton) anchos[nombre] = boton.getBoundingClientRect().width;
-            }
             const w = (selector: string) => el.querySelector(selector)?.getBoundingClientRect().width ?? 0;
-            const guardar = toolbar.firstElementChild?.scrollWidth ?? 0;
-            const mas = botones.find(b => b.textContent?.trim() === "Más")?.getBoundingClientRect().width ?? 52;
             const numero = el.querySelector(".expediente-header-number h1");
             const rango = document.createRange();
             if (numero) rango.selectNodeContents(numero);
-            const base = w(".expediente-header-back") + (numero ? rango.getBoundingClientRect().width : 0) + w(".expediente-header-state") + guardar + mas + 24;
-            let necesario = base + anchos.Generar + anchos["DGA/VUCE"] + anchos.Rastreos;
-            let nivel = 0;
-            for (const nombre of ["Rastreos", "DGA/VUCE", "Generar"] as const) {
-              if (necesario <= ancho) break;
-              necesario -= anchos[nombre]; nivel += 1;
-            }
-            setCompactacion(nivel);
-            setDosFilas(necesario > ancho);
+            const acciones = Array.from(toolbar.children).reduce((total, child) => total + child.getBoundingClientRect().width, 0) + Math.max(0, toolbar.children.length - 1) * 2;
+            const necesario = w(".expediente-header-back") + (numero ? rango.getBoundingClientRect().width : 0) + w(".expediente-header-state") + acciones + 24;
+            setDosFilas(necesario > grid.clientWidth);
           };
           upd();
           new ResizeObserver(upd).observe(el);
           new MutationObserver(upd).observe(el, { childList: true, subtree: true, characterData: true });
         }}
         className={cn("expediente-header-container sticky top-0 z-20 border-b bg-background px-3 md:px-6", panelDos ? "panel-dos-niveles pb-1 pt-1" : "pb-2 pt-2", isNuevo ? "expediente-nuevo-header" : "expediente-detalle-header", barraPrevia && "expediente-barra-previa")}
-        data-compactacion={compactacion}
         data-dos-filas={dosFilas}
       >
         <div className={panelDos ? "space-y-0.5" : "space-y-1.5 md:space-y-2"}>
@@ -1894,38 +1870,38 @@ function DetalleExpediente() {
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          {!isNuevo && barraPrevia && <div className="expediente-barra-acciones flex min-w-0 flex-wrap items-center justify-end gap-1.5" role="toolbar" aria-label="Acciones del Expediente">
+          {!isNuevo && barraPrevia && <div className="expediente-barra-acciones flex min-w-0 flex-nowrap items-center justify-end gap-1.5" role="toolbar" aria-label="Acciones del Expediente">
             <ControlesGuardadoHeader expedienteId={id} compacto soloGuardar avisoTemporal />
-            {compactacion < 3 && <>
-              <DropdownMenu modal={false}>
-                <DropdownMenuTrigger asChild><Button size="sm" variant="outline">Generar<ChevronDown className="ml-1 h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="max-h-[70vh] w-[22rem] max-w-[calc(100vw-1rem)] overflow-y-auto">{generadoresBarra()}</DropdownMenuContent>
-              </DropdownMenu>
-              {compactacion < 2 && <HerramientasDgaVuceMenu compacto className="px-2" />}
-              {compactacion < 1 && <RastreosEnvioMenu compacto className="px-2" />}
-            </>}
             <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild><Button size="sm" variant="outline">Más<ChevronDown className="ml-1 h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="max-h-[70vh] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto">
-                {compactacion > 0 && <>
-                  {compactacion >= 3 && <DropdownMenuSub><DropdownMenuSubTrigger>Generar</DropdownMenuSubTrigger><DropdownMenuSubContent className="max-h-[65vh] w-[22rem] max-w-[calc(100vw-1rem)] overflow-y-auto">{generadoresBarra()}</DropdownMenuSubContent></DropdownMenuSub>}
-                  {compactacion >= 2 && <DropdownMenuSub><DropdownMenuSubTrigger>DGA/VUCE</DropdownMenuSubTrigger><DropdownMenuSubContent className="w-64"><HerramientasDgaVuceItems /></DropdownMenuSubContent></DropdownMenuSub>}
-                  <DropdownMenuSub><DropdownMenuSubTrigger>Rastreos</DropdownMenuSubTrigger><DropdownMenuSubContent className="max-h-[65vh] w-64 overflow-y-auto"><RastreosEnvioItems /></DropdownMenuSubContent></DropdownMenuSub>
-                  <DropdownMenuSeparator />
-                </>}
-                <DropdownMenuItem onSelect={() => activarFicha("aud")}><Clock className="h-4 w-4" />Auditoría</DropdownMenuItem>
-                <DropdownMenuItem disabled={duplicarMut.isPending} onSelect={() => duplicarMut.mutate()}><Copy className="h-4 w-4" />{duplicarMut.isPending ? "Duplicando…" : "Duplicar"}</DropdownMenuItem>
-                <AccionesOcasionalesGuardado expedienteId={id} />
-                {canEditExpediente && <DropdownMenuItem onSelect={abrirEndoso}><Repeat2 className="h-4 w-4" />Agregar endoso</DropdownMenuItem>}
-                <DropdownMenuSeparator />
-                {puedeCorregirCliente(roles) && <>
-                  <DropdownMenuItem onSelect={() => setCorregirClienteAbierto(true)}><UserCog className="h-4 w-4" />Corregir cliente…</DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                </>}
+              <DropdownMenuTrigger asChild><Button size="sm" variant="outline" className="h-8 shrink-0 gap-1 px-2" aria-label="Generar"><FileOutput className="h-4 w-4" aria-hidden />Generar<ChevronDown className="h-3.5 w-3.5 opacity-60" aria-hidden /></Button></DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="max-h-[70vh] w-[22rem] max-w-[calc(100vw-1rem)] overflow-y-auto">{generadoresBarra()}</DropdownMenuContent>
+            </DropdownMenu>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild><Button variant="outline" size="icon" className="h-8 w-8 shrink-0" aria-label="DGA/VUCE" title="DGA/VUCE"><ShieldCheck className="h-4 w-4" aria-hidden /></Button></DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="max-h-[70vh] w-64 overflow-y-auto"><HerramientasDgaVuceItems /></DropdownMenuContent>
+            </DropdownMenu>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild><Button variant="outline" size="icon" className="h-8 w-8 shrink-0" aria-label="Rastreos" title="Rastreos"><Ship className="h-4 w-4" aria-hidden /></Button></DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="max-h-[70vh] w-64 overflow-y-auto"><RastreosEnvioItems /></DropdownMenuContent>
+            </DropdownMenu>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild><Button variant="outline" size="icon" className="h-8 w-8 shrink-0" aria-label="Correos" title="Correos"><Mail className="h-4 w-4" aria-hidden /></Button></DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="max-h-[70vh] w-80 max-w-[calc(100vw-1rem)] overflow-y-auto">
                 {expData.rectificacion_tecnica ? <CorreoDgaButton expedienteId={id} menu /> : <DropdownMenuItem disabled><Mail className="h-4 w-4" /><span>Preparar Correo a DGA<small className="block text-xs">Requiere Rectificación técnica = Sí</small></span></DropdownMenuItem>}
                 <PaqueteFacturaCliente expedienteId={id} menu acciones="correo" />
-                {panelDos && <DropdownMenuItem disabled={enviarConfirmacion.isPending} onSelect={() => enviarConfirmacion.mutate()}><Mail className="h-4 w-4" />{confirmacionCorreo ? "Reenviar confirmación" : "Enviar confirmación al cliente"}</DropdownMenuItem>}
-                {puedeVerBarraPrevia(usuarioBarra?.id) && <><DropdownMenuSeparator /><DropdownMenuItem onSelect={cambiarPanel}>{panelDos ? "Volver al panel anterior" : "Probar panel en dos niveles"}</DropdownMenuItem><DropdownMenuItem onSelect={cambiarBarra}>Volver a la barra anterior</DropdownMenuItem></>}
+                <DropdownMenuItem disabled={enviarConfirmacion.isPending} onSelect={() => enviarConfirmacion.mutate()}><Mail className="h-4 w-4" />{confirmacionCorreo ? "Reenviar confirmación" : "Enviar confirmación al cliente"}</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild><Button size="sm" variant="outline" className="h-8 shrink-0 gap-1 px-2" aria-label="Más acciones">Más<ChevronDown className="h-3.5 w-3.5" aria-hidden /></Button></DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="max-h-[70vh] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto">
+                <DropdownMenuItem disabled={duplicarMut.isPending} onSelect={() => duplicarMut.mutate()}><Copy className="h-4 w-4" />{duplicarMut.isPending ? "Duplicando…" : "Duplicar"}</DropdownMenuItem>
+                <ActualizarDatosItem expedienteId={id} />
+                {canEditExpediente && <DropdownMenuItem onSelect={abrirEndoso}><Repeat2 className="h-4 w-4" />Agregar endoso</DropdownMenuItem>}
+                {puedeCorregirCliente(roles) && <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => setCorregirClienteAbierto(true)}><UserCog className="h-4 w-4" />Corregir cliente…</DropdownMenuItem>
+                </>}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>}
