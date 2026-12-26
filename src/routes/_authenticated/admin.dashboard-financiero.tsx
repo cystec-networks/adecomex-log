@@ -2,6 +2,7 @@ import { leerTodasLasFilas, leerPaginado } from "@/lib/lectura-completa";
 import { useMyRoles } from "@/lib/auth-hooks";
 import { puedeVerRentabilidad } from "@/lib/rentabilidad-transporte";
 import { CATEGORIA_PAGO_TRANSPORTES, coincidenciasPagoTransporte } from "@/lib/costo-transporte-duplicado";
+import { facturasQueCubrenTransportes } from "@/lib/ingreso-sin-asignar";
 import { usuarioRuta } from "@/lib/sesion-verificacion";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -60,6 +61,9 @@ function DashboardFinanciero() {
   const fromStr = from.toISOString().slice(0, 10);
   const toStr = to.toISOString().slice(0, 10);
   // Los gastos se leen con dos meses de holgura para que un pago y sus viajes de meses vecinos se reconozcan juntos.
+  // Los ingresos se leen con un mes de holgura para reconocer la factura de un viaje del mes vecino.
+  const ingFromStr = new Date(from.getFullYear(), from.getMonth() - 1, 1).toISOString().slice(0, 10);
+  const ingToStr = new Date(to.getFullYear(), to.getMonth() + 2, 0).toISOString().slice(0, 10);
   const opexFromStr = new Date(from.getFullYear(), from.getMonth() - 2, 1).toISOString().slice(0, 10);
   const opexToStr = new Date(to.getFullYear(), to.getMonth() + 3, 0).toISOString().slice(0, 10);
 
@@ -69,8 +73,8 @@ function DashboardFinanciero() {
       const [facRes, gasRes, trRes, opRes] = await Promise.all([
         // Cada factura cuenta una sola vez (en su Transporte si está vinculada) y sin ITBIS: lo decide la vista.
         leerTodasLasFilas((a, b) => supabase.from("v_dashboard_financiero_ingresos")
-          .select("id, origen, fecha, monto")
-          .gte("fecha", fromStr).lte("fecha", toStr).order("origen").order("id").range(a, b), "ingresos del período").then((data) => ({ data })),
+          .select("id, origen, fecha, monto, cliente_id, numero, viajes, precio, a_mano")
+          .gte("fecha", ingFromStr).lte("fecha", ingToStr).order("origen").order("id").range(a, b), "ingresos del período").then((data) => ({ data })),
         leerTodasLasFilas((a, b) => supabase.from("gastos")
           .select("monto, fecha, es_reembolso")
           .is("deleted_at", null)
@@ -107,12 +111,25 @@ function DashboardFinanciero() {
     const costosTr = zero();
     const opex = zero();
 
-    for (const f of data?.facturas ?? []) {
+    const ingresosSinAsignar = zero();
+    const notasCredito = zero();
+    // Factura sin vínculo que coincide con el ingreso a mano de un Transporte: se cuenta solo la factura.
+    const filasIngreso = data?.facturas ?? [];
+    const { propuestas, cubierto } = facturasQueCubrenTransportes(
+      filasIngreso.filter((f) => f.origen === "sin_asignar" && f.id && f.fecha)
+        .map((f) => ({ id: f.id ?? "", numero: f.numero ?? "", clienteId: f.cliente_id, fecha: f.fecha ?? "", monto: Number(f.monto || 0) })),
+      filasIngreso.filter((f) => f.origen === "transporte" && f.a_mano && f.id && f.fecha)
+        .map((f) => ({ id: f.id ?? "", numero: f.numero ?? "", clienteId: f.cliente_id, fecha: f.fecha ?? "", ingreso: Number(f.monto || 0), viajes: Number(f.viajes || 1), precio: Number(f.precio || 0) })),
+    );
+    const cubiertoMes = zero();
+    for (const f of filasIngreso) {
       const d = parseDate(f.fecha);
       if (!d) continue;
       const k = ymKey(d);
-      const destino = f.origen === "transporte" ? ingresosTr : ingresosExp;
-      if (k in destino) destino[k] = (destino[k] ?? 0) + Number(f.monto || 0);
+      const destino = f.origen === "transporte" ? ingresosTr : f.origen === "sin_asignar" ? ingresosSinAsignar : f.origen === "nota_credito" ? notasCredito : ingresosExp;
+      const yaEnFactura = f.origen === "transporte" ? (cubierto.get(f.id ?? "") ?? 0) : 0;
+      if (k in destino) destino[k] = (destino[k] ?? 0) + Number(f.monto || 0) - yaEnFactura;
+      if (k in cubiertoMes) cubiertoMes[k] = (cubiertoMes[k] ?? 0) + yaEnFactura;
     }
     for (const g of data?.gastos ?? []) {
       if ((g as any).es_reembolso) continue; // reembolsables no son costo del negocio
@@ -147,7 +164,7 @@ function DashboardFinanciero() {
     }
 
     const serie = months.map(m => {
-      const ing = ingresosExp[m.key] + ingresosTr[m.key];
+      const ing = ingresosExp[m.key] + ingresosTr[m.key] + (ingresosSinAsignar[m.key] ?? 0) + (notasCredito[m.key] ?? 0);
       const costoDir = costosExp[m.key] + costosTr[m.key];
       const opx = opex[m.key];
       const utilBruta = ing - costoDir;
@@ -157,6 +174,7 @@ function DashboardFinanciero() {
         key: m.key, label: m.label,
         ingresos: ing, costosDir: costoDir, opex: opx, utilBruta, utilNeta, margen,
         ingresosExp: ingresosExp[m.key], ingresosTr: ingresosTr[m.key],
+        ingresosSinAsignar: ingresosSinAsignar[m.key] ?? 0, notasCredito: notasCredito[m.key] ?? 0, cubierto: cubiertoMes[m.key] ?? 0,
         costosExp: costosExp[m.key], costosTr: costosTr[m.key],
         yaContado: yaContado[m.key] ?? 0,
       };
@@ -188,7 +206,10 @@ function DashboardFinanciero() {
       monto: pagosSinCoincidencia.reduce((s, o) => s + Number(o.monto || 0), 0),
     };
 
-    return { serie, cur, prev, opexRanking, sinCoincidenciaMes };
+    // Vinculaciones propuestas cuyo Transporte cae en el mes mostrado (solo propuesta: nada se vincula).
+    const propuestasMes = propuestas.filter((p) => { const d = parseDate(p.fechaTransporte); return !!d && ymKey(d) === curKey; });
+
+    return { serie, cur, prev, opexRanking, sinCoincidenciaMes, propuestasMes };
   }, [data, anchor]);
 
   const delta = (curV: number, prevV: number) => {
@@ -247,6 +268,8 @@ function DashboardFinanciero() {
               <tbody>
                 <Line2 label="Ingresos Expedientes (facturación)" value={view.cur?.ingresosExp ?? 0} />
                 <Line2 label="Ingresos Transporte (facturado)" value={view.cur?.ingresosTr ?? 0} />
+                <Line2 label="Ingreso sin asignar (facturas sin Expediente ni Transporte)" value={view.cur?.ingresosSinAsignar ?? 0} />
+                {(view.cur?.notasCredito ?? 0) !== 0 && <Line2 label="Notas de crédito (ajuste)" value={view.cur?.notasCredito ?? 0} />}
                 <Line2 label="Ingresos totales" value={view.cur?.ingresos ?? 0} bold divider />
                 <Line2 label="(−) Costos directos · Expedientes (gastos no reembolsables)" value={-(view.cur?.costosExp ?? 0)} />
                 <Line2 label="(−) Costos directos · Transporte (Costo del Viaje completo)" value={-(view.cur?.costosTr ?? 0)} />
@@ -258,7 +281,30 @@ function DashboardFinanciero() {
             </table>
             <p className="mt-3 text-xs text-muted-foreground" data-testid="nota-ingresos-una-vez">
               Cada factura se cuenta una sola vez: en su Transporte si está vinculada a uno, y siempre sin ITBIS.
+              Las facturas sin Expediente ni Transporte cuentan por su fecha de emisión como «Ingreso sin asignar»; las notas de crédito restan como ajuste.
             </p>
+            {view.propuestasMes.length > 0 && (
+              <details className="mt-1 text-xs text-muted-foreground" data-testid="nota-ingreso-sin-asignar">
+                <summary className="cursor-pointer">
+                  {view.propuestasMes.length} factura(s) sin asignar coinciden con el ingreso a mano de un Transporte de este mes
+                  (mismo cliente, importe y fecha cercanos): se cuenta solo la factura y no se suman {fmtRD(view.cur?.cubierto ?? 0)} del
+                  ingreso a mano. Vinculación propuesta, sin ejecutar.
+                </summary>
+                <table className="mt-2 w-full tabular-nums">
+                  <thead>
+                    <tr className="text-left"><th className="py-1 font-medium">Transporte</th><th className="py-1 font-medium">Factura</th><th className="py-1 text-right font-medium">Importe</th><th className="py-1 text-right font-medium">Diferencia</th></tr>
+                  </thead>
+                  <tbody>
+                    {view.propuestasMes.map((p) => (
+                      <tr key={p.facturaId} className="border-t">
+                        <td className="py-1">{p.transporte}</td><td className="py-1">{p.factura}</td>
+                        <td className="py-1 text-right">{fmtRD(p.importeFactura)}</td><td className="py-1 text-right">{fmtRD(p.diferencia)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
+            )}
             <p className="mt-1 text-xs text-muted-foreground" data-testid="nota-costo-transporte-una-vez">
               El costo de transporte se cuenta una sola vez: «Gastos operativos» no incluye {fmtRD(view.cur?.yaContado ?? 0)} de
               pagos de transporte cuyo NCF e importe coinciden con «Costos directos · Transporte».

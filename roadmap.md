@@ -287,3 +287,4 @@
 - Mejora futura sin aprobar: reparto proporcional por contenedores del costo y del ingreso.
 - Hecho en vista previa (26/12), sin publicar: «Gastos operativos» del Dashboard Financiero no suma los pagos de transporte que coinciden por NCF e importe con Transportes (67 de 85; RD$ 3,485,520.00).
 - Espera a Francisco: 18 pagos de transporte sin coincidencia (RD$ 1,447,000.00), varios por NCF mal escrito en el Transporte o importe parcial; no se corrige ningún dato sin su aprobación.
+- Hecho en vista previa (26/12), sin publicar: «Ingreso sin asignar» en el Dashboard Financiero (118 e-CF, RD$ 2,108,059.20) y 20 facturas que cubren ingreso a mano de 6 Transportes (RD$ 340,000.00) contadas una vez. Pendiente de aprobar: ejecutar esas 20 vinculaciones.

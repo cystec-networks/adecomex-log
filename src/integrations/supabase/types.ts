@@ -9945,12 +9945,17 @@ export type Database = {
       }
       v_dashboard_financiero_ingresos: {
         Row: {
+          a_mano: boolean | null
           ajuste: string | null
+          cliente_id: string | null
           fecha: string | null
           id: string | null
           monto: number | null
           monto_registrado: number | null
+          numero: string | null
           origen: string | null
+          precio: number | null
+          viajes: number | null
         }
         ComputedFields: never
         Relationships: []
