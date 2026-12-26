@@ -289,3 +289,10 @@
 - Espera a Francisco: 18 pagos de transporte sin coincidencia (RD$ 1,447,000.00), varios por NCF mal escrito en el Transporte o importe parcial; no se corrige ningún dato sin su aprobación.
 - Hecho en vista previa (26/12), sin publicar: «Ingreso sin asignar» en el Dashboard Financiero (118 e-CF, RD$ 2,108,059.20) y 20 facturas que cubren ingreso a mano de 6 Transportes (RD$ 340,000.00) contadas una vez. Las 20 vinculaciones se ejecutaron el 26/12 con Auditoría (no repetir).
 - Espera a Francisco: E310000000360 cobrada en dos Expedientes (+13,500.00) y renglones de transporte de E310000000385/386 sin destino (48,000.00, contenedores de TR-000068); solo desglosado, sin corregir.
+
+## Orden del 26/12 (archivo «Ejecuta en este orden»)
+- [x] Paso 1: 202610I359 reabierto, cobro duplicado de E310000000360 retirado y vuelto a completar (hecho).
+- [x] Paso 2: E310000000385/386 → TR-000068 (48,000.00), hecho con Auditoría.
+- [ ] Paso 3: filas 8, 10 y 9 sin ejecutar; la fila 10 borraría la marca «Factura de venta enviada» de EXP-11406. Espera decisión de Francisco.
+- [ ] Pasos 4 a 7 (NCF claros, lista de clientes distintos, Papelera por lote, comprobación final): detenidos por la regla de Francisco; reanudar cuando decida el paso 3.
+- [ ] Propuesto, sin aprobar: vincular E310000000363 a 202610I359.
