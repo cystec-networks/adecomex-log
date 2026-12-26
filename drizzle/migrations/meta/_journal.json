@@ -1240,6 +1240,13 @@
       "when": 1798263339185,
       "tag": "0176_hito_factura_venta_via_transporte",
       "breakpoints": true
+    },
+    {
+      "idx": 177,
+      "version": "7",
+      "when": 1798263895090,
+      "tag": "0177_hito_factura_venta_via_transporte_solo_conserva",
+      "breakpoints": true
     }
   ]
 }
