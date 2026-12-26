@@ -293,6 +293,9 @@
 ## Orden del 26/12 (archivo «Ejecuta en este orden»)
 - [x] Paso 1: 202610I359 reabierto, cobro duplicado de E310000000360 retirado y vuelto a completar (hecho).
 - [x] Paso 2: E310000000385/386 → TR-000068 (48,000.00), hecho con Auditoría.
-- [ ] Paso 3: filas 8, 10 y 9 sin ejecutar; la fila 10 borraría la marca «Factura de venta enviada» de EXP-11406. Espera decisión de Francisco.
-- [ ] Pasos 4 a 7 (NCF claros, lista de clientes distintos, Papelera por lote, comprobación final): detenidos por la regla de Francisco; reanudar cuando decida el paso 3.
+- [x] Paso 3: filas 8 y 9 ejecutadas.
+- [x] Paso 3 · fila 10 ejecutada conservando la marca «Factura de venta enviada».
+- [x] Paso 4: cuatro NCF claros corregidos con Auditoría.
+- [x] Pasos 5 a 7: lista de clientes distintos, Papelera por lote (solo vista previa) y comprobación final.
+- [ ] Espera a Francisco: NCF dudosos (TR-000057, TR-001300 y los que excluyó); E311 sigue vinculada completa a TR-000045 (incluye gestión).
 - [ ] Propuesto, sin aprobar: vincular E310000000363 a 202610I359.

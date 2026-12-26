@@ -26,6 +26,7 @@ const SIN_ACCIONES: Record<string, string> = {
 /** Zonas alojadas en un componente: la página que las contiene aporta PaginaTabla. */
 const ALOJADAS: Record<string, string> = {
   "components/correos/registro-correos.tsx": "routes/_authenticated/expedientes.correo.tsx",
+  "components/documentos-papelera-lote.tsx": "routes/_authenticated/expedientes.papelera.tsx",
 };
 /** `colSpan` fijos permitidos, con motivo. */
 const COLSPAN_FIJO: Record<string, string> = {
@@ -46,6 +47,7 @@ describe("zona común de tablas: estructura", () => {
       "routes/_authenticated/admin.catalogo-productos-dga.tsx", "routes/_authenticated/admin.solicitudes-pago-transporte.tsx",
       "routes/_authenticated/expedientes.correo.tsx", "components/correos/registro-correos.tsx", "routes/_authenticated/admin.archivos-sin-uso.tsx",
       "routes/_authenticated/consulta-arancelaria.tsx", "routes/_authenticated/admin.conciliacion-bancaria.tsx",
+      "routes/_authenticated/expedientes.papelera.tsx", "components/documentos-papelera-lote.tsx",
     ]) expect(rutas, esperada).toContain(esperada);
   });
 

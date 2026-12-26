@@ -1,25 +1,26 @@
 import { leerTodasLasFilas } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { BadgeAeropuerto } from "@/components/badge-aeropuerto";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { RotateCcw, Trash2, ShieldAlert } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { fmtLocalDate } from "@/lib/dates";
 import { fmtRD } from "@/lib/facturas-ecf";
-import { useMyRoles } from "@/lib/auth-hooks";
-import { TablaPapeleraDocumentos } from "@/components/documentos-papelera";
+import { useCurrentUser, useMyRoles } from "@/lib/auth-hooks";
+import { PapeleraDocumentosLote } from "@/components/documentos-papelera-lote";
+import { BarraSeleccionLote, CasillaSeleccionarTodo, ConfirmarLoteDialog } from "@/components/papelera-lote";
+import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
+import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
+import type { ColumnaTabla } from "@/lib/tabla-columnas";
+import { alternarFila, auditoriaLote, enLotesPapelera, resumenLote, type AccionLote, type FilaLote } from "@/lib/papelera-lote";
 
 type Kind = "expedientes" | "solicitudes" | "permisos" | "transportes" | "cotizaciones" | "ordenes" | "facturas_ecf" | "operaciones_logistica" | "gastos";
 
@@ -35,15 +36,223 @@ export const Route = createFileRoute("/_authenticated/expedientes/papelera")({
   component: Papelera,
 });
 
-function Papelera() {
+
+// Cada pestaña es la misma tabla común: identificador fijo, columnas elegibles por persona y Acciones al final.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Fila = Record<string, any>;
+type Col = ColumnaTabla<string> & { clase?: string; celda: (r: Fila) => ReactNode };
+type DefPestana = {
+  pestana: string; titulo: string; vacio: string; etiqueta: (r: Fila) => string;
+  /** Importe del registro, solo en pestañas con montos: se suma en la confirmación. */
+  monto?: (r: Fila) => number; columnas: readonly Col[];
+};
+const fechaHora = (v: unknown) => (v ? new Date(String(v)).toLocaleString("es-DO") : "—");
+const eliminadoEl: Col = { id: "eliminado", etiqueta: "Eliminado el", clase: "text-xs text-muted-foreground", celda: (r) => fechaHora(r["eliminado_en"] ?? r["deleted_at"]) };
+const cliente: Col = { id: "cliente", etiqueta: "Cliente", celda: (r) => r["clientes"]?.nombre ?? "—" };
+const estado = (limpiar = true): Col => ({ id: "estado", etiqueta: "Estado", celda: (r) => <Badge variant="outline">{limpiar ? String(r["estado"] ?? "").replaceAll("_", " ") : r["estado"]}</Badge> });
+const numeroExp: Col = { id: "expediente", etiqueta: "Expediente", clase: "text-xs expediente-numero", celda: (r) => r["expedientes"]?.numero ?? "—" };
+
+const DEFS: Record<Kind, DefPestana> = {
+  expedientes: {
+    pestana: "Expedientes", titulo: "Expedientes eliminados", vacio: "Sin expedientes en papelera.", etiqueta: (r) => r["numero"] ?? "—",
+    columnas: [
+      { id: "numero", etiqueta: "Expediente", fija: true, clase: "expediente-numero", celda: (r) => r["numero"] },
+      cliente,
+      { id: "dua", etiqueta: "DUA", clase: "text-xs", celda: (r) => r["numero_dua"] ?? "—" },
+      { id: "bl", etiqueta: "BL / AWB", clase: "text-muted-foreground", celda: (r) => r["bl_awb"] ?? "—" },
+      { id: "eta", etiqueta: "ETA", celda: (r) => fmtLocalDate(r["fecha_compromiso"]) },
+      { id: "puerto", etiqueta: "Puerto Arribo", clase: "text-xs", celda: (r) => <span className="inline-flex items-center gap-1.5">{r["puerto_arribo"] ?? "—"}<BadgeAeropuerto codigo={r["puerto_arribo_codigo"]} compacto /></span> },
+      estado(), eliminadoEl,
+    ],
+  },
+  solicitudes: {
+    pestana: "Solicitudes", titulo: "Solicitudes eliminadas", vacio: "Sin solicitudes en papelera.", etiqueta: (r) => r["numero"] ?? "—",
+    columnas: [
+      { id: "numero", etiqueta: "Número", fija: true, clase: "font-medium", celda: (r) => r["numero"] },
+      cliente,
+      { id: "tipo", etiqueta: "Tipo", clase: "text-muted-foreground", celda: (r) => r["tipo_operacion"] ?? "—" },
+      { id: "origen", etiqueta: "Origen", celda: (r) => r["origen"] ?? "—" },
+      { id: "arribo", etiqueta: "Arribo", celda: (r) => fmtLocalDate(r["fecha_arribo_est"]) },
+      { id: "prioridad", etiqueta: "Prioridad", celda: (r) => <Badge className="bg-muted text-muted-foreground border-transparent">{r["prioridad"]}</Badge> },
+      { id: "estado", etiqueta: "Estado", celda: (r) => <Badge className="bg-primary/10 text-primary border-transparent">{String(r["estado"] ?? "").replace("_", " ")}</Badge> },
+      eliminadoEl,
+    ],
+  },
+  permisos: {
+    pestana: "Permisos VUCE", titulo: "Permisos VUCE eliminados", vacio: "Sin permisos VUCE en papelera.", etiqueta: (r) => r["numero"] ?? "—",
+    columnas: [
+      { id: "numero", etiqueta: "N° Permiso VUCE", fija: true, clase: "font-medium", celda: (r) => r["numero"] },
+      numeroExp, cliente,
+      { id: "tipo", etiqueta: "Tipo", clase: "text-muted-foreground", celda: (r) => r["tipo"] ?? "—" },
+      estado(),
+      { id: "vence", etiqueta: "Vence", clase: "text-xs", celda: (r) => fmtLocalDate(r["fecha_vencimiento"]) },
+      eliminadoEl,
+    ],
+  },
+  transportes: {
+    pestana: "Transportes", titulo: "Transportes eliminados", vacio: "Sin transportes en papelera.", etiqueta: (r) => r["numero_viaje"] ?? "—",
+    columnas: [
+      { id: "numero", etiqueta: "N° Viaje", fija: true, clase: "font-medium", celda: (r) => r["numero_viaje"] },
+      numeroExp, cliente,
+      { id: "tipo", etiqueta: "Tipo", clase: "text-muted-foreground", celda: (r) => r["tipo"] ?? "—" },
+      { id: "transportista", etiqueta: "Transportista", celda: (r) => r["transportista"] ?? "—" },
+      { id: "eta", etiqueta: "ETA", clase: "text-xs", celda: (r) => fmtLocalDate(r["eta"]) },
+      estado(), eliminadoEl,
+    ],
+  },
+  cotizaciones: {
+    pestana: "Cotizaciones", titulo: "Cotizaciones eliminadas", vacio: "Sin cotizaciones en papelera.", etiqueta: (r) => r["numero"] ?? "—",
+    columnas: [
+      { id: "numero", etiqueta: "Número", fija: true, clase: "font-medium", celda: (r) => r["numero"] },
+      cliente,
+      { id: "mercancia", etiqueta: "Mercancía", clase: "text-muted-foreground", celda: (r) => r["tipo_mercancia"] ?? "—" },
+      { id: "origen", etiqueta: "Origen", celda: (r) => r["origen"] ?? "—" },
+      { id: "destino", etiqueta: "Destino", celda: (r) => r["destino"] ?? "—" },
+      { id: "vigencia", etiqueta: "Vigencia", clase: "text-xs", celda: (r) => fmtLocalDate(r["fecha_vigencia"]) },
+      estado(), eliminadoEl,
+    ],
+  },
+  ordenes: {
+    pestana: "Órdenes", titulo: "Órdenes eliminadas", vacio: "Sin órdenes en papelera.", etiqueta: (r) => r["numero"] ?? "—",
+    columnas: [
+      { id: "numero", etiqueta: "Número", fija: true, clase: "font-medium", celda: (r) => r["numero"] },
+      { id: "cotizacion", etiqueta: "Cotización", clase: "text-xs text-muted-foreground", celda: (r) => r["cot_numero"] ?? "—" },
+      cliente, estado(false), eliminadoEl,
+    ],
+  },
+  facturas_ecf: {
+    pestana: "Facturas", titulo: "Facturas eliminadas", vacio: "Sin facturas en papelera.", etiqueta: (r) => r["encf"] ?? "—", monto: (r) => Number(r["monto_total"] || 0),
+    columnas: [
+      { id: "numero", etiqueta: "e-NCF", fija: true, clase: "font-mono font-medium", celda: (r) => r["encf"] },
+      { id: "cliente", etiqueta: "Cliente", celda: (r) => <><div className="font-medium">{r["cliente_razon_social"] ?? "—"}</div>{r["cliente_rnc"] && <div className="text-xs text-muted-foreground">RNC {r["cliente_rnc"]}</div>}</> },
+      { id: "tipo", etiqueta: "Tipo", celda: (r) => <Badge variant="outline">{r["tipo_comprobante"]}</Badge> },
+      { id: "monto", etiqueta: "Monto Total", clase: "text-right font-semibold tabular-nums", celda: (r) => fmtRD(r["monto_total"]) },
+      { id: "emision", etiqueta: "Fecha Emisión", clase: "text-xs", celda: (r) => fmtLocalDate(r["fecha_emision"]) },
+      eliminadoEl,
+    ],
+  },
+  operaciones_logistica: {
+    pestana: "Logística", titulo: "Operaciones logísticas eliminadas", vacio: "Sin operaciones logísticas en papelera.", etiqueta: (r) => r["numero"] ?? "—",
+    columnas: [
+      { id: "numero", etiqueta: "Número", fija: true, clase: "font-medium", celda: (r) => r["numero"] },
+      cliente,
+      { id: "tipo", etiqueta: "Tipo", clase: "capitalize text-muted-foreground", celda: (r) => r["tipo"] ?? "—" },
+      estado(), eliminadoEl,
+    ],
+  },
+  gastos: {
+    pestana: "Gastos", titulo: "Gastos eliminados", vacio: "Sin gastos en papelera.", etiqueta: (r) => `${r["concepto"] ?? "Gasto"} · ${r["expedientes"]?.numero ?? ""}`, monto: (r) => Number(r["monto"] || 0),
+    columnas: [
+      { id: "numero", etiqueta: "Expediente", fija: true, clase: "expediente-numero", celda: (r) => r["expedientes"]?.numero ?? "—" },
+      { id: "concepto", etiqueta: "Concepto", celda: (r) => r["concepto"] ?? "—" },
+      { id: "monto", etiqueta: "Monto", clase: "text-right tabular-nums", celda: (r) => fmtRD(Number(r["monto"] || 0)) },
+      { id: "fecha", etiqueta: "Fecha", celda: (r) => (r["fecha"] ? fmtLocalDate(r["fecha"]) : "—") },
+      eliminadoEl,
+    ],
+  },
+};
+const SIN_REGISTROS: Fila[] = [];
+const mensajeError = (e: unknown) => (e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String((e as { message: unknown }).message) : String(e));
+
+/** Tabla de una pestaña con selección por lote. Restaurar y eliminar (una fila o varias) pasan por la misma confirmación. */
+function TablaRegistros({ kind, filas, cargando }: { kind: Kind; filas: Fila[]; cargando: boolean }) {
+  const def = DEFS[kind];
   const qc = useQueryClient();
+  const { user } = useCurrentUser();
+  const columnas = useColumnasTabla(user?.id, `papelera-${kind}`, def.columnas);
+  const { ve } = columnas;
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [accion, setAccion] = useState<{ tipo: AccionLote; ids: string[] } | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const filasLote = useMemo<FilaLote[]>(() => filas.map((r) => ({ id: String(r["id"]), etiqueta: def.etiqueta(r), ...(def.monto ? { monto: def.monto(r) } : {}) })), [filas, def]);
+  const visibles = useMemo(() => filasLote.map((f) => f.id), [filasLote]);
+  const resumen = resumenLote(filasLote, sel);
+  const enAccion = accion ? resumenLote(filasLote, new Set(accion.ids)) : null;
+  const cols = def.columnas.filter((c) => c.fija || ve(c.id));
+
+  const ejecutar = async () => {
+    if (!accion || !enAccion) return;
+    setOcupado(true);
+    const hechos: FilaLote[] = []; const fallidos: FilaLote[] = []; let error: string | null = null;
+    for (const lote of enLotesPapelera(enAccion.elegidas)) {
+      const ids = lote.map((f) => f.id);
+      const r = accion.tipo === "eliminar"
+        ? await supabase.from(kind).delete().in("id", ids)
+        : kind === "gastos"
+          ? await supabase.from("gastos").update({ deleted_at: null, deleted_by: null }).in("id", ids)
+          : await supabase.from(kind).update({ eliminado_en: null, eliminado_por: null }).in("id", ids);
+      if (r.error) { fallidos.push(...lote); error = mensajeError(r.error); } else hechos.push(...lote);
+    }
+    if (hechos.length) {
+      // Una sola línea de Auditoría por lote.
+      const { error: ea } = await supabase.from("auditoria").insert(auditoriaLote({ accion: accion.tipo, pestana: def.pestana, hechos, fallidos, error }));
+      if (ea) toast.warning(`El lote se aplicó, pero no se pudo anotar su línea de Auditoría: ${ea.message}`, { duration: 10000 });
+      toast.success(accion.tipo === "restaurar" ? `${hechos.length} registro(s) restaurados.` : `${hechos.length} registro(s) eliminados permanentemente.`);
+    }
+    if (fallidos.length) toast.error(`${fallidos.length} registro(s) no se pudieron ${accion.tipo === "restaurar" ? "restaurar" : "eliminar"}: ${error ?? ""}`, { duration: 10000 });
+    qc.invalidateQueries({ queryKey: [kind] });
+    qc.invalidateQueries({ queryKey: [`papelera-${kind}`] });
+    if (kind === "operaciones_logistica") qc.invalidateQueries({ queryKey: ["operaciones-logistica"] });
+    setOcupado(false); setAccion(null); setSel(new Set());
+  };
+
+  if (cargando) return <div className="py-6 text-center text-sm text-muted-foreground">Cargando…</div>;
+  if (!filas.length) return <div className="py-8 text-center text-sm text-muted-foreground">{def.vacio}</div>;
+  return (
+    <>
+      <TarjetaTabla>
+        <BarraTabla>
+          <span className="text-[13px] font-medium">{def.titulo}: {filas.length}</span>
+          <BarraSeleccionLote cantidad={resumen.cantidad} suma={resumen.suma} ocupado={ocupado}
+            onRestaurar={() => setAccion({ tipo: "restaurar", ids: resumen.elegidas.map((f) => f.id) })}
+            onEliminar={() => setAccion({ tipo: "eliminar", ids: resumen.elegidas.map((f) => f.id) })}
+            onCancelar={() => setSel(new Set())} />
+          <div className="ml-auto"><ColumnasTablaMenu {...columnas} /></div>
+        </BarraTabla>
+        <ContenidoTabla className="p-0">
+          <ZonaTabla aria-label={def.titulo}>
+            <table className="w-full min-w-[44rem] text-sm">
+              <thead className="text-xs text-muted-foreground">
+                <tr>
+                  <th className="w-8 px-2 py-2"><CasillaSeleccionarTodo visibles={visibles} seleccion={sel} onCambio={setSel} /></th>
+                  {cols.map((c) => <th key={c.id} className={`px-2 py-2 ${c.clase?.includes("text-right") ? "text-right" : "text-left"}`}>{c.etiqueta}</th>)}
+                  <th data-tabla-acciones className="px-2 py-2 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filas.map((r) => {
+                  const id = String(r["id"]); const nombre = def.etiqueta(r);
+                  return (
+                    <tr key={id} className="hover:bg-muted/40">
+                      <td className="px-2 py-1.5"><Checkbox checked={sel.has(id)} onCheckedChange={() => setSel((p) => alternarFila(p, id))} aria-label={`Seleccionar ${nombre}`} /></td>
+                      {cols.map((c) => <td key={c.id} className={`px-2 py-1.5 ${c.clase ?? ""}`}>{c.celda(r)}</td>)}
+                      <td data-tabla-acciones className="px-2 py-1.5 text-right">
+                        <Button variant="ghost" size="sm" disabled={ocupado} onClick={() => setAccion({ tipo: "restaurar", ids: [id] })}>
+                          <RotateCcw className="h-4 w-4 mr-1" /> Restaurar
+                        </Button>
+                        <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" disabled={ocupado} onClick={() => setAccion({ tipo: "eliminar", ids: [id] })}>
+                          <Trash2 className="h-4 w-4 mr-1" /> Eliminar
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </ZonaTabla>
+        </ContenidoTabla>
+      </TarjetaTabla>
+      <ConfirmarLoteDialog accion={accion?.tipo ?? null} pestana={def.pestana} cantidad={enAccion?.cantidad ?? 0} suma={enAccion?.suma ?? null}
+        ejemplos={(enAccion?.elegidas ?? []).slice(0, 5).map((f) => f.etiqueta)} ocupado={ocupado} onConfirmar={ejecutar} onCerrar={() => setAccion(null)} />
+    </>
+  );
+}
+
+function Papelera() {
   const { data: roles, isLoading: rolesLoading } = useMyRoles();
   const isAdmin = roles?.includes("admin");
 
   const [tab, setTab] = useState<Kind | "documentos">("expedientes");
-  const [toRestore, setToRestore] = useState<{ kind: Kind; id: string; numero: string } | null>(null);
-  const [toDelete, setToDelete] = useState<{ kind: Kind; id: string; numero: string } | null>(null);
-  const [confirmText, setConfirmText] = useState("");
 
   const expedientes = useQuery({
     queryKey: ["papelera-expedientes"],
@@ -126,49 +335,6 @@ function Papelera() {
       .not("deleted_at", "is", null).order("deleted_at", { ascending: false }).order("id").range(a, b), "la Papelera"),
   });
 
-  const restoreMut = useMutation({
-    mutationFn: async ({ kind, id }: { kind: Kind; id: string }) => {
-      const { error } = kind === "gastos"
-        ? await supabase.from("gastos").update({ deleted_at: null, deleted_by: null }).eq("id", id)
-        : await supabase.from(kind).update({ eliminado_en: null, eliminado_por: null }).eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: (_d, vars) => {
-      const label: Record<Kind, string> = {
-        expedientes: "Expediente restaurado",
-        solicitudes: "Solicitud restaurada",
-        permisos: "Permiso VUCE restaurado",
-        transportes: "Transporte restaurado",
-        cotizaciones: "Cotización restaurada",
-        ordenes: "Orden restaurada",
-        facturas_ecf: "Factura restaurada",
-        operaciones_logistica: "Operación logística restaurada",
-        gastos: "Gasto restaurado",
-      };
-
-      toast.success(label[vars.kind]);
-      qc.invalidateQueries({ queryKey: [vars.kind] });
-      qc.invalidateQueries({ queryKey: [`papelera-${vars.kind}`] });
-      if (vars.kind === "operaciones_logistica") qc.invalidateQueries({ queryKey: ["operaciones-logistica"] });
-      setToRestore(null);
-    },
-    onError: (e: any) => toast.error(e.message ?? "No se pudo restaurar"),
-  });
-
-  const deleteMut = useMutation({
-    mutationFn: async ({ kind, id }: { kind: Kind; id: string }) => {
-      const { error } = await supabase.from(kind).delete().eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: (_d, vars) => {
-      toast.success("Registro eliminado permanentemente");
-      qc.invalidateQueries({ queryKey: [`papelera-${vars.kind}`] });
-      setToDelete(null);
-      setConfirmText("");
-    },
-    onError: (e: any) => toast.error(e.message ?? "No se pudo eliminar"),
-  });
-
   if (rolesLoading) return <div className="p-6 text-sm text-muted-foreground">Cargando…</div>;
 
   if (!isAdmin) {
@@ -189,555 +355,39 @@ function Papelera() {
     );
   }
 
-  const expRows = expedientes.data ?? [];
-  const solRows = solicitudes.data ?? [];
-  const perRows = permisos.data ?? [];
-  const trRows = transportes.data ?? [];
-  const cotRows = cotizaciones.data ?? [];
-  const ordRows = ordenes.data ?? [];
-  const facRows = facturas.data ?? [];
-  const logRows = operacionesLogistica.data ?? [];
-  const gasRows = gastos.data ?? [];
-
+  const pestanas: { kind: Kind; q: { data?: unknown; isLoading: boolean } }[] = [
+    { kind: "expedientes", q: expedientes }, { kind: "solicitudes", q: solicitudes }, { kind: "permisos", q: permisos },
+    { kind: "transportes", q: transportes }, { kind: "cotizaciones", q: cotizaciones }, { kind: "ordenes", q: ordenes },
+    { kind: "facturas_ecf", q: facturas }, { kind: "operaciones_logistica", q: operacionesLogistica }, { kind: "gastos", q: gastos },
+  ];
+  const filasDe = (q: { data?: unknown }) => ((q.data as Fila[] | undefined) ?? SIN_REGISTROS);
 
   return (
-    <div className="p-4 md:p-6 space-y-6 max-w-[1600px] mx-auto">
+    <PaginaTabla className="mx-auto w-full max-w-[1600px] p-3 md:p-4">
       <MarcoEncabezado>
         <h1 className="font-display text-2xl font-bold flex items-center gap-2">
           <Trash2 className="h-6 w-6" /> Papelera de Reciclaje
         </h1>
         <p className="text-sm text-muted-foreground">
-          Registros eliminados. Puedes restaurarlos o borrarlos definitivamente.
+          Registros eliminados. Puedes restaurarlos o borrarlos definitivamente, uno por uno o marcando varios.
         </p>
       </MarcoEncabezado>
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as Kind | "documentos")}>
+      <Tabs value={tab} onValueChange={(v) => setTab(v as Kind | "documentos")} className="tabla-tramo">
         {/* Diez pestañas: bajan de línea en vez de ensanchar la página. */}
-        <TabsList className="h-auto max-w-full flex-wrap justify-start">
-          <TabsTrigger value="expedientes">Expedientes ({expRows.length})</TabsTrigger>
-          <TabsTrigger value="solicitudes">Solicitudes ({solRows.length})</TabsTrigger>
-          <TabsTrigger value="permisos">Permisos VUCE ({perRows.length})</TabsTrigger>
-          <TabsTrigger value="transportes">Transportes ({trRows.length})</TabsTrigger>
-          <TabsTrigger value="cotizaciones">Cotizaciones ({cotRows.length})</TabsTrigger>
-          <TabsTrigger value="ordenes">Órdenes ({ordRows.length})</TabsTrigger>
-          <TabsTrigger value="facturas_ecf">Facturas ({facRows.length})</TabsTrigger>
-          <TabsTrigger value="operaciones_logistica">Logística ({logRows.length})</TabsTrigger>
-          <TabsTrigger value="gastos">Gastos ({gasRows.length})</TabsTrigger>
+        <TabsList className="h-auto max-w-full flex-wrap justify-start self-start">
+          {pestanas.map(({ kind, q }) => <TabsTrigger key={kind} value={kind}>{DEFS[kind].pestana} ({filasDe(q).length})</TabsTrigger>)}
           <TabsTrigger value="documentos">Documentos</TabsTrigger>
-
         </TabsList>
-
-        <TabsContent value="expedientes">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Expedientes eliminados: {expRows.length}</CardTitle>
-            </CardHeader>
-            <CardContent className="p-0 overflow-x-auto">
-              {expRows.length === 0 ? (
-                <div className="px-4 py-8 text-center text-muted-foreground text-sm">Sin expedientes en papelera.</div>
-              ) : (
-                <table className="w-full text-sm">
-                  <thead className="text-xs text-muted-foreground border-b bg-muted/20">
-                    <tr>
-                      <th className="text-left px-4 py-2">Expediente</th>
-                      <th className="text-left">Cliente</th>
-                      <th className="text-left">DUA</th>
-                      <th className="text-left">BL / AWB</th>
-                      <th className="text-left">ETA</th>
-                      <th className="text-left">Puerto Arribo</th>
-                      <th className="text-left">Estado</th>
-                      <th className="text-left">Eliminado el</th>
-                      <th className="text-right px-4 py-2">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {expRows.map((e: any) => (
-                      <tr key={e.id} className="border-b last:border-0 hover:bg-muted/40">
-                        <td className="px-4 py-2 expediente-numero">{e.numero}</td>
-                        <td>{e.clientes?.nombre ?? "—"}</td>
-                        <td className="text-xs">{e.numero_dua ?? "—"}</td>
-                        <td className="text-muted-foreground">{e.bl_awb ?? "—"}</td>
-                        <td>{fmtLocalDate(e.fecha_compromiso)}</td>
-                        <td className="text-xs">
-                          <span className="inline-flex items-center gap-1.5">
-                            {e.puerto_arribo ?? "—"}
-                            <BadgeAeropuerto codigo={e.puerto_arribo_codigo} compacto />
-                          </span>
-                        </td>
-                        <td><Badge variant="outline">{e.estado?.replace("_"," ")}</Badge></td>
-                        <td className="text-xs text-muted-foreground">{e.eliminado_en ? new Date(e.eliminado_en).toLocaleString("es-DO") : "—"}</td>
-                        <td className="px-4 py-2 text-right whitespace-nowrap">
-                          <Button variant="ghost" size="sm" onClick={() => setToRestore({ kind: "expedientes", id: e.id, numero: e.numero })}>
-                            <RotateCcw className="h-4 w-4 mr-1" /> Restaurar
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-destructive hover:text-destructive"
-                            onClick={() => { setToDelete({ kind: "expedientes", id: e.id, numero: e.numero }); setConfirmText(""); }}
-                          >
-                            <Trash2 className="h-4 w-4 mr-1" /> Eliminar
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="solicitudes">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Solicitudes eliminadas: {solRows.length}</CardTitle>
-            </CardHeader>
-            <CardContent className="p-0 overflow-x-auto">
-              {solRows.length === 0 ? (
-                <div className="px-4 py-8 text-center text-muted-foreground text-sm">Sin solicitudes en papelera.</div>
-              ) : (
-                <table className="w-full text-sm">
-                  <thead className="text-xs text-muted-foreground border-b bg-muted/20">
-                    <tr>
-                      <th className="text-left px-4 py-2">Número</th>
-                      <th className="text-left">Cliente</th>
-                      <th className="text-left">Tipo</th>
-                      <th className="text-left">Origen</th>
-                      <th className="text-left">Arribo</th>
-                      <th className="text-left">Prioridad</th>
-                      <th className="text-left">Estado</th>
-                      <th className="text-left">Eliminado el</th>
-                      <th className="text-right px-4 py-2">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {solRows.map((s: any) => (
-                      <tr key={s.id} className="border-b last:border-0 hover:bg-muted/40">
-                        <td className="px-4 py-2 font-medium">{s.numero}</td>
-                        <td>{s.clientes?.nombre ?? "—"}</td>
-                        <td className="text-muted-foreground">{s.tipo_operacion ?? "—"}</td>
-                        <td>{s.origen ?? "—"}</td>
-                        <td>{fmtLocalDate(s.fecha_arribo_est)}</td>
-                        <td><Badge className="bg-muted text-muted-foreground border-transparent">{s.prioridad}</Badge></td>
-                        <td><Badge className="bg-primary/10 text-primary border-transparent">{s.estado?.replace("_"," ")}</Badge></td>
-                        <td className="text-xs text-muted-foreground">{s.eliminado_en ? new Date(s.eliminado_en).toLocaleString("es-DO") : "—"}</td>
-                        <td className="px-4 py-2 text-right whitespace-nowrap">
-                          <Button variant="ghost" size="sm" onClick={() => setToRestore({ kind: "solicitudes", id: s.id, numero: s.numero })}>
-                            <RotateCcw className="h-4 w-4 mr-1" /> Restaurar
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-destructive hover:text-destructive"
-                            onClick={() => { setToDelete({ kind: "solicitudes", id: s.id, numero: s.numero }); setConfirmText(""); }}
-                          >
-                            <Trash2 className="h-4 w-4 mr-1" /> Eliminar
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="permisos">
-          <Card>
-            <CardHeader><CardTitle className="text-base">Permisos VUCE eliminados: {perRows.length}</CardTitle></CardHeader>
-            <CardContent className="p-0 overflow-x-auto">
-              {perRows.length === 0 ? (
-                <div className="px-4 py-8 text-center text-muted-foreground text-sm">Sin permisos VUCE en papelera.</div>
-              ) : (
-                <table className="w-full text-sm">
-                  <thead className="text-xs text-muted-foreground border-b bg-muted/20">
-                    <tr>
-                      <th className="text-left px-4 py-2">N° Permiso VUCE</th>
-                      <th className="text-left">Expediente</th>
-                      <th className="text-left">Cliente</th>
-                      <th className="text-left">Tipo</th>
-                      <th className="text-left">Estado</th>
-                      <th className="text-left">Vence</th>
-                      <th className="text-left">Eliminado el</th>
-                      <th className="text-right px-4 py-2">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {perRows.map((p: any) => (
-                      <tr key={p.id} className="border-b last:border-0 hover:bg-muted/40">
-                        <td className="px-4 py-2 font-medium">{p.numero}</td>
-                        <td className="text-xs expediente-numero">{p.expedientes?.numero ?? "—"}</td>
-                        <td>{p.clientes?.nombre ?? "—"}</td>
-                        <td className="text-muted-foreground">{p.tipo ?? "—"}</td>
-                        <td><Badge variant="outline">{p.estado?.replace("_"," ")}</Badge></td>
-                        <td className="text-xs">{fmtLocalDate(p.fecha_vencimiento)}</td>
-                        <td className="text-xs text-muted-foreground">{p.eliminado_en ? new Date(p.eliminado_en).toLocaleString("es-DO") : "—"}</td>
-                        <td className="px-4 py-2 text-right whitespace-nowrap">
-                          <Button variant="ghost" size="sm" onClick={() => setToRestore({ kind: "permisos", id: p.id, numero: p.numero })}>
-                            <RotateCcw className="h-4 w-4 mr-1" /> Restaurar
-                          </Button>
-                          <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive"
-                            onClick={() => { setToDelete({ kind: "permisos", id: p.id, numero: p.numero }); setConfirmText(""); }}>
-                            <Trash2 className="h-4 w-4 mr-1" /> Eliminar
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="transportes">
-          <Card>
-            <CardHeader><CardTitle className="text-base">Transportes eliminados: {trRows.length}</CardTitle></CardHeader>
-            <CardContent className="p-0 overflow-x-auto">
-              {trRows.length === 0 ? (
-                <div className="px-4 py-8 text-center text-muted-foreground text-sm">Sin transportes en papelera.</div>
-              ) : (
-                <table className="w-full text-sm">
-                  <thead className="text-xs text-muted-foreground border-b bg-muted/20">
-                    <tr>
-                      <th className="text-left px-4 py-2">N° Viaje</th>
-                      <th className="text-left">Expediente</th>
-                      <th className="text-left">Cliente</th>
-                      <th className="text-left">Tipo</th>
-                      <th className="text-left">Transportista</th>
-                      <th className="text-left">ETA</th>
-                      <th className="text-left">Estado</th>
-                      <th className="text-left">Eliminado el</th>
-                      <th className="text-right px-4 py-2">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {trRows.map((t: any) => (
-                      <tr key={t.id} className="border-b last:border-0 hover:bg-muted/40">
-                        <td className="px-4 py-2 font-medium">{t.numero_viaje}</td>
-                        <td className="text-xs expediente-numero">{t.expedientes?.numero ?? "—"}</td>
-                        <td>{t.clientes?.nombre ?? "—"}</td>
-                        <td className="text-muted-foreground">{t.tipo ?? "—"}</td>
-                        <td>{t.transportista ?? "—"}</td>
-                        <td className="text-xs">{fmtLocalDate(t.eta)}</td>
-                        <td><Badge variant="outline">{t.estado?.replace("_"," ")}</Badge></td>
-                        <td className="text-xs text-muted-foreground">{t.eliminado_en ? new Date(t.eliminado_en).toLocaleString("es-DO") : "—"}</td>
-                        <td className="px-4 py-2 text-right whitespace-nowrap">
-                          <Button variant="ghost" size="sm" onClick={() => setToRestore({ kind: "transportes", id: t.id, numero: t.numero_viaje })}>
-                            <RotateCcw className="h-4 w-4 mr-1" /> Restaurar
-                          </Button>
-                          <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive"
-                            onClick={() => { setToDelete({ kind: "transportes", id: t.id, numero: t.numero_viaje }); setConfirmText(""); }}>
-                            <Trash2 className="h-4 w-4 mr-1" /> Eliminar
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="cotizaciones">
-          <Card>
-            <CardHeader><CardTitle className="text-base">Cotizaciones eliminadas: {cotRows.length}</CardTitle></CardHeader>
-            <CardContent className="p-0 overflow-x-auto">
-              {cotRows.length === 0 ? (
-                <div className="px-4 py-8 text-center text-muted-foreground text-sm">Sin cotizaciones en papelera.</div>
-              ) : (
-                <table className="w-full text-sm">
-                  <thead className="text-xs text-muted-foreground border-b bg-muted/20">
-                    <tr>
-                      <th className="text-left px-4 py-2">Número</th>
-                      <th className="text-left">Cliente</th>
-                      <th className="text-left">Mercancía</th>
-                      <th className="text-left">Origen</th>
-                      <th className="text-left">Destino</th>
-                      <th className="text-left">Vigencia</th>
-                      <th className="text-left">Estado</th>
-                      <th className="text-left">Eliminado el</th>
-                      <th className="text-right px-4 py-2">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {cotRows.map((c: any) => (
-                      <tr key={c.id} className="border-b last:border-0 hover:bg-muted/40">
-                        <td className="px-4 py-2 font-medium">{c.numero}</td>
-                        <td>{c.clientes?.nombre ?? "—"}</td>
-                        <td className="text-muted-foreground">{c.tipo_mercancia ?? "—"}</td>
-                        <td>{c.origen ?? "—"}</td>
-                        <td>{c.destino ?? "—"}</td>
-                        <td className="text-xs">{fmtLocalDate(c.fecha_vigencia)}</td>
-                        <td><Badge variant="outline">{c.estado?.replace("_", " ")}</Badge></td>
-                        <td className="text-xs text-muted-foreground">{c.eliminado_en ? new Date(c.eliminado_en).toLocaleString("es-DO") : "—"}</td>
-                        <td className="px-4 py-2 text-right whitespace-nowrap">
-                          <Button variant="ghost" size="sm" onClick={() => setToRestore({ kind: "cotizaciones", id: c.id, numero: c.numero })}>
-                            <RotateCcw className="h-4 w-4 mr-1" /> Restaurar
-                          </Button>
-                          <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive"
-                            onClick={() => { setToDelete({ kind: "cotizaciones", id: c.id, numero: c.numero }); setConfirmText(""); }}>
-                            <Trash2 className="h-4 w-4 mr-1" /> Eliminar
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="ordenes">
-          <Card>
-            <CardHeader><CardTitle className="text-base">Órdenes eliminadas: {ordRows.length}</CardTitle></CardHeader>
-            <CardContent className="p-0 overflow-x-auto">
-              {ordRows.length === 0 ? (
-                <div className="px-4 py-8 text-center text-muted-foreground text-sm">Sin órdenes en papelera.</div>
-              ) : (
-                <table className="w-full text-sm">
-                  <thead className="text-xs text-muted-foreground border-b bg-muted/20">
-                    <tr>
-                      <th className="text-left px-4 py-2">Número</th>
-                      <th className="text-left">Cotización</th>
-                      <th className="text-left">Cliente</th>
-                      <th className="text-left">Estado</th>
-                      <th className="text-left">Eliminado el</th>
-                      <th className="text-right px-4 py-2">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ordRows.map((o: any) => (
-                      <tr key={o.id} className="border-b last:border-0 hover:bg-muted/40">
-                        <td className="px-4 py-2 font-medium">{o.numero}</td>
-                        <td className="text-xs text-muted-foreground">{o.cot_numero ?? "—"}</td>
-                        <td>{o.clientes?.nombre ?? "—"}</td>
-                        <td><Badge variant="outline">{o.estado}</Badge></td>
-                        <td className="text-xs text-muted-foreground">{o.eliminado_en ? new Date(o.eliminado_en).toLocaleString("es-DO") : "—"}</td>
-                        <td className="px-4 py-2 text-right whitespace-nowrap">
-                          <Button variant="ghost" size="sm" onClick={() => setToRestore({ kind: "ordenes", id: o.id, numero: o.numero })}>
-                            <RotateCcw className="h-4 w-4 mr-1" /> Restaurar
-                          </Button>
-                          <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive"
-                            onClick={() => { setToDelete({ kind: "ordenes", id: o.id, numero: o.numero }); setConfirmText(""); }}>
-                            <Trash2 className="h-4 w-4 mr-1" /> Eliminar
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="facturas_ecf">
-          <Card>
-            <CardHeader><CardTitle className="text-base">Facturas eliminadas: {facRows.length}</CardTitle></CardHeader>
-            <CardContent className="p-0 overflow-x-auto">
-              {facRows.length === 0 ? (
-                <div className="px-4 py-8 text-center text-muted-foreground text-sm">Sin facturas en papelera.</div>
-              ) : (
-                <table className="w-full text-sm">
-                  <thead className="text-xs text-muted-foreground border-b bg-muted/20">
-                    <tr>
-                      <th className="text-left px-4 py-2">e-NCF</th>
-                      <th className="text-left">Cliente</th>
-                      <th className="text-left">Tipo</th>
-                      <th className="text-right">Monto Total</th>
-                      <th className="text-left">Fecha Emisión</th>
-                      <th className="text-left">Eliminado el</th>
-                      <th className="text-right px-4 py-2">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {facRows.map((f: any) => (
-                      <tr key={f.id} className="border-b last:border-0 hover:bg-muted/40">
-                        <td className="px-4 py-2 font-mono font-medium">{f.encf}</td>
-                        <td>
-                          <div className="font-medium">{f.cliente_razon_social ?? "—"}</div>
-                          {f.cliente_rnc && <div className="text-xs text-muted-foreground">RNC {f.cliente_rnc}</div>}
-                        </td>
-                        <td><Badge variant="outline">{f.tipo_comprobante}</Badge></td>
-                        <td className="text-right font-semibold">{fmtRD(f.monto_total)}</td>
-                        <td className="text-xs">{fmtLocalDate(f.fecha_emision)}</td>
-                        <td className="text-xs text-muted-foreground">{f.eliminado_en ? new Date(f.eliminado_en).toLocaleString("es-DO") : "—"}</td>
-                        <td className="px-4 py-2 text-right whitespace-nowrap">
-                          <Button variant="ghost" size="sm" onClick={() => setToRestore({ kind: "facturas_ecf", id: f.id, numero: f.encf })}>
-                            <RotateCcw className="h-4 w-4 mr-1" /> Restaurar
-                          </Button>
-                          <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive"
-                            onClick={() => { setToDelete({ kind: "facturas_ecf", id: f.id, numero: f.encf }); setConfirmText(""); }}>
-                            <Trash2 className="h-4 w-4 mr-1" /> Eliminar
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="operaciones_logistica">
-          <Card>
-            <CardHeader><CardTitle className="text-base">Operaciones logísticas eliminadas: {logRows.length}</CardTitle></CardHeader>
-            <CardContent className="p-0 overflow-x-auto">
-              {logRows.length === 0 ? (
-                <div className="px-4 py-8 text-center text-muted-foreground text-sm">Sin operaciones logísticas en papelera.</div>
-              ) : (
-                <table className="w-full text-sm">
-                  <thead className="text-xs text-muted-foreground border-b bg-muted/20">
-                    <tr>
-                      <th className="text-left px-4 py-2">Número</th>
-                      <th className="text-left">Cliente</th>
-                      <th className="text-left">Tipo</th>
-                      <th className="text-left">Estado</th>
-                      <th className="text-left">Eliminado el</th>
-                      <th className="text-right px-4 py-2">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {logRows.map((o: any) => (
-                      <tr key={o.id} className="border-b last:border-0 hover:bg-muted/40">
-                        <td className="px-4 py-2 font-medium">{o.numero}</td>
-                        <td>{o.clientes?.nombre ?? "—"}</td>
-                        <td className="capitalize text-muted-foreground">{o.tipo ?? "—"}</td>
-                        <td><Badge variant="outline">{o.estado?.replaceAll("_", " ")}</Badge></td>
-                        <td className="text-xs text-muted-foreground">{o.eliminado_en ? new Date(o.eliminado_en).toLocaleString("es-DO") : "—"}</td>
-                        <td className="px-4 py-2 text-right whitespace-nowrap">
-                          <Button variant="ghost" size="sm" onClick={() => setToRestore({ kind: "operaciones_logistica", id: o.id, numero: o.numero })}>
-                            <RotateCcw className="h-4 w-4 mr-1" /> Restaurar
-                          </Button>
-                          <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive"
-                            onClick={() => { setToDelete({ kind: "operaciones_logistica", id: o.id, numero: o.numero }); setConfirmText(""); }}>
-                            <Trash2 className="h-4 w-4 mr-1" /> Eliminar
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-        <TabsContent value="documentos">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Documentos de Expedientes eliminados</CardTitle>
-              <p className="text-xs text-muted-foreground">Se pueden restaurar durante 30 días; solo el Administrador los borra definitivamente.</p>
-            </CardHeader>
-            <CardContent className="p-0">
-              <TablaPapeleraDocumentos />
-            </CardContent>
-          </Card>
-        </TabsContent>
-        <TabsContent value="gastos">
-          <Card>
-            <CardHeader><CardTitle className="text-base">Gastos eliminados: {gasRows.length}</CardTitle></CardHeader>
-            <CardContent className="p-0 overflow-x-auto">
-              {gasRows.length === 0 ? (
-                <div className="px-4 py-8 text-center text-muted-foreground text-sm">Sin gastos en papelera.</div>
-              ) : (
-                <table className="w-full text-sm">
-                  <thead className="text-xs text-muted-foreground border-b bg-muted/20">
-                    <tr>
-                      <th className="text-left px-4 py-2">Expediente</th>
-                      <th className="text-left">Concepto</th>
-                      <th className="text-right">Monto</th>
-                      <th className="text-left pl-4">Fecha</th>
-                      <th className="text-left">Eliminado el</th>
-                      <th className="text-right px-4 py-2">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {gasRows.map((g: any) => {
-                      const etiqueta = `${g.concepto ?? "Gasto"} · ${g.expedientes?.numero ?? ""}`;
-                      return (
-                        <tr key={g.id} className="border-b last:border-0 hover:bg-muted/40">
-                          <td className="px-4 py-2 expediente-numero">{g.expedientes?.numero ?? "—"}</td>
-                          <td>{g.concepto ?? "—"}</td>
-                          <td className="text-right tabular-nums">{fmtRD(Number(g.monto || 0))}</td>
-                          <td className="pl-4">{g.fecha ? fmtLocalDate(g.fecha) : "—"}</td>
-                          <td className="text-xs text-muted-foreground">{g.deleted_at ? new Date(g.deleted_at).toLocaleString("es-DO") : "—"}</td>
-                          <td className="px-4 py-2 text-right whitespace-nowrap">
-                            <Button variant="ghost" size="sm" onClick={() => setToRestore({ kind: "gastos", id: g.id, numero: etiqueta })}>
-                              <RotateCcw className="h-4 w-4 mr-1" /> Restaurar
-                            </Button>
-                            <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive"
-                              onClick={() => { setToDelete({ kind: "gastos", id: g.id, numero: etiqueta }); setConfirmText(""); }}>
-                              <Trash2 className="h-4 w-4 mr-1" /> Eliminar
-                            </Button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              )}
-            </CardContent>
-          </Card>
+        {pestanas.map(({ kind, q }) => (
+          <TabsContent key={kind} value={kind} className="tabla-tramo">
+            <TablaRegistros kind={kind} filas={filasDe(q)} cargando={q.isLoading} />
+          </TabsContent>
+        ))}
+        <TabsContent value="documentos" className="tabla-tramo">
+          <PapeleraDocumentosLote esAdmin={!!isAdmin} />
         </TabsContent>
       </Tabs>
-
-
-
-      <AlertDialog open={!!toRestore} onOpenChange={(o) => !o && setToRestore(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Restaurar registro</AlertDialogTitle>
-            <AlertDialogDescription>
-              El registro <strong className={toRestore?.kind === "expedientes" ? "expediente-numero" : ""}>{toRestore?.numero}</strong> volverá a la lista principal.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={restoreMut.isPending}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={restoreMut.isPending}
-              onClick={(ev) => { ev.preventDefault(); if (toRestore) restoreMut.mutate({ kind: toRestore.kind, id: toRestore.id }); }}
-            >
-              {restoreMut.isPending ? "Restaurando…" : "Restaurar"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog open={!!toDelete} onOpenChange={(o) => { if (!o) { setToDelete(null); setConfirmText(""); } }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2 text-destructive">
-              <ShieldAlert className="h-5 w-5" /> Eliminar definitivamente
-            </AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div className="space-y-3">
-                <p>
-                  Esta acción es <strong>irreversible</strong>. Se borrará el registro <strong className={toDelete?.kind === "expedientes" ? "expediente-numero" : ""}>{toDelete?.numero}</strong> junto
-                  con sus datos asociados.
-                </p>
-                <p>Escribe <strong>ELIMINAR</strong> para confirmar:</p>
-                <Input value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder="ELIMINAR" autoFocus />
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteMut.isPending}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={deleteMut.isPending || confirmText !== "ELIMINAR"}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={(ev) => { ev.preventDefault(); if (toDelete && confirmText === "ELIMINAR") deleteMut.mutate({ kind: toDelete.kind, id: toDelete.id }); }}
-            >
-              {deleteMut.isPending ? "Eliminando…" : "Eliminar definitivamente"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+    </PaginaTabla>
   );
 }

@@ -1233,6 +1233,13 @@
       "when": 1798261627014,
       "tag": "0175_dashboard_ingreso_sin_asignar",
       "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1798263339185,
+      "tag": "0176_hito_factura_venta_via_transporte",
+      "breakpoints": true
     }
   ]
 }
