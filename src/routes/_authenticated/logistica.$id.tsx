@@ -1,10 +1,12 @@
 import { MarcoEncabezado } from "@/components/marco-comun";
+import { BarraAcciones, AccionBarra } from "@/components/barra-acciones";
+
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { zodValidator, fallback } from "@tanstack/zod-adapter";
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, Circle, Clock, FileOutput, FileText, Pencil, Plus, Save, Upload, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, Circle, Clock, FileOutput, FileText, Pencil, Plus, Save, Upload, X } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/lib/avisos";
 import { supabase } from "@/integrations/supabase/client";
@@ -728,21 +730,19 @@ function DetalleLogistica() {
           )}
         </div>
         {isNuevo ? (
-          <>
-            <EscanearBlButton onExtracted={aplicarOcr} />
-            <EscanearFacturaButton onExtracted={aplicarOcr} />
-            <Button disabled={createMut.isPending} onClick={() => createMut.mutate()} className="shadow-lg"><Save className="h-4 w-4 mr-2" />{createMut.isPending ? "Creando…" : "Crear operación"}</Button>
-          </>
+          <BarraAcciones nombre="Acciones de la Operación de Logística"
+            principal={<AccionBarra nombre={createMut.isPending ? "Creando…" : "Crear operación"} icono={Save} principal disabled={createMut.isPending} onClick={() => createMut.mutate()} />}
+            secundarias={<><EscanearBlButton onExtracted={aplicarOcr} /><EscanearFacturaButton onExtracted={aplicarOcr} /></>}
+          />
         ) : (
           <>
             <Badge variant="outline" className="capitalize">{form.tipo}</Badge><Badge className={estadoLogisticaClass(operacion!.estado)}>{ESTADO_LOGISTICA_LABEL[operacion!.estado] ?? operacion!.estado}</Badge>
             <div className="min-w-48"><div className="text-xs font-medium mb-1">Progreso: {done} de {total} etapas</div><Progress value={(done / total) * 100} /></div>
-            <DropdownMenu>
+            <BarraAcciones nombre="Acciones de la Operación de Logística"
+              principal={modoEdicion && <AccionBarra nombre="Guardar cambios" icono={Save} principal disabled={saveMut.isPending} onClick={() => saveMut.mutate()} />}
+              secundarias={<DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm">
-                  <FileOutput className="h-4 w-4 mr-1" /> Documentos
-                  <ChevronDown className="h-3.5 w-3.5 ml-1 opacity-60" />
-                </Button>
+                <AccionBarra nombre="Documentos" icono={FileOutput} menu />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 p-1">
                 <DropdownMenuItem onSelect={() => constanciaRef.current?.generar()} className="cursor-pointer">
@@ -764,14 +764,14 @@ function DetalleLogistica() {
                   Generar Manifiesto Consolidado XML (SIGA)
                 </DropdownMenuItem>
               </DropdownMenuContent>
-            </DropdownMenu>
+            </DropdownMenu>}
+            />
             <ConstanciaLogisticaButton ref={constanciaRef} datos={datosConstancia} showTrigger={false} />
             <BlHijoPdfButton ref={blHijoRef} datos={datosBlHijo} showTrigger={false} />
             <SolicitudBookingPdfButton ref={bookingRef} datos={datosSolicitudBooking} showTrigger={false} />
             <CotizacionLogisticaPdfButton ref={cotizacionRef} datos={datosCotizacionLogistica} showTrigger={false} />
             <ManifiestoXmlDialog operacionId={id} open={manifiestoOpen} onOpenChange={setManifiestoOpen} />
             <ManifiestoConsolidadoXmlDialog operacionId={id} open={manifiestoConsOpen} onOpenChange={setManifiestoConsOpen} />
-            {modoEdicion && <Button disabled={saveMut.isPending} onClick={() => saveMut.mutate()} className="shadow-lg"><Save className="h-4 w-4 mr-2" />Guardar cambios</Button>}
           </>
         )}
       </div>
@@ -1013,11 +1013,11 @@ function DetalleLogistica() {
         ? <IncidenciasNuevasLogistica incidencias={incidenciasNuevas} setIncidencias={setIncidenciasNuevas} resueltas={incidenciasResueltas} setResueltas={setIncidenciasResueltas} />
         : <IncidenciasLogistica id={id} canEdit={canEdit} />}
       {isNuevo
-        ? <div className="sticky bottom-4 flex justify-end pointer-events-none"><Button size="lg" className="shadow-lg pointer-events-auto" disabled={createMut.isPending} onClick={() => createMut.mutate()}><Save className="h-4 w-4 mr-2" />{createMut.isPending ? "Creando…" : "Crear operación"}</Button></div>
+        ? <div className="sticky bottom-4 flex justify-end pr-[4.5rem] pointer-events-none"><Button size="lg" className="shadow-lg pointer-events-auto" disabled={createMut.isPending} onClick={() => createMut.mutate()}><Save className="h-4 w-4 mr-2" />{createMut.isPending ? "Creando…" : "Crear operación"}</Button></div>
         : canEdit && !modoEdicion
-          ? <div className="sticky bottom-4 flex justify-end pointer-events-none"><Button size="lg" className="shadow-lg pointer-events-auto" onClick={() => setModoEdicion(true)}><Pencil className="h-4 w-4 mr-2" />Editar</Button></div>
+          ? <div className="sticky bottom-4 flex justify-end pr-[4.5rem] pointer-events-none"><Button size="lg" className="shadow-lg pointer-events-auto" onClick={() => setModoEdicion(true)}><Pencil className="h-4 w-4 mr-2" />Editar</Button></div>
           : modoEdicion
-            ? <div className="sticky bottom-4 flex justify-end pointer-events-none"><Button size="lg" className="shadow-lg pointer-events-auto" disabled={saveMut.isPending} onClick={() => saveMut.mutate()}><Save className="h-4 w-4 mr-2" />Guardar cambios</Button></div>
+            ? <div className="sticky bottom-4 flex justify-end pr-[4.5rem] pointer-events-none"><Button size="lg" className="shadow-lg pointer-events-auto" disabled={saveMut.isPending} onClick={() => saveMut.mutate()}><Save className="h-4 w-4 mr-2" />Guardar cambios</Button></div>
             : null}
         </TabsContent>
 

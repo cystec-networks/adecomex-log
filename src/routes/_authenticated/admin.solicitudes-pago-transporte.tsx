@@ -9,7 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
 import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
-import { BotonResumenTabla, CuerpoResumenTabla, useResumenTabla } from "@/components/tabla-resumen";
+import { BarraAcciones, AccionBarra } from "@/components/barra-acciones";
+import { CuerpoResumenTabla, useResumenTabla } from "@/components/tabla-resumen";
 import type { ColumnaTabla } from "@/lib/tabla-columnas";
 import { useCurrentUser } from "@/lib/auth-hooks";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/lib/avisos";
-import { Pencil, Plus, Printer, Trash2, Truck } from "lucide-react";
+import { ChevronsDownUp, ChevronsUpDown, Pencil, Plus, Printer, Trash2, Truck } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { fmtLocalDate } from "@/lib/dates";
 import { sanitizeSearchTerm } from "@/lib/search-filter";
@@ -409,10 +410,10 @@ function SolicitudesPagoTransportePage() {
             Solicitudes generadas por transportistas desde la página pública.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <BotonResumenTabla resumen={resumenTabla} nombre="totales" />
-          <Button size="sm" onClick={abrirNueva}><Plus className="h-4 w-4" /> Nueva solicitud</Button>
-        </div>
+        <BarraAcciones nombre="Acciones de Solicitudes de Pago de Transporte"
+          principal={<AccionBarra nombre="Nueva solicitud" icono={Plus} principal onClick={abrirNueva} />}
+          frecuentes={<AccionBarra nombre={resumenTabla.abierto ? "Ocultar totales" : "Mostrar totales"} icono={resumenTabla.abierto ? ChevronsDownUp : ChevronsUpDown} soloIcono aria-expanded={resumenTabla.abierto} aria-controls={resumenTabla.id} onClick={resumenTabla.alternar} />}
+        />
       </MarcoEncabezado>
 
       <CuerpoResumenTabla resumen={resumenTabla} className="grid gap-3 sm:grid-cols-3">

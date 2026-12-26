@@ -8,7 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
 import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
-import { BotonResumenTabla, CuerpoResumenTabla, useResumenTabla } from "@/components/tabla-resumen";
+import { BarraAcciones, AccionBarra } from "@/components/barra-acciones";
+import { CuerpoResumenTabla, useResumenTabla } from "@/components/tabla-resumen";
 import type { ColumnaTabla } from "@/lib/tabla-columnas";
 import { useCurrentUser } from "@/lib/auth-hooks";
 import { Button } from "@/components/ui/button";
@@ -21,8 +22,8 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
 import { toast } from "@/lib/avisos";
-import { Landmark, Upload, Link2, Unlink, Settings2, Sparkles, FilePlus2, AlertTriangle, CheckCircle2, Layers, ChevronDown } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Landmark, Upload, Link2, Unlink, Settings2, Sparkles, FilePlus2, AlertTriangle, CheckCircle2, Layers, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { fmtLocalDate } from "@/lib/dates";
 import { cuentaCompartida, cuentaDestino, anterioresAlDiario, comisionesConPago, gruposParaLote, sugerenciasExactas, inicioDiario, pagoDeComision, reglaAplicable, resumenImportacion, sugerirEntradas, validarBalance, type Sugerencia } from "@/lib/conciliacion-diario";
 import { ejecutarConciliacionAutomatica, useConciliarDiario, useCuentasBeneficiario, useEntradasDiario, useInvalidarConciliacion, useMarcarMovimiento, useReglasBanco } from "@/components/conciliacion/datos";
@@ -460,14 +461,16 @@ function ConciliacionBancariaPage() {
           <h1 className="text-lg font-display font-bold">Conciliación Bancaria</h1>
         </div>
         <div className="flex-1" />
-        <BotonResumenTabla resumen={resumenTabla} nombre="saldos" />
         <input
           ref={fileRef} type="file" accept=".txt,text/plain" className="hidden"
           onChange={(e) => { const f = e.target.files?.[0]; if (f) onImportar(f); }}
         />
-        <DropdownMenu>
+        <BarraAcciones nombre="Acciones de Conciliación Bancaria"
+          principal={<AccionBarra nombre={importando && !previa ? "Leyendo archivo…" : "Importar movimientos (.txt)"} icono={Upload} principal onClick={() => fileRef.current?.click()} disabled={importando} />}
+          frecuentes={<AccionBarra nombre={resumenTabla.abierto ? "Ocultar saldos" : "Mostrar saldos"} icono={resumenTabla.abierto ? ChevronsDownUp : ChevronsUpDown} soloIcono aria-expanded={resumenTabla.abierto} aria-controls={resumenTabla.id} onClick={resumenTabla.alternar} />}
+          secundarias={<DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm"><Layers className="h-4 w-4 mr-2" /> Acciones en bloque <ChevronDown className="h-4 w-4 ml-1" /></Button>
+            <AccionBarra nombre="Acciones en bloque" icono={Layers} menu />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => setBloque("pendientes-auto")}>
@@ -479,14 +482,12 @@ function ConciliacionBancariaPage() {
             <DropdownMenuItem onSelect={() => setBloque("lote")}>Crear entradas por lote (retroactivas) · {conteoBloque.lote}</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setBloque("automaticos")}>Conciliaciones automáticas (deshacer)</DropdownMenuItem>
           </DropdownMenuContent>
-        </DropdownMenu>
-        <Button variant="outline" size="sm" onClick={() => setReglasOpen(true)}>
-          <Settings2 className="h-4 w-4 mr-2" /> Reglas y cuentas
-        </Button>
-        <Button size="sm" onClick={() => fileRef.current?.click()} disabled={importando}>
-          <Upload className="h-4 w-4 mr-2" />
-          {importando && !previa ? "Leyendo archivo…" : "Importar movimientos (.txt)"}
-        </Button>
+        </DropdownMenu>}
+          mas={<>
+            <DropdownMenuLabel>Configuración</DropdownMenuLabel>
+            <DropdownMenuItem onSelect={() => setReglasOpen(true)}><Settings2 className="mr-2 h-4 w-4" /> Reglas y cuentas</DropdownMenuItem>
+          </>}
+        />
       </MarcoEncabezado>
 
       {/* Resumen */}

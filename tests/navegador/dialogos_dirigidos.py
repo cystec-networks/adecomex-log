@@ -277,7 +277,8 @@ async def main():
 
         async def reglas_cuentas():
             await ir("/admin/conciliacion-bancaria")
-            await page.get_by_role("button", name="Reglas y cuentas").click()
+            await page.get_by_role("button", name="Más acciones").click()
+            await page.get_by_role("menuitem", name="Reglas y cuentas").click()
 
         async def tf_sin_uso():
             await ir("/admin/registro-diario")

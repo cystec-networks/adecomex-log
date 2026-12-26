@@ -10,6 +10,7 @@ import type * as XLSXNS from "xlsx";
 import { toast } from "@/lib/avisos";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { BarraAcciones, AccionBarra } from "@/components/barra-acciones";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -343,17 +344,10 @@ function ReembolsosPage() {
                   <SelectItem value="pagado">Solo pagados</SelectItem>
                 </SelectContent>
               </Select>
-              <Button variant="outline" onClick={exportExcel} disabled={visibles.length === 0}>
-                <Download className="mr-1 h-4 w-4" /> Excel
-              </Button>
-              <Button
-                variant="outline"
-                onClick={exportEstadoCuenta}
-                disabled={generandoPdf || pendientesVisibles.length === 0}
-                title="Vista previa del estado de cuenta de reembolsos pendientes según los filtros aplicados"
-              >
-                <FileText className="mr-1 h-4 w-4" /> {generandoPdf ? "Generando…" : "Estado de cuenta PDF"}
-              </Button>
+              <BarraAcciones nombre="Acciones de Reembolsos" principal={null}
+                frecuentes={<AccionBarra nombre="Exportar a Excel" icono={Download} soloIcono onClick={exportExcel} disabled={visibles.length === 0} />}
+                secundarias={<AccionBarra nombre={generandoPdf ? "Generando…" : "Estado de cuenta PDF"} icono={FileText} onClick={exportEstadoCuenta} disabled={generandoPdf || pendientesVisibles.length === 0} />}
+              />
             </div>
           </div>
           <CardTitle className="pt-2 text-base">{etiquetaPeriodo}</CardTitle>
