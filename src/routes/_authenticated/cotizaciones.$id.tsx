@@ -1,4 +1,5 @@
 import { MarcoEncabezado } from "@/components/marco-comun";
+import { BarraAcciones, AccionBarra } from "@/components/barra-acciones";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -224,20 +225,18 @@ function DetalleCotizacion() {
             {(c as any).clientes?.nombre ? ` · ${(c as any).clientes.nombre}` : ""}
           </p>
         </div>
-        {!readOnly && (
-          <Button onClick={() => save.mutate()} disabled={save.isPending} className="shadow-lg"><Save className="h-4 w-4 mr-1" />Guardar cambios</Button>
-        )}
-        {ordenVinculada ? (
-          <Button variant="outline" asChild>
-            <Link to="/ordenes/$id" params={{ id: ordenVinculada.id }}>
-              <PackagePlus className="h-4 w-4 mr-1" />Ver orden de compras {ordenVinculada.numero} ↗
-            </Link>
-          </Button>
-        ) : canEdit && form.estado === "aprobada" ? (
-          <Button variant="outline" onClick={() => convertir.mutate()} disabled={convertir.isPending}>
-            <PackagePlus className="h-4 w-4 mr-1" />{convertir.isPending ? "Convirtiendo…" : "Convertir a Orden de Compras"}
-          </Button>
-        ) : null}
+        {(!readOnly || ordenVinculada || (canEdit && form.estado === "aprobada")) && <BarraAcciones nombre="Acciones de la Cotización"
+          principal={!readOnly && <AccionBarra nombre="Guardar cambios" icono={Save} principal onClick={() => save.mutate()} disabled={save.isPending} />}
+          secundarias={ordenVinculada ? (
+            <AccionBarra nombre={`Ver orden de compras ${ordenVinculada.numero}`} icono={PackagePlus} asChild>
+              <Link to="/ordenes/$id" params={{ id: ordenVinculada.id }}>
+                <PackagePlus className="size-4" aria-hidden /><span className="barra-accion-texto">Ver orden de compras {ordenVinculada.numero} ↗</span>
+              </Link>
+            </AccionBarra>
+          ) : canEdit && form.estado === "aprobada" ? (
+            <AccionBarra nombre={convertir.isPending ? "Convirtiendo…" : "Convertir a Orden de Compras"} icono={PackagePlus} onClick={() => convertir.mutate()} disabled={convertir.isPending} />
+          ) : null}
+        />}
         </div>
       </MarcoEncabezado>
 
@@ -395,6 +394,7 @@ function DetalleCotizacion() {
           <Button onClick={() => save.mutate()} disabled={save.isPending}><Save className="h-4 w-4 mr-1" />Guardar cambios</Button>
         </div>
       )}
+      <div aria-hidden className="h-[4.5rem]" />
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { TransporteCargosAdicionales } from "@/components/transporte-cargos-adic
 import { TransporteTarifaResumen } from "@/components/transporte-tarifa-resumen";
 import { SERVICIOS_TARIFA } from "@/lib/transporte-tarifa";
 import { MarcoEncabezado } from "@/components/marco-comun";
+import { BarraAcciones, AccionBarra } from "@/components/barra-acciones";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useBorradorExpediente } from "@/components/expediente-guardado";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -531,24 +532,17 @@ export function TransporteForm({ mode, id, expedienteId, controlInicial, embedde
             {mode === "new" ? "Registra un viaje vinculado a un expediente." : "Edita los datos del viaje."}
           </p>
         </div>
-        {mode === "edit" && existing && (
-          <Button
-            variant="outline"
-            onClick={() => {
+        <BarraAcciones nombre="Acciones del Transporte"
+          principal={<AccionBarra nombre={save.isPending ? "Guardando…" : mode === "new" ? "Crear transporte" : "Guardar cambios"} icono={Check} principal onClick={intentarGuardar} disabled={save.isPending} />}
+          secundarias={<>
+            <AccionBarra nombre="Cancelar" icono={X} onClick={() => nav({ to: "/transportes" })} />
+            {mode === "edit" && existing && <AccionBarra nombre="Dividir este Transporte" icono={Split} onClick={() => {
               const half = form.flete_monto === "" ? 0 : Number(form.flete_monto) / 2;
               setSplitData({ contenedor: "", expediente_id: "", monto: half ? half.toFixed(2) : "" });
               setSplitOpen(true);
-            }}
-          >
-            <Split className="h-4 w-4 mr-1" />Dividir este Transporte
-          </Button>
-        )}
-        <Button variant="outline" onClick={() => nav({ to: "/transportes" })}>
-          <X className="h-4 w-4 mr-1" />Cancelar
-        </Button>
-        <Button onClick={intentarGuardar} disabled={save.isPending}>
-          <Check className="h-4 w-4 mr-1" />{save.isPending ? "Guardando…" : mode === "new" ? "Crear transporte" : "Guardar cambios"}
-        </Button>
+            }} />}
+          </>}
+        />
       </MarcoEncabezado>
 
       }
@@ -966,6 +960,7 @@ export function TransporteForm({ mode, id, expedienteId, controlInicial, embedde
         </Button>
       </div>
       {ingresoTr.dialogo}
+      {!embedded && <div aria-hidden className="h-[4.5rem]" />}
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import { SearchInput, ListadoSinResultados } from "@/components/busqueda";
 import { leerPaginado } from "@/lib/lectura-completa";
 import { MarcoEncabezado } from "@/components/marco-comun";
+import { BarraAcciones, AccionBarra } from "@/components/barra-acciones";
+import { DropdownMenuItem, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ORDEN_ESTADOS, ORDEN_ESTADO_CLASS, ordenEstadoLabel } from "@/lib/estados-orden";
-import { ArrowLeft, Save, FolderPlus, ShieldCheck, Plus, Link2 } from "lucide-react";
+import { ArrowLeft, Save, FolderPlus, FolderOpen, ShieldCheck, Plus, Link2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/lib/avisos";
@@ -231,40 +233,25 @@ function DetalleOrden() {
             {(o as any).clientes?.nombre ?? "Sin cliente"} · creada el {fmtLocalDate(o.created_at?.slice(0, 10))}
           </p>
         </div>
-        {solicitudVinculada && (
-          <Button variant="outline" asChild>
-            <Link to="/solicitudes/$id" params={{ id: solicitudVinculada.id }}>
-              <FolderPlus className="h-4 w-4 mr-1" />Ver Solicitud {solicitudVinculada.numero} ↗
-            </Link>
-          </Button>
-        )}
-        {expedienteVinculado ? (
-          <Button variant="outline" asChild>
-            <Link to="/expedientes/$id" params={{ id: expedienteVinculado.id }}>
-              <FolderPlus className="h-4 w-4 mr-1" />Ver Expediente <span className="expediente-numero">{expedienteVinculado.numero}</span> ↗
-            </Link>
-          </Button>
-        ) : canEdit ? (
-          o.estado === "en_transito" ? (
-            <Button
-              variant="outline"
-              onClick={() => convertirExpediente.mutate()}
-              disabled={convertirExpediente.isPending}
-            >
-              <FolderPlus className="h-4 w-4 mr-1" />
-              {convertirExpediente.isPending ? "Convirtiendo…" : "Convertir a Expediente"}
-            </Button>
-          ) : (
-            <Button variant="outline" disabled title="Cambia el estado a 'En Tránsito' para poder convertir a Expediente">
-              <FolderPlus className="h-4 w-4 mr-1" />Convertir a Expediente
-            </Button>
-          )
-        ) : null}
-
-        <PortadaOrdenButton ordenId={id} disabled={save.isPending || form.numero !== (o.numero ?? "") || form.estado !== o.estado || form.notas !== (o.notas ?? "") || !operativosOrdenSinCambios(form, o)} />
-        {canEdit && (
-          <Button onClick={() => save.mutate()} disabled={save.isPending} className="shadow-lg"><Save className="h-4 w-4 mr-1" />Guardar cambios</Button>
-        )}
+        <BarraAcciones nombre="Acciones de la Orden de Compras"
+          principal={canEdit && <AccionBarra nombre="Guardar cambios" icono={Save} principal onClick={() => save.mutate()} disabled={save.isPending} />}
+          secundarias={expedienteVinculado ? (
+            <AccionBarra nombre={`Ver Expediente ${expedienteVinculado.numero}`} icono={FolderPlus} asChild>
+              <Link to="/expedientes/$id" params={{ id: expedienteVinculado.id }}>
+                <FolderPlus className="size-4" aria-hidden /><span className="barra-accion-texto">Ver Expediente <span className="expediente-numero">{expedienteVinculado.numero}</span> ↗</span>
+              </Link>
+            </AccionBarra>
+          ) : canEdit ? (
+            o.estado === "en_transito"
+              ? <AccionBarra nombre={convertirExpediente.isPending ? "Convirtiendo…" : "Convertir a Expediente"} icono={FolderPlus} onClick={() => convertirExpediente.mutate()} disabled={convertirExpediente.isPending} />
+              : <AccionBarra nombre="Convertir a Expediente" icono={FolderPlus} disabled ayuda="Cambia el estado a 'En Tránsito' para poder convertir a Expediente" />
+          ) : null}
+          frecuentes={<PortadaOrdenButton ordenId={id} soloIcono disabled={save.isPending || form.numero !== (o.numero ?? "") || form.estado !== o.estado || form.notas !== (o.notas ?? "") || !operativosOrdenSinCambios(form, o)} />}
+          mas={solicitudVinculada ? <>
+            <DropdownMenuLabel>Relacionados</DropdownMenuLabel>
+            <DropdownMenuItem asChild><Link to="/solicitudes/$id" params={{ id: solicitudVinculada.id }}><FolderOpen className="mr-2 size-4" />Ver Solicitud {solicitudVinculada.numero} ↗</Link></DropdownMenuItem>
+          </> : undefined}
+        />
         </div>
       </MarcoEncabezado>
 
@@ -490,6 +477,7 @@ function DetalleOrden() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <div aria-hidden className="h-[4.5rem]" />
       </div>
     </div>
   );

@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { PdfGeneradoDialog, usePdfGeneradoPreview } from "@/components/pdf-generado-preview-button";
 
-export function PortadaOrdenButton({ ordenId, disabled = false }: { ordenId: string; disabled?: boolean }) {
+export function PortadaOrdenButton({ ordenId, disabled = false, soloIcono = false }: { ordenId: string; disabled?: boolean; /** Barra de acciones: solo icono con nombre. */ soloIcono?: boolean }) {
   const estado = usePdfGeneradoPreview();
   const generar = () => void estado.generar(async () => {
     const [{ data: auth, error: authError }, ordenRes, productosRes] = await Promise.all([
@@ -37,9 +37,9 @@ export function PortadaOrdenButton({ ordenId, disabled = false }: { ordenId: str
   });
 
   return <>
-    <Button type="button" variant="outline" size="sm" onClick={generar} disabled={disabled || estado.generando} title={disabled ? "Guarda los cambios antes de generar la portada" : "Generar Portada de la Orden de Compra"}>
+    <Button type="button" variant="outline" size="sm" iconOnly={soloIcono} aria-label={soloIcono ? "Portada (PDF)" : undefined} className={soloIcono ? "h-8 w-8 shrink-0 p-0 [&_svg]:m-0" : undefined} onClick={generar} disabled={disabled || estado.generando} title={disabled ? "Guarda los cambios antes de generar la portada" : soloIcono ? "Portada (PDF)" : "Generar Portada de la Orden de Compra"}>
       {estado.generando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileBadge className="mr-1 h-4 w-4" />}
-      {estado.generando ? "Generando…" : "Portada (PDF)"}
+      {!soloIcono && (estado.generando ? "Generando…" : "Portada (PDF)")}
     </Button>
     <PdfGeneradoDialog estado={estado} titulo="Portada de la Orden de Compra" onReintentar={generar} />
   </>;

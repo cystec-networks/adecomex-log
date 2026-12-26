@@ -1,4 +1,5 @@
 import { MarcoEncabezado } from "@/components/marco-comun";
+import { BarraAcciones, AccionBarra } from "@/components/barra-acciones";
 import { useEffect, useRef, useState } from "react";
 import { optimizarArchivo } from "@/lib/documento-optimizacion";
 import { useServerFn } from "@tanstack/react-start";
@@ -295,12 +296,10 @@ export function PermisoForm({ mode, id, expedienteId, ordenId, embedded = false,
             {mode === "new" ? "Registra un permiso VUCE gubernamental vinculado a un expediente." : "Edita los datos del permiso VUCE."}
           </p>
         </div>
-        <Button variant="outline" onClick={() => nav({ to: "/permisos" })}>
-          <X className="h-4 w-4 mr-1" />Cancelar
-        </Button>
-        <Button onClick={() => save.mutate()} disabled={save.isPending || uploading}>
-          <Check className="h-4 w-4 mr-1" />{save.isPending ? "Guardando…" : mode === "new" ? "Crear permiso VUCE" : "Guardar cambios"}
-        </Button>
+        <BarraAcciones nombre="Acciones del Permiso VUCE"
+          principal={<AccionBarra nombre={save.isPending ? "Guardando…" : mode === "new" ? "Crear permiso VUCE" : "Guardar cambios"} icono={Check} principal onClick={() => save.mutate()} disabled={save.isPending || uploading} />}
+          secundarias={<AccionBarra nombre="Cancelar" icono={X} onClick={() => nav({ to: "/permisos" })} />}
+        />
       </MarcoEncabezado>}
 
       <Card>
@@ -480,6 +479,7 @@ export function PermisoForm({ mode, id, expedienteId, ordenId, embedded = false,
           <Check className="h-4 w-4 mr-1" />{save.isPending ? "Guardando…" : mode === "new" ? "Crear permiso" : "Guardar cambios"}
         </Button>
       </div>
+      {!embedded && <div aria-hidden className="h-[4.5rem]" />}
     </div>
   );
 }

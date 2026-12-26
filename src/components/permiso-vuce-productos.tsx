@@ -31,7 +31,7 @@ export function PermisoVuceProductos({ productos, onChange, disabled }: {
         { secuencia: String(productos.length + 1), arancel: "", codigo: "", producto: "", pais_origen: "", unidad: "", cantidad: "", valor_fob: "", peso: "", descripcion: "", marca: "", modelo: "" },
       ])}><Plus className="mr-1 h-4 w-4" />Agregar producto</Button>
     </div>
-    <div className="max-w-full overflow-x-auto border rounded-md">
+    <div className="relative max-w-full overflow-x-auto border rounded-md">
       <table className="w-full min-w-[1960px] table-fixed text-xs">
         <thead className="bg-muted"><tr>{columnas.map((c) => <th key={c.key} scope="col" className={`${c.ancho} p-2 text-left font-medium`}>{c.label}</th>)}<th className="w-12"><span className="sr-only">Acciones</span></th></tr></thead>
         <tbody>{productos.map((p, i) => <tr key={i} className="border-t align-top">

@@ -87,18 +87,20 @@ function Ordenes() {
 
   return (
     <div className="p-6 space-y-6 max-w-[1600px] mx-auto">
-      <MarcoEncabezado>
-        <h1 className="font-display text-2xl font-bold">Órdenes de Compras</h1>
-        <p className="text-sm text-muted-foreground">Órdenes de compras generadas a partir de cotizaciones de compras aprobadas.</p>
+      <MarcoEncabezado className="flex items-center justify-between">
+        <div>
+          <h1 className="font-display text-2xl font-bold">Órdenes de Compras</h1>
+          <p className="text-sm text-muted-foreground">Órdenes de compras generadas a partir de cotizaciones de compras aprobadas.</p>
+        </div>
+        {canEdit && (
+          <Button asChild><Link to="/ordenes/nueva"><Plus className="h-4 w-4 mr-1" />Nueva orden de compras</Link></Button>
+        )}
       </MarcoEncabezado>
 
       <Card>
         <CardHeader className="flex-row items-center gap-3">
           <CardTitle className="text-base flex-1">{filtered.length} órdenes</CardTitle>
           <SearchInput placeholder="Buscar…" value={q} onValueChange={setQ} className="max-w-xs" />
-          {canEdit && (
-            <Button asChild><Link to="/ordenes/nueva"><Plus className="h-4 w-4 mr-1" />Nueva orden de compras</Link></Button>
-          )}
         </CardHeader>
         <CardContent className="p-0 overflow-auto max-h-[70vh]">
           <table className="w-full text-sm">
