@@ -9,7 +9,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type * as XLSXNS from "xlsx";
 import { toast } from "@/lib/avisos";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardDescription, CardTitle } from "@/components/ui/card";
+import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
+import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
+import type { ColumnaTabla } from "@/lib/tabla-columnas";
+import { useCurrentUser } from "@/lib/auth-hooks";
 import { BarraAcciones, AccionBarra } from "@/components/barra-acciones";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +26,17 @@ import { CheckCircle2, ChevronLeft, ChevronRight, Download, FileText } from "luc
 import { fetchDatosBancariosReembolso } from "@/lib/reembolso-config";
 import { buildEstadoCuentaReembolsosPdf } from "@/lib/pdf-solicitud-reembolso";
 import { fmtLocalDate, parseLocalDate } from "@/lib/dates";
+
+/** N° REEBGVEXP y Total siempre a la vista; el resto lo elige cada persona con «Columnas». */
+const COLUMNAS = [
+  { id: "numero", etiqueta: "N° REEBGVEXP", fija: true },
+  { id: "expediente", etiqueta: "Expediente" },
+  { id: "cliente", etiqueta: "Cliente" },
+  { id: "fecha", etiqueta: "Fecha generación" },
+  { id: "total", etiqueta: "Total", fija: true },
+  { id: "estado", etiqueta: "Estado" },
+  { id: "fechaPago", etiqueta: "Fecha de pago" },
+] as const satisfies readonly ColumnaTabla[];
 
 export const Route = createFileRoute("/_authenticated/admin/reembolsos")({
   ssr: false,
@@ -81,6 +96,12 @@ function ReembolsosPage() {
   const [ancla, setAncla] = useState(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; });
   const [cliente, setCliente] = useState("");
   const [estadoFiltro, setEstadoFiltro] = useState<"todos" | "pendiente" | "pagado">("todos");
+  const { user: usuarioActual } = useCurrentUser();
+  const columnas = useColumnasTabla(usuarioActual?.id, "reembolsos", COLUMNAS);
+  const { ve } = columnas;
+  /** Celdas antes y después de Total (la casilla de selección cuenta), para las filas de totales. */
+  const antesTotal = 2 + (["expediente", "cliente", "fecha"] as const).filter((c) => ve(c)).length;
+  const despuesTotal = (["estado", "fechaPago"] as const).filter((c) => ve(c)).length;
 
   const { desde, hasta } = useMemo(() => {
     if (modo === "semana") {
@@ -286,7 +307,7 @@ function ReembolsosPage() {
   };
 
   return (
-    <div className="p-4 md:p-6 space-y-4">
+    <PaginaTabla className="p-4">
       <MarcoEncabezado className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="font-display text-2xl font-bold">Reembolsos de Gastos</h1>
@@ -306,9 +327,8 @@ function ReembolsosPage() {
         </div>
       </MarcoEncabezado>
 
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+      <TarjetaTabla>
+        <BarraTabla className="justify-between">
             <Tabs value={modo} onValueChange={(v) => setModo(v as Modo)}>
               <TabsList>
                 <TabsTrigger value="semana">Semana</TabsTrigger>
@@ -348,10 +368,11 @@ function ReembolsosPage() {
                 frecuentes={<AccionBarra nombre="Exportar a Excel" icono={Download} soloIcono onClick={exportExcel} disabled={visibles.length === 0} />}
                 secundarias={<AccionBarra nombre={generandoPdf ? "Generando…" : "Estado de cuenta PDF"} icono={FileText} onClick={exportEstadoCuenta} disabled={generandoPdf || pendientesVisibles.length === 0} />}
               />
+              <ColumnasTablaMenu {...columnas} />
             </div>
-          </div>
-          <CardTitle className="pt-2 text-base">{etiquetaPeriodo}</CardTitle>
-          <div className="flex flex-wrap items-center gap-3">
+        </BarraTabla>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-3 py-1.5">
+            <CardTitle className="text-base">{etiquetaPeriodo}</CardTitle>
             <CardDescription>{visibles.length} solicitud(es)</CardDescription>
             {seleccionVisible.length > 0 && (
               <Button size="sm" onClick={() => { setFechaPago(iso(new Date())); setDlgPago(true); }}>
@@ -359,78 +380,78 @@ function ReembolsosPage() {
               </Button>
             )}
           </div>
-        </CardHeader>
-
-        <CardContent className="overflow-x-auto">
+        <ContenidoTabla className="p-0">
           {isLoading ? (
             <div className="py-8 text-center text-muted-foreground">Cargando…</div>
           ) : visibles.length === 0 ? (
-            <ListadoSinResultados
+            <div className="px-4 py-8 text-center text-sm text-muted-foreground"><ListadoSinResultados
               busqueda={cliente}
               filtrosActivos={estadoFiltro !== "todos"}
               onLimpiarBusqueda={() => setCliente("")}
               onLimpiarFiltros={() => setEstadoFiltro("todos")}
               mensajeVacio="No hay solicitudes de reembolso en este período."
-            />
+            /></div>
           ) : (
+            <ZonaTabla aria-label="Reembolsos de gastos">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
-                  <th className="py-2 pr-3 w-8">
+                <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground whitespace-nowrap">
+                  <th data-tabla-seleccion className="py-2">
                     <Checkbox aria-label="Seleccionar todos" checked={todosMarcados} onCheckedChange={(v) => toggleTodos(v === true)} />
                   </th>
-                  <th className="py-2 pr-3">N° REEBGVEXP</th>
-                  <th className="py-2 pr-3">Expediente</th>
-                  <th className="py-2 pr-3">Cliente</th>
-                  <th className="py-2 pr-3">Fecha generación</th>
+                  <th data-tabla-id className="py-2 px-3">N° REEBGVEXP</th>
+                  {ve("expediente") && <th className="py-2 px-3">Expediente</th>}
+                  {ve("cliente") && <th className="py-2 pr-3">Cliente</th>}
+                  {ve("fecha") && <th className="py-2 pr-3">Fecha generación</th>}
                   <th className="py-2 pr-3 text-right">Total</th>
-                  <th className="py-2 pr-3">Estado</th>
-                  <th className="py-2">Fecha de pago</th>
+                  {ve("estado") && <th className="py-2 pr-3">Estado</th>}
+                  {ve("fechaPago") && <th className="py-2 pr-5">Fecha de pago</th>}
                 </tr>
               </thead>
               <tbody>
                 {visibles.map((s) => (
-                  <tr key={s.expedienteId} className="border-b last:border-0 whitespace-nowrap">
-                    <td className="py-1.5 pr-3">
+                  <tr key={s.expedienteId} className="whitespace-nowrap">
+                    <td data-tabla-seleccion className="py-1.5">
                       <Checkbox aria-label={`Seleccionar ${s.numeroDoc}`} checked={seleccion.has(s.expedienteId)} onCheckedChange={(v) => toggle(s.expedienteId, v === true)} />
                     </td>
-                    <td className="py-1.5 pr-3 font-mono font-medium">{s.numeroDoc}</td>
-                    <td className="py-1.5 pr-3">
+                    <td data-tabla-id className="py-1.5 px-3 font-mono font-medium">{s.numeroDoc}</td>
+                    {ve("expediente") && <td className="py-1.5 px-3">
                        <Link to="/expedientes/$id" params={{ id: s.expedienteId }} className="expediente-numero hover:underline">
                         {s.expediente}
                       </Link>
-                    </td>
-                    <td className="py-1.5 pr-3 max-w-[260px] truncate" title={s.cliente}>{s.cliente}</td>
-                    <td className="py-1.5 pr-3">{fmtLocalDate(s.fecha)}</td>
+                    </td>}
+                    {ve("cliente") && <td className="py-1.5 pr-3 max-w-[260px] truncate" title={s.cliente}>{s.cliente}</td>}
+                    {ve("fecha") && <td className="py-1.5 pr-3">{fmtLocalDate(s.fecha)}</td>}
                     <td className="py-1.5 pr-3 text-right font-semibold">{fmtMoney(s.total)}</td>
-                    <td className="py-1.5 pr-3">
+                    {ve("estado") && <td className="py-1.5 pr-3">
                       <Badge variant={s.estado === "pagado" ? "secondary" : "destructive"} className="font-normal">
                         {s.estado === "pagado" ? "Pagado" : "Pendiente"}
                       </Badge>
-                    </td>
-                    <td className="py-1.5">{fmtLocalDate(s.fechaPago)}</td>
+                    </td>}
+                    {ve("fechaPago") && <td className="py-1.5 pr-5">{fmtLocalDate(s.fechaPago)}</td>}
                   </tr>
                 ))}
-                <tr className="border-t-2 bg-muted/50 font-semibold">
-                  <td className="py-2 pr-3 text-xs uppercase tracking-wide" colSpan={5}>Total pendiente</td>
+                <tr data-tabla-fila="total" className="font-semibold whitespace-nowrap">
+                  <td className="py-2 px-3 text-xs uppercase tracking-wide" colSpan={antesTotal}><span className="sticky left-3 inline-block">Total pendiente</span></td>
                   <td className="py-2 pr-3 text-right text-destructive">{fmtMoney(totales.pendiente)}</td>
-                  <td colSpan={2} />
+                  {despuesTotal > 0 && <td colSpan={despuesTotal} />}
                 </tr>
-                <tr className="bg-muted/50 font-semibold">
-                  <td className="py-2 pr-3 text-xs uppercase tracking-wide" colSpan={5}>Total pagado</td>
+                <tr data-tabla-fila="total" className="font-semibold whitespace-nowrap">
+                  <td className="py-2 px-3 text-xs uppercase tracking-wide" colSpan={antesTotal}><span className="sticky left-3 inline-block">Total pagado</span></td>
                   <td className="py-2 pr-3 text-right">{fmtMoney(totales.pagado)}</td>
-                  <td colSpan={2} />
+                  {despuesTotal > 0 && <td colSpan={despuesTotal} />}
                 </tr>
-                <tr className="border-t-2 bg-primary/10 font-bold">
-                  <td className="py-2 pr-3 text-xs uppercase tracking-wide" colSpan={5}>Total del período</td>
+                <tr data-tabla-fila="total" className="font-bold whitespace-nowrap">
+                  <td className="py-2 px-3 text-xs uppercase tracking-wide" colSpan={antesTotal}><span className="sticky left-3 inline-block">Total del período</span></td>
                   <td className="py-2 pr-3 text-right">{fmtMoney(totales.general)}</td>
-                  <td colSpan={2} />
+                  {despuesTotal > 0 && <td colSpan={despuesTotal} />}
                 </tr>
               </tbody>
             </table>
+            </ZonaTabla>
           )}
-        </CardContent>
-      </Card>
+        </ContenidoTabla>
+      </TarjetaTabla>
 
       <Dialog open={vistaPreviaPdf !== null} onOpenChange={(open) => { if (!open) setVistaPreviaPdf(null); }}>
         <DialogContent className="max-w-4xl w-[95vw] h-[85vh] flex flex-col p-0 gap-0" aria-describedby={undefined}>
@@ -475,6 +496,6 @@ function ReembolsosPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PaginaTabla>
   );
 }

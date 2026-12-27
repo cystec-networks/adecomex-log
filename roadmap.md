@@ -325,4 +325,5 @@
 - [x] Detalle de Mercancía: producto fijo a la izquierda, acciones fijas a la derecha con sombra suave, encabezado y Totales visibles.
 - [x] Pieza común para tablas interiores y migración de 16 tablas (Expediente, Permiso VUCE, productos de compras, clasificación de factura, Recepción y Logística).
 - [x] Estándar anotado en las reglas y prueba que vigila cada tabla; medición con zoom real 125 % (1093 × 504 CSS px), sin publicar.
-- [ ] Listados de página sin la zona común (Clientes, Cotizaciones, Órdenes, Almacén, etc.): pendiente de que Francisco apruebe el tramo.
+- [x] Tramo 4 (27/12): Clientes, Cotizaciones, Órdenes, Almacén, Honorarios y Reembolsos en la pieza común, con identificación fija a la izquierda; medido con zoom real 125 % (1093 × 504 CSS px), sin publicar.
+- [ ] Listados aún sin la zona común (Logística, RR. HH., catálogos): pendiente de que Francisco apruebe otro tramo.

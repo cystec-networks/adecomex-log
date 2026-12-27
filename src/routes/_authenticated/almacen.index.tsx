@@ -10,7 +10,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardTitle } from "@/components/ui/card";
+import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
+import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
+import type { ColumnaTabla } from "@/lib/tabla-columnas";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PackageMinus, Warehouse, ExternalLink } from "lucide-react";
@@ -31,6 +34,21 @@ export const Route = createFileRoute("/_authenticated/almacen/")({
   }),
 });
 
+/** Producto y Acciones siempre a la vista; el resto lo elige cada persona con «Columnas». */
+const COLUMNAS = [
+  { id: "almacen", etiqueta: "Almacén" },
+  { id: "producto", etiqueta: "Producto", fija: true },
+  { id: "expediente", etiqueta: "Expediente" },
+  { id: "cliente", etiqueta: "Cliente" },
+  { id: "pais", etiqueta: "País de Origen" },
+  { id: "cantidad", etiqueta: "Cantidad" },
+  { id: "disponible", etiqueta: "Disponible" },
+  { id: "costo", etiqueta: "Costo Unit." },
+  { id: "costoVenta", etiqueta: "Costo de Venta" },
+  { id: "valor", etiqueta: "Valor en Stock" },
+  { id: "acciones", etiqueta: "Acciones", fija: true },
+] as const satisfies readonly ColumnaTabla[];
+
 const nf = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function AlmacenPage() {
@@ -42,6 +60,8 @@ function AlmacenPage() {
   const [almacenFiltro, setAlmacenFiltro] = useState<string>("todos");
   const [clienteFiltro, setClienteFiltro] = useState("");
   const [soloExistencia, setSoloExistencia] = useState(true);
+  const columnas = useColumnasTabla(user?.id, "almacen-existencias", COLUMNAS);
+  const { ve } = columnas;
 
   const { data: almacenes } = useQuery({
     queryKey: ["almacenes"],
@@ -115,7 +135,7 @@ function AlmacenPage() {
   });
 
   return (
-    <div className="p-4 md:p-6 space-y-4">
+    <PaginaTabla className="p-4">
       <MarcoEncabezado>
         <h1 className="text-xl font-display font-bold flex items-center gap-2">
           <Warehouse className="h-5 w-5 text-primary" /> Existencias
@@ -125,54 +145,53 @@ function AlmacenPage() {
         </p>
       </MarcoEncabezado>
 
-      <Card>
-        <CardHeader className="pb-3 border-b flex-row items-center justify-between gap-3 flex-wrap">
-          <CardTitle className="text-sm font-semibold uppercase tracking-wide text-primary">Inventario</CardTitle>
-          <div className="flex items-center gap-2 flex-wrap">
-            <Select value={almacenFiltro} onValueChange={setAlmacenFiltro}>
-              <SelectTrigger className="h-8 w-52 text-xs"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todos los almacenes</SelectItem>
-                {(almacenes ?? []).map((a: any) => (
-                  <SelectItem key={a.id} value={a.id}>{a.nombre}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <SearchInput
-              className="h-8 w-60"
-              inputClassName="h-8 text-xs"
-              aria-label="Filtrar por cliente o Expediente"
-              placeholder="Filtrar por cliente o Expediente…"
-              value={clienteFiltro}
-              onValueChange={setClienteFiltro}
-            />
-            <div className="flex items-center gap-2">
-              <Switch id="solo-exist" checked={soloExistencia} onCheckedChange={setSoloExistencia} />
-              <Label htmlFor="solo-exist" className="text-xs">Solo con existencia</Label>
-            </div>
+      <TarjetaTabla>
+        <BarraTabla>
+          <CardTitle className="flex-1 min-w-[100px] whitespace-nowrap text-sm font-semibold uppercase tracking-wide text-primary">Inventario</CardTitle>
+          <Select value={almacenFiltro} onValueChange={setAlmacenFiltro}>
+            <SelectTrigger className="h-8 w-52 text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos los almacenes</SelectItem>
+              {(almacenes ?? []).map((a: any) => (
+                <SelectItem key={a.id} value={a.id}>{a.nombre}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <SearchInput
+            className="h-8 w-60"
+            inputClassName="h-8 text-xs"
+            aria-label="Filtrar por cliente o Expediente"
+            placeholder="Filtrar por cliente o Expediente…"
+            value={clienteFiltro}
+            onValueChange={setClienteFiltro}
+          />
+          <div className="flex items-center gap-2">
+            <Switch id="solo-exist" checked={soloExistencia} onCheckedChange={setSoloExistencia} />
+            <Label htmlFor="solo-exist" className="text-xs">Solo con existencia</Label>
           </div>
-        </CardHeader>
-        <CardContent className="pt-4 overflow-x-auto">
+          <ColumnasTablaMenu {...columnas} />
+        </BarraTabla>
+        <ContenidoTabla className="p-0">
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Cargando…</p>
+            <p className="px-4 py-6 text-sm text-muted-foreground">Cargando…</p>
           ) : filas.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No hay existencias con los filtros actuales.</p>
+            <p className="px-4 py-6 text-sm text-muted-foreground">No hay existencias con los filtros actuales.</p>
           ) : (
-            <>
+            <ZonaTabla aria-label="Existencias de almacén">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b text-left text-muted-foreground">
-                    <th className="py-2 pr-2">Almacén</th>
-                    <th className="py-2 px-2">Producto</th>
-                    <th className="py-2 px-2">Expediente</th>
-                    <th className="py-2 px-2">Cliente</th>
-                    <th className="py-2 px-2">País de Origen</th>
-                    <th className="py-2 px-2 text-right">Cantidad</th>
-                    <th className="py-2 px-2 text-right">Disponible</th>
-                    <th className="py-2 px-2 text-right">Costo Unit.</th>
-                    <th className="py-2 px-2 text-right">Costo de Venta</th>
-                    <th className="py-2 px-2 text-right">Valor en Stock</th>
-                    <th className="py-2 pl-2 text-right">Acciones</th>
+                  <tr className="text-left text-muted-foreground">
+                    {ve("almacen") && <th className="py-2 px-3 whitespace-nowrap">Almacén</th>}
+                    <th data-tabla-id className="py-2 px-3 whitespace-nowrap">Producto</th>
+                    {ve("expediente") && <th className="py-2 px-2 whitespace-nowrap">Expediente</th>}
+                    {ve("cliente") && <th className="py-2 px-2 whitespace-nowrap">Cliente</th>}
+                    {ve("pais") && <th className="py-2 px-2 whitespace-nowrap">País de Origen</th>}
+                    {ve("cantidad") && <th className="py-2 px-2 text-right whitespace-nowrap">Cantidad</th>}
+                    {ve("disponible") && <th className="py-2 px-2 text-right whitespace-nowrap">Disponible</th>}
+                    {ve("costo") && <th className="py-2 px-2 text-right whitespace-nowrap">Costo Unit.</th>}
+                    {ve("costoVenta") && <th className="py-2 px-2 text-right whitespace-nowrap">Costo de Venta</th>}
+                    {ve("valor") && <th className="py-2 px-2 text-right whitespace-nowrap">Valor en Stock</th>}
+                    <th data-tabla-acciones className="py-2 text-right">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -180,13 +199,13 @@ function AlmacenPage() {
                     const disp = Number(r.cantidad_disponible) || 0;
                     const cu = Number(r.costo_unitario_real) || 0;
                     return (
-                      <tr key={r.id} className="border-b last:border-0">
-                        <td className="py-2 pr-2">{r.almacenes?.nombre ?? "—"}</td>
-                        <td className="py-2 px-2 max-w-[220px]">
-                          <div className="font-medium truncate">{r.producto}</div>
+                      <tr key={r.id}>
+                        {ve("almacen") && <td className="py-2 px-3 whitespace-nowrap">{r.almacenes?.nombre ?? "—"}</td>}
+                        <td data-tabla-id className="py-2 px-3 max-w-[220px]">
+                          <div className="font-medium truncate" title={r.producto ?? undefined}>{r.producto}</div>
                           <div className="text-muted-foreground">{r.codigo_arancelario ?? "—"}</div>
                         </td>
-                        <td className="py-2 px-2">
+                        {ve("expediente") && <td className="py-2 px-2 whitespace-nowrap">
                           {r.expedientes?.id ? (
                             <Link
                               to="/expedientes/$id"
@@ -196,15 +215,15 @@ function AlmacenPage() {
                               {r.expedientes.numero} <ExternalLink className="h-3 w-3" />
                             </Link>
                           ) : "—"}
-                        </td>
-                        <td className="py-2 px-2">{r.expedientes?.clientes?.nombre ?? "—"}</td>
-                        <td className="py-2 px-2">{r.pais_origen ?? "—"}</td>
-                        <td className="py-2 px-2 text-right">{nf(Number(r.cantidad) || 0)} {r.unidad ?? ""}</td>
-                        <td className="py-2 px-2 text-right font-medium">{nf(disp)}</td>
-                        <td className="py-2 px-2 text-right">{nf(cu)}</td>
-                        <td className="py-2 px-2 text-right">{r.costo_venta_unitario == null ? "—" : nf(Number(r.costo_venta_unitario))}</td>
-                        <td className="py-2 px-2 text-right font-medium tabular-nums">{nf(disp * cu)}</td>
-                        <td className="py-2 pl-2 text-right">
+                        </td>}
+                        {ve("cliente") && <td className="py-2 px-2 max-w-[220px] truncate" title={r.expedientes?.clientes?.nombre ?? undefined}>{r.expedientes?.clientes?.nombre ?? "—"}</td>}
+                        {ve("pais") && <td className="py-2 px-2 whitespace-nowrap">{r.pais_origen ?? "—"}</td>}
+                        {ve("cantidad") && <td className="py-2 px-2 text-right whitespace-nowrap">{nf(Number(r.cantidad) || 0)} {r.unidad ?? ""}</td>}
+                        {ve("disponible") && <td className="py-2 px-2 text-right font-medium whitespace-nowrap">{nf(disp)}</td>}
+                        {ve("costo") && <td className="py-2 px-2 text-right whitespace-nowrap">{nf(cu)}</td>}
+                        {ve("costoVenta") && <td className="py-2 px-2 text-right whitespace-nowrap">{r.costo_venta_unitario == null ? "—" : nf(Number(r.costo_venta_unitario))}</td>}
+                        {ve("valor") && <td className="py-2 px-2 text-right font-medium tabular-nums whitespace-nowrap">{nf(disp * cu)}</td>}
+                        <td data-tabla-acciones className="py-2 text-right">
                           {puedeSalida && disp > 0 && (
                             <Button variant="outline" size="sm" onClick={() => abrirSalida(r)}>
                               <PackageMinus className="h-4 w-4 mr-1" /> Registrar salida
@@ -214,15 +233,17 @@ function AlmacenPage() {
                       </tr>
                     );
                   })}
+                  <tr data-tabla-fila="total">
+                    <td colSpan={columnas.cantidad} className="py-2 px-3">
+                      <div className="tabla-grupo-contenido text-right text-sm font-semibold">Valor total en stock: US$ {nf(valorTotal)}</div>
+                    </td>
+                  </tr>
                 </tbody>
               </table>
-              <div className="mt-3 text-right text-sm font-semibold">
-                Valor total en stock: US$ {nf(valorTotal)}
-              </div>
-            </>
+            </ZonaTabla>
           )}
-        </CardContent>
-      </Card>
+        </ContenidoTabla>
+      </TarjetaTabla>
 
       <Dialog open={!!salida} onOpenChange={(v) => !v && setSalida(null)}>
         <DialogContent>
@@ -260,6 +281,6 @@ function AlmacenPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PaginaTabla>
   );
 }

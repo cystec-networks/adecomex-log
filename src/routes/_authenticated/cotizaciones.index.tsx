@@ -6,7 +6,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardTitle } from "@/components/ui/card";
+import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
+import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
+import type { ColumnaTabla } from "@/lib/tabla-columnas";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -18,12 +21,26 @@ import { Fragment, useEffect, useState } from "react";
 import { toast } from "@/lib/avisos";
 import { parseLocalDate, fmtLocalDate } from "@/lib/dates";
 import { BadgeVigencia } from "@/components/badge-vigencia";
-import { useMyRoles } from "@/lib/auth-hooks";
+import { useMyRoles, useCurrentUser } from "@/lib/auth-hooks";
 import {
   COTIZACION_ESTADOS, COTIZACION_ESTADO_CLASS, cotizacionEstadoLabel,
 } from "@/lib/estados-cotizacion";
 import { useGruposColapsados, EstadoDivider } from "@/lib/grupos-colapsados";
 
+/** Número y Acciones siempre a la vista; el resto lo elige cada persona con «Columnas». */
+const COLUMNAS = [
+  { id: "numero", etiqueta: "Número", fija: true },
+  { id: "cliente", etiqueta: "Cliente" },
+  { id: "vendedor", etiqueta: "Gestor de Compra" },
+  { id: "producto", etiqueta: "Detalles del producto" },
+  { id: "origen", etiqueta: "Origen" },
+  { id: "destino", etiqueta: "Destino" },
+  { id: "tarifa", etiqueta: "Tarifa" },
+  { id: "emision", etiqueta: "Emisión" },
+  { id: "vigencia", etiqueta: "Vigencia" },
+  { id: "estado", etiqueta: "Estado" },
+  { id: "acciones", etiqueta: "Acciones", fija: true },
+] as const satisfies readonly ColumnaTabla[];
 
 export const Route = createFileRoute("/_authenticated/cotizaciones/")({
   head: () => ({ meta: [
@@ -51,6 +68,9 @@ function Cotizaciones() {
   const [q, setQ] = useState("");
   const [estado, setEstado] = useState<string>("todas");
   const [toTrash, setToTrash] = useState<{ id: string; numero: string } | null>(null);
+  const { user: usuarioActual } = useCurrentUser();
+  const columnas = useColumnasTabla(usuarioActual?.id, "cotizaciones", COLUMNAS);
+  const { ve } = columnas;
 
   // Expiración automática al abrir el listado
   useEffect(() => {
@@ -170,12 +190,12 @@ function Cotizaciones() {
 
   const isActive = (k: SortKey) => !!sort && sort.key === k;
   const isDefault = (k: SortKey) => !sort && k === "fecha_vigencia";
-  const Th = ({ k, children, className = "" }: { k: SortKey; children: React.ReactNode; className?: string }) => {
+  const Th = ({ k, children, className = "", fijo = false }: { k: SortKey; children: React.ReactNode; className?: string; fijo?: boolean }) => {
     const active = isActive(k);
     const def = isDefault(k);
     const icon = active ? (sort!.dir === "asc" ? "▲" : "▼") : def ? "▲" : "↕";
     return (
-      <th className={`text-left ${className}`}>
+      <th data-tabla-id={fijo ? "" : undefined} className={`text-left whitespace-nowrap py-2 ${className}`}>
         <button
           type="button"
           onClick={() => toggleSort(k)}
@@ -189,7 +209,7 @@ function Cotizaciones() {
   };
 
   return (
-    <div className="p-6 space-y-6 max-w-[1600px] mx-auto">
+    <PaginaTabla className="mx-auto w-full max-w-[1600px] p-4">
       <MarcoEncabezado className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold">Cotizaciones de Compras</h1>
@@ -200,11 +220,11 @@ function Cotizaciones() {
         )}
       </MarcoEncabezado>
 
-      <Card>
-        <CardHeader className="flex-row items-center gap-3">
-          <CardTitle className="text-base flex-1">{filtered.length} cotizaciones</CardTitle>
+      <TarjetaTabla>
+        <BarraTabla>
+          <CardTitle className="text-base flex-1 min-w-[120px] whitespace-nowrap">{filtered.length} cotizaciones</CardTitle>
           <Select value={estado} onValueChange={setEstado}>
-            <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-8 w-44"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="todas">Todos los estados</SelectItem>
               {COTIZACION_ESTADOS.map((e) => (
@@ -212,96 +232,99 @@ function Cotizaciones() {
               ))}
             </SelectContent>
           </Select>
-          <SearchInput placeholder="Buscar…" value={q} onValueChange={setQ} className="max-w-xs" />
-        </CardHeader>
-        <CardContent className="p-0 overflow-auto max-h-[70vh]">
-          <table className="w-full text-sm">
-            <thead className="sticky-table-header text-xs text-muted-foreground border-b bg-muted/30">
-              <tr>
-                <Th k="numero" className="px-4 py-2">Número</Th>
-                <Th k="cliente">Cliente</Th>
-                <Th k="vendedor">Gestor de Compra</Th>
-                <Th k="detalle_producto">Detalles del producto</Th>
-                <Th k="origen">Origen</Th>
-                <Th k="destino">Destino</Th>
-                <Th k="tarifa_propuesta">Tarifa</Th>
-                <Th k="fecha_emision">Emisión</Th>
-                <Th k="fecha_vigencia">Vigencia</Th>
-                <Th k="estado">Estado</Th>
-                <th className="text-right px-4 py-2 text-xs uppercase text-muted-foreground">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {grupos.map(([est, rows]) => (
-                <Fragment key={est}>
-                  <EstadoDivider
-                    colSpan={11}
-                    count={rows.length}
-                    colapsado={esColapsado(est)}
-                    onToggle={() => toggleGrupo(est)}
-                    label={
-                      <Badge className={COTIZACION_ESTADO_CLASS[est] ?? "bg-muted text-muted-foreground border-transparent"}>
-                        {cotizacionEstadoLabel(est)}
-                      </Badge>
-                    }
-                  />
-                  {!esColapsado(est) && rows.map((c: any) => (
-                    <tr key={c.id} className="border-b last:border-0 hover:bg-muted/40">
-                      <td className="px-4 py-2 font-medium">
-                        <Link to="/cotizaciones/$id" params={{ id: c.id }} className="hover:underline text-primary">{c.numero}</Link>
-                      </td>
-                      <td>{c.clientes?.nombre ?? "—"}</td>
-                      <td className="text-muted-foreground">{nombreVendedor(c.vendedor_id)}</td>
-                      <td className="text-muted-foreground">
-                        {(c.cotizacion_productos?.[0]?.detalle_producto ?? "—")}
-                        {(c.cotizacion_productos?.length ?? 0) > 1 && ` +${c.cotizacion_productos.length - 1} más`}
-                      </td>
-                      <td>{c.origen ?? "—"}</td>
-                      <td>{c.destino ?? "—"}</td>
-                      <td className="tabular-nums">
-                        {c.tarifa_propuesta != null
-                          ? `${c.moneda ?? "USD"} ${Number(c.tarifa_propuesta).toLocaleString("es-DO", { minimumFractionDigits: 2 })}`
-                          : "—"}
-                      </td>
-                      <td className="text-xs">{fmtLocalDate(c.fecha_emision)}</td>
-                      <td><BadgeVigencia fecha={c.fecha_vigencia} /></td>
-                      <td>
-                        <Badge className={COTIZACION_ESTADO_CLASS[c.estado] ?? "bg-muted text-muted-foreground border-transparent"}>
-                          {cotizacionEstadoLabel(c.estado)}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-2 text-right whitespace-nowrap">
-                        {canEdit && (
-                          <span className="inline-flex items-center gap-2">
-                          <Button asChild variant="ghost" size="sm" title="Editar/Modificar" aria-label={`Editar cotización ${c.numero}`}>
-                            <Link to="/cotizaciones/$id" params={{ id: c.id }}>
-                              <Pencil className="h-4 w-4" />
-                            </Link>
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-destructive hover:text-destructive"
-                            onClick={() => setToTrash({ id: c.id, numero: c.numero })}
-                            title="Mover a la papelera"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                          </span>
-                        )}
-                      </td>
-                    </tr>
+          <SearchInput placeholder="Buscar…" value={q} onValueChange={setQ} className="h-8 min-w-0 max-w-xs flex-1 basis-32" inputClassName="h-8" />
+          <ColumnasTablaMenu {...columnas} />
+        </BarraTabla>
+        <ContenidoTabla className="p-0">
+          {filtered.length === 0 ? (
+            <div className="px-4 py-8 text-center text-sm text-muted-foreground"><ListadoSinResultados busqueda={q} filtrosActivos={estado !== "todas" || sinConvertir} onLimpiarBusqueda={() => setQ("")} onLimpiarFiltros={() => { setEstado("todas"); if (sinConvertir) void navigate({ search: {} }); }} mensajeVacio="Sin cotizaciones." /></div>
+          ) : (
+            <ZonaTabla aria-label="Cotizaciones de Compras">
+              <table className="w-full text-sm">
+                <thead className="text-xs text-muted-foreground">
+                  <tr>
+                    <Th k="numero" className="px-4" fijo>Número</Th>
+                    {ve("cliente") && <Th k="cliente" className="px-3">Cliente</Th>}
+                    {ve("vendedor") && <Th k="vendedor" className="px-3">Gestor de Compra</Th>}
+                    {ve("producto") && <Th k="detalle_producto" className="px-3">Detalles del producto</Th>}
+                    {ve("origen") && <Th k="origen" className="px-3">Origen</Th>}
+                    {ve("destino") && <Th k="destino" className="px-3">Destino</Th>}
+                    {ve("tarifa") && <Th k="tarifa_propuesta" className="px-3">Tarifa</Th>}
+                    {ve("emision") && <Th k="fecha_emision" className="px-3">Emisión</Th>}
+                    {ve("vigencia") && <Th k="fecha_vigencia" className="px-3">Vigencia</Th>}
+                    {ve("estado") && <Th k="estado" className="px-3">Estado</Th>}
+                    <th data-tabla-acciones className="text-right py-2 text-xs uppercase text-muted-foreground">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {grupos.map(([est, rows]) => (
+                    <Fragment key={est}>
+                      <EstadoDivider
+                        colSpan={columnas.cantidad}
+                        count={rows.length}
+                        colapsado={esColapsado(est)}
+                        onToggle={() => toggleGrupo(est)}
+                        label={
+                          <Badge className={COTIZACION_ESTADO_CLASS[est] ?? "bg-muted text-muted-foreground border-transparent"}>
+                            {cotizacionEstadoLabel(est)}
+                          </Badge>
+                        }
+                      />
+                      {!esColapsado(est) && rows.map((c: any) => {
+                        const detalle = `${c.cotizacion_productos?.[0]?.detalle_producto ?? "—"}${(c.cotizacion_productos?.length ?? 0) > 1 ? ` +${c.cotizacion_productos.length - 1} más` : ""}`;
+                        return (
+                        <tr key={c.id} className="hover:bg-muted/40">
+                          <td data-tabla-id className="px-4 py-2 font-medium whitespace-nowrap">
+                            <Link to="/cotizaciones/$id" params={{ id: c.id }} className="hover:underline text-primary">{c.numero}</Link>
+                          </td>
+                          {ve("cliente") && <td className="px-3 py-2 max-w-[220px] truncate" title={c.clientes?.nombre ?? undefined}>{c.clientes?.nombre ?? "—"}</td>}
+                          {ve("vendedor") && <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{nombreVendedor(c.vendedor_id)}</td>}
+                          {ve("producto") && <td className="px-3 py-2 max-w-[260px] truncate text-muted-foreground" title={detalle}>{detalle}</td>}
+                          {ve("origen") && <td className="px-3 py-2 whitespace-nowrap">{c.origen ?? "—"}</td>}
+                          {ve("destino") && <td className="px-3 py-2 whitespace-nowrap">{c.destino ?? "—"}</td>}
+                          {ve("tarifa") && <td className="px-3 py-2 whitespace-nowrap tabular-nums">
+                            {c.tarifa_propuesta != null
+                              ? `${c.moneda ?? "USD"} ${Number(c.tarifa_propuesta).toLocaleString("es-DO", { minimumFractionDigits: 2 })}`
+                              : "—"}
+                          </td>}
+                          {ve("emision") && <td className="px-3 py-2 whitespace-nowrap text-xs">{fmtLocalDate(c.fecha_emision)}</td>}
+                          {ve("vigencia") && <td className="px-3 py-2 whitespace-nowrap"><BadgeVigencia fecha={c.fecha_vigencia} /></td>}
+                          {ve("estado") && <td className="px-3 py-2 whitespace-nowrap">
+                            <Badge className={COTIZACION_ESTADO_CLASS[c.estado] ?? "bg-muted text-muted-foreground border-transparent"}>
+                              {cotizacionEstadoLabel(c.estado)}
+                            </Badge>
+                          </td>}
+                          <td data-tabla-acciones className="py-2 text-right whitespace-nowrap">
+                            {canEdit && (
+                              <span className="inline-flex items-center gap-2">
+                              <Button asChild variant="ghost" size="sm" title="Editar/Modificar" aria-label={`Editar cotización ${c.numero}`}>
+                                <Link to="/cotizaciones/$id" params={{ id: c.id }}>
+                                  <Pencil className="h-4 w-4" />
+                                </Link>
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-destructive hover:text-destructive"
+                                onClick={() => setToTrash({ id: c.id, numero: c.numero })}
+                                title="Mover a la papelera"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                        );
+                      })}
+                    </Fragment>
                   ))}
-                </Fragment>
-              ))}
-              {filtered.length === 0 && (
-
-                <tr><td colSpan={11} className="px-4 py-8 text-center text-muted-foreground"><ListadoSinResultados busqueda={q} filtrosActivos={estado !== "todas" || sinConvertir} onLimpiarBusqueda={() => setQ("")} onLimpiarFiltros={() => { setEstado("todas"); if (sinConvertir) void navigate({ search: {} }); }} mensajeVacio="Sin cotizaciones." /></td></tr>
-              )}
-            </tbody>
-          </table>
-        </CardContent>
-      </Card>
+                </tbody>
+              </table>
+            </ZonaTabla>
+          )}
+        </ContenidoTabla>
+      </TarjetaTabla>
 
       <AlertDialog open={!!toTrash} onOpenChange={(o) => !o && setToTrash(null)}>
         <AlertDialogContent>
@@ -323,6 +346,6 @@ function Cotizaciones() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </PaginaTabla>
   );
 }

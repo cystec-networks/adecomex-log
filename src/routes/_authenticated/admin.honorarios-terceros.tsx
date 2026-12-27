@@ -9,7 +9,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type * as XLSXNS from "xlsx";
 import { toast } from "@/lib/avisos";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardDescription, CardTitle } from "@/components/ui/card";
+import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
+import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
+import type { ColumnaTabla } from "@/lib/tabla-columnas";
+import { useCurrentUser } from "@/lib/auth-hooks";
 import { BarraAcciones, AccionBarra } from "@/components/barra-acciones";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -26,6 +30,18 @@ import { buildEstadoCuentaHonorariosPdf } from "@/lib/pdf-solicitud-reembolso";
 import { fmtLocalDate, parseLocalDate } from "@/lib/dates";
 
 const CONCEPTO_HONORARIOS = "Honorarios de terceros";
+
+/** Expediente, Monto y Estado siempre a la vista; el resto lo elige cada persona con «Columnas». */
+const COLUMNAS = [
+  { id: "fecha", etiqueta: "Fecha del gasto" },
+  { id: "proveedor", etiqueta: "Proveedor" },
+  { id: "expediente", etiqueta: "Expediente", fija: true },
+  { id: "cliente", etiqueta: "Cliente" },
+  { id: "declaracion", etiqueta: "Declaración" },
+  { id: "monto", etiqueta: "Monto", fija: true },
+  { id: "estado", etiqueta: "Estado", fija: true },
+  { id: "fechaPago", etiqueta: "Fecha de pago" },
+] as const satisfies readonly ColumnaTabla[];
 
 export const Route = createFileRoute("/_authenticated/admin/honorarios-terceros")({
   ssr: false,
@@ -102,6 +118,12 @@ function HonorariosPage() {
   const [proveedor, setProveedor] = useState("todos");
   const [busqueda, setBusqueda] = useState("");
   const [estadoFiltro, setEstadoFiltro] = useState<"todos" | "pendiente" | "pagado">("todos");
+  const { user: usuarioActual } = useCurrentUser();
+  const columnas = useColumnasTabla(usuarioActual?.id, "honorarios-terceros", COLUMNAS);
+  const { ve } = columnas;
+  /** Celdas antes y después de Monto (la casilla de selección cuenta), para las filas de totales. */
+  const antesMonto = 2 + (["fecha", "proveedor", "cliente", "declaracion"] as const).filter((c) => ve(c)).length;
+  const despuesMonto = ve("fechaPago") ? 2 : 1;
 
   const { desde, hasta } = useMemo(() => {
     if (modo === "semana") { const l = lunesDe(ancla); return { desde: l, hasta: addDays(l, 6) }; }
@@ -325,7 +347,7 @@ function HonorariosPage() {
   };
 
   return (
-    <div className="p-4 md:p-6 space-y-4">
+    <PaginaTabla className="p-4">
       <MarcoEncabezado className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="font-display text-2xl font-bold">Honorarios de Terceros</h1>
@@ -363,9 +385,8 @@ function HonorariosPage() {
         </div>
       )}
 
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+      <TarjetaTabla>
+        <BarraTabla className="justify-between">
             <Tabs value={modo} onValueChange={(v) => setModo(v as Modo)}>
               <TabsList>
                 <TabsTrigger value="semana">Semana</TabsTrigger>
@@ -397,10 +418,11 @@ function HonorariosPage() {
                 frecuentes={<AccionBarra nombre="Exportar a Excel" icono={Download} soloIcono onClick={exportExcel} disabled={visibles.length === 0} />}
                 secundarias={<AccionBarra nombre={generandoPdf ? "Generando…" : "Estado de cuenta PDF"} icono={FileText} onClick={exportEstadoCuenta} disabled={generandoPdf || pendientesVisibles.length === 0} />}
               />
+              <ColumnasTablaMenu {...columnas} />
             </div>
-          </div>
-          <CardTitle className="pt-2 text-base">{etiquetaPeriodo}</CardTitle>
-          <div className="flex flex-wrap items-center gap-3">
+        </BarraTabla>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-3 py-1.5">
+            <CardTitle className="text-base">{etiquetaPeriodo}</CardTitle>
             <CardDescription>{visibles.length} honorario(s)</CardDescription>
             {seleccionPendientes.length > 0 && (
               <Button size="sm" disabled={guardando} onClick={() => { setIdsEdicionFila(null); setDestinoPago("pagado"); setFechaPago(hoyPago()); setDlgPago(true); }}>
@@ -413,45 +435,45 @@ function HonorariosPage() {
               </Button>
             )}
           </div>
-        </CardHeader>
-        <CardContent className="overflow-x-auto">
+        <ContenidoTabla className="p-0">
           {isLoading ? (
             <div className="py-8 text-center text-muted-foreground">Cargando…</div>
           ) : visibles.length === 0 ? (
             <div className="py-8 text-center text-muted-foreground"><ListadoSinResultados busqueda={busqueda} filtrosActivos={proveedor !== "todos" || estadoFiltro !== "todos"} onLimpiarBusqueda={() => setBusqueda("")} onLimpiarFiltros={() => { setProveedor("todos"); setEstadoFiltro("todos"); }} mensajeVacio="No hay honorarios de terceros en este período." /></div>
           ) : (
+            <ZonaTabla aria-label="Honorarios de terceros">
             <TooltipProvider delayDuration={200}>
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
-                  <th className="py-2 pr-3 w-8"><Checkbox aria-label="Seleccionar todos" checked={todosMarcados} onCheckedChange={(v) => toggleTodos(v === true)} /></th>
-                  <th className="py-2 pr-3">Fecha del gasto</th>
-                  <th className="py-2 pr-3">Proveedor</th>
-                  <th className="py-2 pr-3">Expediente</th>
-                  <th className="py-2 pr-3">Cliente</th>
-                  <th className="py-2 pr-3">Declaración</th>
+                <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground whitespace-nowrap">
+                  <th data-tabla-seleccion className="py-2"><Checkbox aria-label="Seleccionar todos" checked={todosMarcados} onCheckedChange={(v) => toggleTodos(v === true)} /></th>
+                  {ve("fecha") && <th className="py-2 px-3">Fecha del gasto</th>}
+                  {ve("proveedor") && <th className="py-2 pr-3">Proveedor</th>}
+                  <th data-tabla-id className="py-2 px-3">Expediente</th>
+                  {ve("cliente") && <th className="py-2 px-3">Cliente</th>}
+                  {ve("declaracion") && <th className="py-2 pr-3">Declaración</th>}
                   <th className="py-2 pr-3 text-right">Monto</th>
                   <th className="py-2 pr-3">Estado</th>
-                  <th className="py-2">Fecha de pago</th>
+                  {ve("fechaPago") && <th className="py-2 pr-5">Fecha de pago</th>}
                 </tr>
               </thead>
               <tbody>
                 {filas.map((fila) => {
                   const renderIndividual = (s: Honorario, detalle = false) => (
-                  <tr key={s.id} className={`border-b last:border-0 whitespace-nowrap ${detalle ? "bg-muted/30" : ""}`}>
-                    <td className="py-1.5 pr-3"><Checkbox aria-label={`Seleccionar gasto ${s.expediente} ${fmtLocalDate(s.fecha)} ${fmtMoney(s.monto)}`} checked={seleccion.has(s.id)} onCheckedChange={(v) => toggle(s.id, v === true)} /></td>
-                    <td className="py-1.5 pr-3">{fmtLocalDate(s.fecha)}</td>
-                    <td className="py-1.5 pr-3 max-w-[180px] truncate" title={s.proveedor}>{s.proveedor}</td>
-                    <td className="py-1.5 pr-3">
+                  <tr key={s.id} data-tabla-fila={detalle ? "detalle" : undefined} className="whitespace-nowrap">
+                    <td data-tabla-seleccion className="py-1.5"><Checkbox aria-label={`Seleccionar gasto ${s.expediente} ${fmtLocalDate(s.fecha)} ${fmtMoney(s.monto)}`} checked={seleccion.has(s.id)} onCheckedChange={(v) => toggle(s.id, v === true)} /></td>
+                    {ve("fecha") && <td className="py-1.5 px-3">{fmtLocalDate(s.fecha)}</td>}
+                    {ve("proveedor") && <td className="py-1.5 pr-3 max-w-[180px] truncate" title={s.proveedor}>{s.proveedor}</td>}
+                    <td data-tabla-id className="py-1.5 px-3">
                       <Link to="/expedientes/$id" params={{ id: s.expedienteId }} className="expediente-numero hover:underline">{s.expediente}</Link>
                     </td>
-                    <td className="py-1.5 pr-3 max-w-[170px] truncate" title={s.cliente}>{s.cliente}</td>
-                    <td className="py-1.5 pr-3"><CeldaDeclaracion h={s} /></td>
+                    {ve("cliente") && <td className="py-1.5 px-3 max-w-[170px] truncate" title={s.cliente}>{s.cliente}</td>}
+                    {ve("declaracion") && <td className="py-1.5 pr-3"><CeldaDeclaracion h={s} /></td>}
                     <td className="py-1.5 pr-3 text-right font-semibold">{fmtMoney(s.monto)}</td>
                     <td className="py-1.5 pr-3">
                       {selectorEstado([s], s.estado, `Estado del gasto ${s.expediente} ${fmtLocalDate(s.fecha)} ${fmtMoney(s.monto)}`)}
                     </td>
-                    <td className="py-1.5">{fmtLocalDate(s.fechaPago)}</td>
+                    {ve("fechaPago") && <td className="py-1.5 pr-5">{fmtLocalDate(s.fechaPago)}</td>}
                   </tr>
                   );
                   if (fila.tipo === "simple") return renderIndividual(fila.gasto);
@@ -464,13 +486,13 @@ function HonorariosPage() {
                   const ultimaFecha = fechas[fechas.length - 1];
                   return (
                     <Fragment key={fila.clave}>
-                      <tr className="border-b whitespace-nowrap hover:bg-muted/30">
-                        <td className="py-1.5 pr-3">
+                      <tr className="whitespace-nowrap hover:bg-muted/30">
+                        <td data-tabla-seleccion className="py-1.5">
                           <Checkbox aria-label={`Seleccionar grupo ${primero.expediente} ${fila.proveedor}`} checked={marcados === fila.gastos.length ? true : marcados > 0 ? "indeterminate" : false} onCheckedChange={(v) => toggleGrupo(fila.gastos, v === true)} />
                         </td>
-                        <td className="py-1.5 pr-3">{fmtLocalDate(primeraFecha)}{primeraFecha !== ultimaFecha && ` – ${fmtLocalDate(ultimaFecha)}`}</td>
-                        <td className="py-1.5 pr-3 max-w-[180px] truncate" title={fila.proveedor}>{fila.proveedor}</td>
-                        <td className="py-1.5 pr-3">
+                        {ve("fecha") && <td className="py-1.5 px-3">{fmtLocalDate(primeraFecha)}{primeraFecha !== ultimaFecha && ` – ${fmtLocalDate(ultimaFecha)}`}</td>}
+                        {ve("proveedor") && <td className="py-1.5 pr-3 max-w-[180px] truncate" title={fila.proveedor}>{fila.proveedor}</td>}
+                        <td data-tabla-id className="py-1.5 px-3">
                           <div className="flex items-center gap-1">
                             <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label={`${abierto ? "Contraer" : "Expandir"} honorarios ${primero.expediente} ${fila.proveedor}`} title={abierto ? "Contraer detalle" : "Ver detalle de gastos"} aria-expanded={abierto} onClick={() => setGruposAbiertos((prev) => ({ ...prev, [fila.clave]: !prev[fila.clave] }))}>
                               {abierto ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
@@ -479,37 +501,38 @@ function HonorariosPage() {
                             <Badge variant="outline" className="font-normal">{fila.gastos.length} gastos</Badge>
                           </div>
                         </td>
-                        <td className="py-1.5 pr-3 max-w-[170px] truncate" title={primero.cliente}>{primero.cliente}</td>
-                        <td className="py-1.5 pr-3"><CeldaDeclaracion h={primero} /></td>
+                        {ve("cliente") && <td className="py-1.5 px-3 max-w-[170px] truncate" title={primero.cliente}>{primero.cliente}</td>}
+                        {ve("declaracion") && <td className="py-1.5 pr-3"><CeldaDeclaracion h={primero} /></td>}
                         <td className="py-1.5 pr-3 text-right font-semibold">{fmtMoney(fila.total)}</td>
                         <td className="py-1.5 pr-3">{selectorEstado(fila.gastos, "pendiente", `Estado del grupo ${primero.expediente} ${fila.proveedor}`)}</td>
-                        <td className="py-1.5">—</td>
+                        {ve("fechaPago") && <td className="py-1.5 pr-5">—</td>}
                       </tr>
                       {abierto && fila.gastos.map((g) => renderIndividual(g, true))}
                     </Fragment>
                   );
                 })}
-                <tr className="border-t-2 bg-muted/50 font-semibold">
-                  <td className="py-2 pr-3 text-xs uppercase tracking-wide" colSpan={6}>Total pendiente</td>
+                <tr data-tabla-fila="total" className="font-semibold whitespace-nowrap">
+                  <td className="py-2 px-3 text-xs uppercase tracking-wide" colSpan={antesMonto}><span className="sticky left-3 inline-block">Total pendiente</span></td>
                   <td className="py-2 pr-3 text-right text-destructive">{fmtMoney(totales.pendiente)}</td>
-                  <td colSpan={2} />
+                  <td colSpan={despuesMonto} />
                 </tr>
-                <tr className="bg-muted/50 font-semibold">
-                  <td className="py-2 pr-3 text-xs uppercase tracking-wide" colSpan={6}>Total pagado</td>
+                <tr data-tabla-fila="total" className="font-semibold whitespace-nowrap">
+                  <td className="py-2 px-3 text-xs uppercase tracking-wide" colSpan={antesMonto}><span className="sticky left-3 inline-block">Total pagado</span></td>
                   <td className="py-2 pr-3 text-right">{fmtMoney(totales.pagado)}</td>
-                  <td colSpan={2} />
+                  <td colSpan={despuesMonto} />
                 </tr>
-                <tr className="border-t-2 bg-primary/10 font-bold">
-                  <td className="py-2 pr-3 text-xs uppercase tracking-wide" colSpan={6}>Total del período</td>
+                <tr data-tabla-fila="total" className="font-bold whitespace-nowrap">
+                  <td className="py-2 px-3 text-xs uppercase tracking-wide" colSpan={antesMonto}><span className="sticky left-3 inline-block">Total del período</span></td>
                   <td className="py-2 pr-3 text-right">{fmtMoney(totales.general)}</td>
-                  <td colSpan={2} />
+                  <td colSpan={despuesMonto} />
                 </tr>
               </tbody>
             </table>
             </TooltipProvider>
+            </ZonaTabla>
           )}
-        </CardContent>
-      </Card>
+        </ContenidoTabla>
+      </TarjetaTabla>
 
       <Dialog open={vistaPreviaPdf !== null} onOpenChange={(open) => { if (!open) setVistaPreviaPdf(null); }}>
         <DialogContent className="max-w-4xl w-[95vw] h-[85vh] flex flex-col p-0 gap-0" aria-describedby={undefined}>
@@ -549,6 +572,6 @@ function HonorariosPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PaginaTabla>
   );
 }

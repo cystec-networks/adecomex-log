@@ -7,7 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardTitle } from "@/components/ui/card";
+import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
+import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
+import type { ColumnaTabla } from "@/lib/tabla-columnas";
+import { useCurrentUser } from "@/lib/auth-hooks";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Pencil, AlertCircle } from "lucide-react";
@@ -26,6 +30,16 @@ export const Route = createFileRoute("/_authenticated/clientes")({
   component: Clientes,
 });
 
+/** Nombre y Acciones siempre a la vista; el resto lo elige cada persona con «Columnas». */
+const COLUMNAS = [
+  { id: "nombre", etiqueta: "Nombre", fija: true },
+  { id: "rnc", etiqueta: "RNC" },
+  { id: "contacto", etiqueta: "Contacto" },
+  { id: "email", etiqueta: "Email" },
+  { id: "telefono", etiqueta: "Teléfono" },
+  { id: "acciones", etiqueta: "Acciones", fija: true },
+] as const satisfies readonly ColumnaTabla[];
+
 const empty = { nombre: "", rnc: "", contacto: "", email: "", telefono: "", direccion: "", registrado_proindustria: false };
 
 function Clientes() {
@@ -36,6 +50,9 @@ function Clientes() {
   const [form, setForm] = useState<any>(empty);
   const [asignarCorreo, setAsignarCorreo] = useState(false);
   const [nuevoCorreo, setNuevoCorreo] = useState("");
+  const { user: usuarioActual } = useCurrentUser();
+  const columnas = useColumnasTabla(usuarioActual?.id, "clientes", COLUMNAS);
+  const { ve } = columnas;
 
   const { data: clientes } = useQuery({
     queryKey: ["clientes"],
@@ -91,7 +108,7 @@ function Clientes() {
   const isGen = editing?.correo_generado;
 
   return (
-    <div className="p-6 space-y-6 max-w-[1600px] mx-auto">
+    <PaginaTabla className="mx-auto w-full max-w-[1600px] p-4">
       <MarcoEncabezado className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold">Clientes</h1>
@@ -164,54 +181,58 @@ function Clientes() {
         </Dialog>
       </MarcoEncabezado>
 
-      <Card>
-        <CardHeader className="flex-row items-center justify-between">
-          <CardTitle className="text-base">{filtered.length} clientes</CardTitle>
-          <SearchInput placeholder="Buscar por nombre o RNC…" value={q} onValueChange={setQ} className="max-w-xs" />
-        </CardHeader>
-        <CardContent className="p-0 overflow-auto max-h-[70vh]">
-          <table className="w-full text-sm">
-            <thead className="sticky-table-header text-xs text-muted-foreground border-b bg-muted/30">
-              <tr>
-                <th className="text-left px-4 py-2">Nombre</th>
-                <th className="text-left">RNC</th>
-                <th className="text-left">Contacto</th>
-                <th className="text-left">Email</th>
-                <th className="text-left">Teléfono</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((c: any) => (
-                <tr key={c.id} className="border-b last:border-0 hover:bg-muted/40">
-                  <td className="px-4 py-2 font-medium">{c.nombre}{c.registrado_proindustria && <Badge variant="outline" className="ml-2 text-[10px] border-emerald-300 text-emerald-700">PROINDUSTRIA</Badge>}</td>
-                  <td className="text-muted-foreground">{c.rnc ?? "—"}</td>
-                  <td>{c.contacto ?? "—"}</td>
-                  <td>
-                    <div className="flex items-center gap-2">
-                      <span className={c.correo_generado ? "text-muted-foreground italic" : ""}>{c.email ?? "—"}</span>
-                      {c.correo_generado && (
-                        <Badge variant="outline" className="gap-1 text-[10px]">
-                          <AlertCircle className="h-3 w-3" />Sin correo real
-                        </Badge>
-                      )}
-                    </div>
-                  </td>
-                  <td>{c.telefono ?? "—"}</td>
-                  <td className="px-4 py-2 text-right">
-                    <Button variant="ghost" size="sm" onClick={() => { setEditing(c); setForm({ ...empty, ...c }); setOpen(true); }}>
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-              {filtered.length === 0 && (
-                <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground"><ListadoSinResultados busqueda={q} onLimpiarBusqueda={() => setQ("")} mensajeVacio="Sin clientes registrados." /></td></tr>
-              )}
-            </tbody>
-          </table>
-        </CardContent>
-      </Card>
-    </div>
+      <TarjetaTabla>
+        <BarraTabla>
+          <CardTitle className="text-base flex-1 min-w-[120px] whitespace-nowrap">{filtered.length} clientes</CardTitle>
+          <SearchInput placeholder="Buscar por nombre o RNC…" value={q} onValueChange={setQ} className="h-8 min-w-0 max-w-xs flex-1 basis-32" inputClassName="h-8" />
+          <ColumnasTablaMenu {...columnas} />
+        </BarraTabla>
+        <ContenidoTabla className="p-0">
+          {filtered.length === 0 ? (
+            <div className="px-4 py-8 text-center text-sm text-muted-foreground"><ListadoSinResultados busqueda={q} onLimpiarBusqueda={() => setQ("")} mensajeVacio="Sin clientes registrados." /></div>
+          ) : (
+            <ZonaTabla aria-label="Clientes">
+              <table className="w-full text-sm">
+                <thead className="text-xs text-muted-foreground">
+                  <tr>
+                    <th data-tabla-id className="text-left px-4 py-2 whitespace-nowrap">Nombre</th>
+                    {ve("rnc") && <th className="text-left px-3 py-2 whitespace-nowrap">RNC</th>}
+                    {ve("contacto") && <th className="text-left px-3 py-2 whitespace-nowrap">Contacto</th>}
+                    {ve("email") && <th className="text-left px-3 py-2 whitespace-nowrap">Email</th>}
+                    {ve("telefono") && <th className="text-left px-3 py-2 whitespace-nowrap">Teléfono</th>}
+                    <th data-tabla-acciones className="text-right py-2 uppercase">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((c: any) => (
+                    <tr key={c.id} className="hover:bg-muted/40">
+                      <td data-tabla-id className="px-4 py-2 font-medium whitespace-nowrap"><span className="inline-block max-w-[340px] truncate align-bottom" title={c.nombre}>{c.nombre}</span>{c.registrado_proindustria && <Badge variant="outline" className="ml-2 text-[10px] border-emerald-300 text-emerald-700">PROINDUSTRIA</Badge>}</td>
+                      {ve("rnc") && <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{c.rnc ?? "—"}</td>}
+                      {ve("contacto") && <td className="px-3 py-2 whitespace-nowrap">{c.contacto ?? "—"}</td>}
+                      {ve("email") && <td className="px-3 py-2 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          <span className={c.correo_generado ? "text-muted-foreground italic" : ""}>{c.email ?? "—"}</span>
+                          {c.correo_generado && (
+                            <Badge variant="outline" className="gap-1 text-[10px]">
+                              <AlertCircle className="h-3 w-3" />Sin correo real
+                            </Badge>
+                          )}
+                        </div>
+                      </td>}
+                      {ve("telefono") && <td className="px-3 py-2 whitespace-nowrap">{c.telefono ?? "—"}</td>}
+                      <td data-tabla-acciones className="py-2 text-right">
+                        <Button variant="ghost" size="sm" aria-label={`Editar cliente ${c.nombre}`} onClick={() => { setEditing(c); setForm({ ...empty, ...c }); setOpen(true); }}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </ZonaTabla>
+          )}
+        </ContenidoTabla>
+      </TarjetaTabla>
+    </PaginaTabla>
   );
 }

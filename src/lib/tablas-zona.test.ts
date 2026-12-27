@@ -22,6 +22,8 @@ const adoptadas = [...archivos(join(RAIZ, "routes")), ...archivos(join(RAIZ, "co
 /** Tablas sin columna de acciones: el motivo queda escrito. */
 const SIN_ACCIONES: Record<string, string> = {
   "routes/_authenticated/consulta-arancelaria.tsx": "Lista de consulta: la fila entera abre el detalle; no hay botones por fila.",
+  "routes/_authenticated/admin.honorarios-terceros.tsx": "Sin columna de botones: la fila se elige con su casilla y el selector de Estado sigue en su columna de datos.",
+  "routes/_authenticated/admin.reembolsos.tsx": "Sin columna de botones: la fila se elige con su casilla y el pago se marca desde la barra de la tabla.",
 };
 /** Zonas alojadas en un componente: la página que las contiene aporta PaginaTabla. */
 const ALOJADAS: Record<string, string> = {
@@ -39,7 +41,7 @@ const COLSPAN_FIJO: Record<string, string> = {
 const zonas = (texto: string) => [...texto.matchAll(/<ZonaTabla\b[^>]*>([\s\S]*?)<\/ZonaTabla>/g)].map((m) => m[0]);
 
 describe("zona común de tablas: estructura", () => {
-  it("cubre las pantallas adoptadas en los tres tramos", () => {
+  it("cubre las pantallas adoptadas en los cuatro tramos", () => {
     const rutas = adoptadas.map((a) => a.ruta);
     for (const esperada of [
       "routes/_authenticated/admin.solicitudes-pago-transferencia.tsx", "routes/_authenticated/admin.facturacion.tsx",
@@ -48,6 +50,8 @@ describe("zona común de tablas: estructura", () => {
       "routes/_authenticated/expedientes.correo.tsx", "components/correos/registro-correos.tsx", "routes/_authenticated/admin.archivos-sin-uso.tsx",
       "routes/_authenticated/consulta-arancelaria.tsx", "routes/_authenticated/admin.conciliacion-bancaria.tsx",
       "routes/_authenticated/expedientes.papelera.tsx", "components/documentos-papelera-lote.tsx",
+      "routes/_authenticated/clientes.tsx", "routes/_authenticated/cotizaciones.index.tsx", "routes/_authenticated/ordenes.index.tsx",
+      "routes/_authenticated/almacen.index.tsx", "routes/_authenticated/admin.honorarios-terceros.tsx", "routes/_authenticated/admin.reembolsos.tsx",
     ]) expect(rutas, esperada).toContain(esperada);
   });
 
@@ -79,6 +83,18 @@ describe("zona común de tablas: estructura", () => {
     const fijos = zonas(texto).flatMap((zona) => [...zona.matchAll(/colSpan=\{(\d+)\}/g)].map((m) => Number(m[1]))).filter((n) => n > 2);
     if (COLSPAN_FIJO[ruta]) expect(COLSPAN_FIJO[ruta].length).toBeGreaterThan(20);
     else expect(fijos, "colSpan fijo dentro de la zona").toEqual([]);
+  });
+
+  /** Tramo 4: la columna que identifica la fila queda fija a la izquierda en encabezado y filas. */
+  it.each([
+    "routes/_authenticated/clientes.tsx", "routes/_authenticated/cotizaciones.index.tsx", "routes/_authenticated/ordenes.index.tsx",
+    "routes/_authenticated/almacen.index.tsx", "routes/_authenticated/admin.honorarios-terceros.tsx", "routes/_authenticated/admin.reembolsos.tsx",
+  ])("%s: identificación fija a la izquierda", (ruta) => {
+    const texto = adoptadas.find((a) => a.ruta === ruta)?.texto ?? "";
+    for (const zona of zonas(texto)) {
+      expect(zona, "encabezado de identificación marcado").toMatch(/<(th|Th)\b[^>]*(data-tabla-id|\bfijo\b)/);
+      expect(zona, "celda de identificación marcada").toMatch(/<td\b[^>]*data-tabla-id/);
+    }
   });
 
   it("los motivos escritos corresponden a pantallas adoptadas", () => {
