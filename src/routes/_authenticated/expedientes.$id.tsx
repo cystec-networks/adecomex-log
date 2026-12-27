@@ -26,6 +26,7 @@ import { zodValidator, fallback } from "@tanstack/zod-adapter";
 import { z } from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
+import { TablaInterior } from "@/components/tabla-interior";
 import { supabase } from "@/integrations/supabase/client";
 import { etiquetaTransporteVia, notasTransporteCompartido, puedeVerRentabilidad, transportesCompartidos, transportesVia } from "@/lib/rentabilidad-transporte";
 import { autoguardaProductoCorrecto, cambioProductoCorrecto } from "@/lib/producto-correcto-rectificacion";
@@ -3853,28 +3854,28 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                 <p className="text-sm text-muted-foreground">Sin contenedores registrados.</p>
               )
             ) : (
-              <div className="overflow-x-auto rounded-md border">
+              <TablaInterior nombre="Contenedores" className="rounded-md border">
                 <table className="w-full text-sm">
                   <thead className="bg-muted/50">
                     <tr>
                       <th className="px-2 py-2 text-left w-10">#</th>
-                      <th className="px-2 py-2 text-left">Número</th>
+                      <th data-tabla-id className="px-2 py-2 text-left">Número</th>
                       <th className="px-2 py-2 text-left">Sello 1</th>
                       <th className="px-2 py-2 text-left">Sello 2</th>
                       <th className="px-2 py-2 text-left">Tipo</th>
-                      {editable && <th className="px-2 py-2 w-10"></th>}
+                      {editable && <th data-tabla-acciones className="px-2 py-2 w-10"><span className="sr-only">Acciones</span></th>}
                     </tr>
                   </thead>
                   <tbody>
                     {contenedores.map((c, i) => (
                       <tr key={i} className="border-t">
                         <td className="px-2 py-1 text-muted-foreground">{i + 1}</td>
-                        <td className="px-2 py-1"><Input value={c.numero} onChange={(e) => setCont(i, "numero", e.target.value)} disabled={!editable} placeholder="MSKU1234567" /></td>
+                        <td data-tabla-id className="px-2 py-1"><Input value={c.numero} onChange={(e) => setCont(i, "numero", e.target.value)} disabled={!editable} placeholder="MSKU1234567" /></td>
                         <td className="px-2 py-1"><Input value={c.sello1} onChange={(e) => setCont(i, "sello1", e.target.value)} disabled={!editable} /></td>
                         <td className="px-2 py-1"><Input value={c.sello2} onChange={(e) => setCont(i, "sello2", e.target.value)} disabled={!editable} /></td>
                         <td className="px-2 py-1"><Input value={c.tipo} onChange={(e) => setCont(i, "tipo", e.target.value)} disabled={!editable} placeholder="40HC" /></td>
                         {editable && (
-                          <td className="px-2 py-1 text-right">
+                          <td data-tabla-acciones className="px-2 py-1 text-right">
                             <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive"
                               onClick={() => setContenedores((r) => r.filter((_, idx) => idx !== i))}>
                               ✕
@@ -3885,7 +3886,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TablaInterior>
             )}
             <p className="text-xs text-muted-foreground">
               El campo “Números de contenedores” se actualiza automáticamente con esta lista al guardar.
@@ -4723,22 +4724,22 @@ function TabIncidencias({ expedienteId }: { expedienteId: string }) {
           </DialogContent>
         </Dialog>
       </CardHeader>
-      <CardContent className="p-0 overflow-auto max-h-[70vh]">
+      <CardContent className="p-0"><TablaInterior nombre="Incidencias" alto>
         <table className="w-full text-sm">
-          <thead className="sticky-table-header text-xs text-muted-foreground border-b bg-muted/30">
-            <tr><th className="text-left px-4 py-2">Tipo</th><th className="text-left">Severidad</th><th className="text-left">Estado</th><th className="text-left">Apertura</th><th /></tr>
+          <thead className="text-xs text-muted-foreground border-b bg-muted/30">
+            <tr><th data-tabla-id className="text-left px-4 py-2">Tipo</th><th className="text-left">Severidad</th><th className="text-left">Estado</th><th className="text-left">Apertura</th><th data-tabla-acciones><span className="sr-only">Acciones</span></th></tr>
           </thead>
           <tbody>
             {(incs ?? []).map((i: any) => (
               <tr key={i.id} className="border-b last:border-0">
-                <td className="px-4 py-2 font-medium">
+                <td data-tabla-id className="px-4 py-2 font-medium">
                   <div>{i.tipo}</div>
                   {i.descripcion && <div className="text-xs text-muted-foreground">{i.descripcion}</div>}
                 </td>
                 <td><Badge className={`${sevColor[i.severidad]} border-transparent`}>{i.severidad}</Badge></td>
                 <td><Badge variant="outline">{i.estado.replace("_"," ")}</Badge></td>
                 <td className="text-xs">{new Date(i.fecha_apertura).toLocaleDateString("es-DO")}</td>
-                <td className="px-4 py-2 text-right">
+                <td data-tabla-acciones className="px-4 py-2 text-right">
                   {i.estado !== "resuelta" && i.estado !== "cerrada" && (
                     <Button size="sm" variant="outline" onClick={() => resolver(i.id)}>Resolver</Button>
                   )}
@@ -4748,7 +4749,7 @@ function TabIncidencias({ expedienteId }: { expedienteId: string }) {
             {(!incs || incs.length === 0) && <tr><td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">Sin incidencias.</td></tr>}
           </tbody>
         </table>
-      </CardContent>
+      </TablaInterior></CardContent>
     </Card>
   );
 }
@@ -5019,15 +5020,15 @@ function TabCostosProducto({ expedienteId, exp, liqDraft }: { expedienteId: stri
           </Dialog>
           </div>
         </CardHeader>
-        <CardContent className="p-0 overflow-auto max-h-[70vh]">
+        <CardContent className="p-0"><TablaInterior nombre="Costos de la liquidación" alto>
           <table className="w-full text-sm">
-            <thead className="sticky-table-header text-xs text-muted-foreground border-b bg-muted/30">
-              <tr><th className="text-left px-4 py-2">Concepto</th><th className="text-left">Observaciones</th><th className="text-right">Monto real</th><th className="text-right pr-4 w-24">Acciones</th></tr>
+            <thead className="text-xs text-muted-foreground border-b bg-muted/30">
+              <tr><th data-tabla-id className="text-left px-4 py-2">Concepto</th><th className="text-left">Observaciones</th><th className="text-right">Monto real</th><th data-tabla-acciones className="text-right pr-4 w-24">Acciones</th></tr>
             </thead>
             <tbody>
               {servicioUsd > 0 && (
-                <tr className="border-b bg-muted/20">
-                  <td className="px-4 py-2">
+                <tr data-tabla-fila="detalle" className="border-b bg-muted/20">
+                  <td data-tabla-id className="px-4 py-2">
                     <div className="flex items-center gap-2">
                       <span>Servicio Aduanero</span>
                       <Badge variant="secondary" className="text-[11px] font-normal" title="Se calcula desde los tipos de despacho en Detalle de Mercancía; no se edita aquí">Automático</Badge>
@@ -5038,11 +5039,11 @@ function TabCostosProducto({ expedienteId, exp, liqDraft }: { expedienteId: stri
                     <div>{tasa > 0 ? fmt(servicioRd) : "—"}</div>
                     <div className="text-[11px] text-muted-foreground">{fmtUsd(servicioUsd)}{tasa > 0 ? ` × tasa ${tasa.toLocaleString("en-US", { maximumFractionDigits: 4 })}` : " · sin tasa de cambio"}</div>
                   </td>
-                  <td />
+                  <td data-tabla-acciones />
                 </tr>
               )}
-              <tr className="border-b bg-muted/20">
-                <td className="px-4 py-2">
+              <tr data-tabla-fila="detalle" className="border-b bg-muted/20">
+                <td data-tabla-id className="px-4 py-2">
                   <div className="flex items-center gap-2">
                     <span>Formulario DUA</span>
                     <Badge variant="secondary" className="text-[11px] font-normal" title="Cargo fijo que se suma solo; no se carga a mano">Automático</Badge>
@@ -5050,13 +5051,13 @@ function TabCostosProducto({ expedienteId, exp, liqDraft }: { expedienteId: stri
                 </td>
                 <td className="text-muted-foreground">Cargo fijo</td>
                 <td className="text-right tabular-nums">{fmt(FORMULARIO_DUA_RD)}</td>
-                <td />
+                <td data-tabla-acciones />
               </tr>
               {(costos ?? []).map((c: any) => {
                 const reemp = filaReemplazadaPorServicio(c.concepto, servicioUsd);
                 return (
                   <tr key={c.id} className={`border-b last:border-0 ${reemp ? "text-muted-foreground" : ""}`}>
-                    <td className="px-4 py-2">
+                    <td data-tabla-id className="px-4 py-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className={reemp ? "line-through" : ""}>{c.concepto}</span>
                         {c.automatico && <Badge variant="secondary" className="text-[11px] font-normal" title="Importe completo de la factura e-CF con PDF en Finanzas">Automático</Badge>}
@@ -5065,7 +5066,7 @@ function TabCostosProducto({ expedienteId, exp, liqDraft }: { expedienteId: stri
                     </td>
                     <td className="text-muted-foreground">{c.observaciones ?? "—"}</td>
                     <td className="text-right tabular-nums">{c.moneda === "USD" ? fmtUsd(Number(c.monto_real)) : fmt(Number(c.monto_real))}</td>
-                    <td className="text-right pr-4">
+                    <td data-tabla-acciones className="text-right pr-4">
                       {!c.automatico && <div className="inline-flex gap-1">
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(c)} title="Editar"><Pencil className="h-3.5 w-3.5" /></Button>
                         <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => { if (confirm("¿Eliminar este costo?")) del.mutate(c.id); }} title="Eliminar"><Trash2 className="h-3.5 w-3.5" /></Button>
@@ -5077,7 +5078,7 @@ function TabCostosProducto({ expedienteId, exp, liqDraft }: { expedienteId: stri
               {false && <tr><td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">Sin costos de producto registrados.</td></tr>}
             </tbody>
           </table>
-        </CardContent>
+        </TablaInterior></CardContent>
       </Card>
     </div>
   );
@@ -5370,29 +5371,29 @@ function FacturasBlock({ expedienteId, facturas }: { expedienteId: string; factu
           </DialogContent>
         </Dialog>
       </CardHeader>
-      <CardContent className="p-0 overflow-auto max-h-[70vh]">
+      <CardContent className="p-0"><TablaInterior nombre="Facturas del Expediente" alto>
         <table className="w-full text-sm">
-          <thead className="sticky-table-header text-xs text-muted-foreground border-b bg-muted/30">
+          <thead className="text-xs text-muted-foreground border-b bg-muted/30">
             <tr>
-              <th className="text-left px-4 py-2">Concepto</th>
+              <th data-tabla-id className="text-left px-4 py-2">Concepto</th>
               <th className="text-left">Referencia</th>
               <th className="text-left">Emisión</th>
               <th className="text-left">Pago</th>
               <th className="text-left">Estado</th>
               <th className="text-right">Monto</th>
-              <th className="text-right pr-4 w-24">Acciones</th>
+              <th data-tabla-acciones className="text-right pr-4 w-24">Acciones</th>
             </tr>
           </thead>
           <tbody>
             {facturas.map((r) => (
               <tr key={r.id} className="border-b last:border-0">
-                <td className="px-4 py-2">{r.concepto}</td>
+                <td data-tabla-id className="px-4 py-2">{r.concepto}</td>
                 <td className="text-xs text-muted-foreground">{r.referencia || "—"}</td>
                 <td className="text-xs">{fmtLocalDate(r.fecha_emision)}</td>
                 <td className="text-xs">{fmtLocalDate(r.fecha_pago)}</td>
                 <td><Badge variant="outline" className={estadoBadge(r.estado)}>{r.estado}</Badge></td>
                 <td className="text-right font-medium">{fmtDOP(Number(r.monto))}</td>
-                <td className="text-right pr-4">
+                <td data-tabla-acciones className="text-right pr-4">
                   <div className="inline-flex gap-1">
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(r)}><Pencil className="h-3.5 w-3.5" /></Button>
                     <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => { if (confirm("¿Enviar esta factura a la papelera?")) softDel.mutate(r.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
@@ -5402,15 +5403,15 @@ function FacturasBlock({ expedienteId, facturas }: { expedienteId: string; factu
             ))}
             {facturas.length === 0 && <tr><td colSpan={7} className="px-4 py-6 text-center text-muted-foreground">Sin facturas registradas.</td></tr>}
             {facturas.length > 0 && (
-              <tr className="bg-muted/20 font-medium">
+              <tr data-tabla-fila="total" className="bg-muted/20 font-medium">
                 <td colSpan={5} className="px-4 py-2 text-right">Subtotal</td>
                 <td className="text-right">{fmtDOP(subtotal)}</td>
-                <td></td>
+                <td data-tabla-acciones></td>
               </tr>
             )}
           </tbody>
         </table>
-      </CardContent>
+      </TablaInterior></CardContent>
     </Card>
   );
 }
@@ -5808,23 +5809,23 @@ function GastosBlock({ expedienteId, gastos }: { expedienteId: string; gastos: a
           </DialogContent>
         </Dialog>
       </CardHeader>
-      <CardContent className="p-0 overflow-auto max-h-[70vh]">
+      <CardContent className="p-0"><TablaInterior nombre="Gastos del Expediente" alto>
         <table className="w-full text-sm">
-          <thead className="sticky-table-header text-xs text-muted-foreground border-b bg-muted/30">
+          <thead className="text-xs text-muted-foreground border-b bg-muted/30">
             <tr>
-              <th className="text-left px-4 py-2">Concepto</th>
+              <th data-tabla-id className="text-left px-4 py-2">Concepto</th>
               <th className="text-left">Notas</th>
               <th className="text-left">Proveedor</th>
               <th className="text-left">Fecha</th>
               <th className="text-left">Adjunto</th>
               <th className="text-right">Monto</th>
-              <th className="text-right pr-4 w-24">Acciones</th>
+              <th data-tabla-acciones className="text-right pr-4 w-24">Acciones</th>
             </tr>
           </thead>
           <tbody>
             {gastos.map((r: any) => (
               <tr key={r.id} className="border-b last:border-0">
-                <td className="px-4 py-2">{r.concepto}{r.es_reembolso && <Badge variant="outline" className="ml-2 text-xs">reembolso</Badge>}{r.concepto === "Honorarios de terceros" && (
+                <td data-tabla-id className="px-4 py-2">{r.concepto}{r.es_reembolso && <Badge variant="outline" className="ml-2 text-xs">reembolso</Badge>}{r.concepto === "Honorarios de terceros" && (
                   <Badge variant={r.pago_estado === "pagado" ? "secondary" : "outline"} className="ml-2 text-xs font-normal" title={r.fecha_pago ? `Pagado el ${fmtLocalDate(r.fecha_pago)}` : "Pago al gestor pendiente"}>
                     {r.pago_estado === "pagado" ? `Pagado ${fmtLocalDate(r.fecha_pago)}` : "Pago pendiente"}
                   </Badge>
@@ -5836,7 +5837,7 @@ function GastosBlock({ expedienteId, gastos }: { expedienteId: string; gastos: a
                 <td className="text-xs">{fmtLocalDate(r.fecha)}</td>
                 <td>{r.adjunto_path ? <DocumentoPreviewButton path={r.adjunto_path} variant="link" size="sm" className="h-auto p-0" icon={<FileText className="h-3.5 w-3.5 mr-1" />} label="Ver" /> : <span className="text-xs text-muted-foreground">—</span>}</td>
                 <td className={`text-right font-medium ${r.es_reembolso ? "text-[var(--success)]" : ""}`}>{r.es_reembolso ? "−" : ""}{fmtDOP(Number(r.monto))}</td>
-                <td className="text-right pr-4">
+                <td data-tabla-acciones className="text-right pr-4">
                   <div className="inline-flex gap-1">
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(r)}><Pencil className="h-3.5 w-3.5" /></Button>
                     <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => { if (confirm("¿Enviar este gasto a la papelera?")) softDel.mutate(r.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
@@ -5846,15 +5847,15 @@ function GastosBlock({ expedienteId, gastos }: { expedienteId: string; gastos: a
             ))}
             {gastos.length === 0 && <tr><td colSpan={7} className="px-4 py-6 text-center text-muted-foreground">Sin gastos registrados.</td></tr>}
             {gastos.length > 0 && (
-              <tr className="bg-muted/20 font-medium">
+              <tr data-tabla-fila="total" className="bg-muted/20 font-medium">
                 <td colSpan={5} className="px-4 py-2 text-right">Subtotal (neto)</td>
                 <td className="text-right">{fmtDOP(subtotal)}</td>
-                <td></td>
+                <td data-tabla-acciones></td>
               </tr>
             )}
           </tbody>
         </table>
-      </CardContent>
+      </TablaInterior></CardContent>
     </Card>
   );
 }
@@ -5949,23 +5950,23 @@ function TabPermisosExp({ expedienteId }: { expedienteId: string }) {
         {(!data || data.length === 0) ? (
           <div className="px-4 py-8 text-center text-muted-foreground text-sm">Sin permisos VUCE vinculados.</div>
         ) : (
-          <table className="w-full text-sm">
+          <TablaInterior nombre="Permisos VUCE del Expediente"><table className="w-full text-sm">
             <thead className="text-xs text-muted-foreground border-b bg-muted/20">
               <tr>
-                <th className="text-left px-4 py-2">N° Permiso VUCE</th>
+                <th data-tabla-id className="text-left px-4 py-2">N° Permiso VUCE</th>
                 <th className="text-left">Tipo</th>
                 <th className="text-left">Institución</th>
                 <th className="text-left">Estado</th>
                 <th className="text-left">Aprobado</th>
                 <th className="text-left">Emisión</th>
                 <th className="text-left">Vence</th>
-                <th></th>
+                <th data-tabla-acciones><span className="sr-only">Acciones</span></th>
               </tr>
             </thead>
             <tbody>
               {data.map((p: any) => (
                 <tr key={p.id} className="border-b last:border-0 hover:bg-muted/40">
-                  <td className="px-4 py-2 font-medium">
+                  <td data-tabla-id className="px-4 py-2 font-medium">
                     <Link to="/permisos/$id" params={{ id: p.id }} className="text-primary hover:underline">{p.numero}</Link>
                   </td>
                   <td className="text-muted-foreground">{TIPOS[p.tipo] ?? "—"}</td>
@@ -5974,13 +5975,13 @@ function TabPermisosExp({ expedienteId }: { expedienteId: string }) {
                   <td className="text-xs text-muted-foreground">{fmtLocalDate(p.fecha_aprobacion)}</td>
                   <td className="text-xs text-muted-foreground">{fmtLocalDate(p.fecha_emision)}</td>
                   <td className="text-xs text-muted-foreground">{fmtLocalDate(p.fecha_vencimiento)}</td>
-                  <td className="px-4 py-2 text-right">
+                  <td data-tabla-acciones className="px-4 py-2 text-right">
                     <Button variant="ghost" size="sm" disabled={registro?.hayCambios && editor !== p.id} onClick={() => setEditor(p.id)}>Editar</Button>
                   </td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></TablaInterior>
         )}
       </CardContent>
     </Card>
@@ -6007,23 +6008,23 @@ function TabTransportesExp({ expedienteId }: { expedienteId: string }) {
         {(!data || data.length === 0) ? (
           <div className="px-4 py-8 text-center text-muted-foreground text-sm">Sin transportes vinculados.</div>
         ) : (
-          <table className="w-full text-sm">
+          <TablaInterior nombre="Transportes del Expediente"><table className="w-full text-sm">
             <thead className="text-xs text-muted-foreground border-b bg-muted/20">
               <tr>
-                <th className="text-left px-4 py-2">N° Viaje</th>
+                <th data-tabla-id className="text-left px-4 py-2">N° Viaje</th>
                 <th className="text-left">Tipo</th>
                 <th className="text-left">Transportista</th>
                 <th className="text-left">Placa / Ctn</th>
                 <th className="text-left">Salida</th>
                 <th className="text-left">ETA</th>
                 <th className="text-left">Estado</th>
-                <th></th>
+                <th data-tabla-acciones><span className="sr-only">Acciones</span></th>
               </tr>
             </thead>
             <tbody>
               {data.map((t: any) => (
                 <tr key={t.id} className="border-b last:border-0 hover:bg-muted/40">
-                  <td className="px-4 py-2 font-medium">
+                  <td data-tabla-id className="px-4 py-2 font-medium">
                     <Link to="/transportes/$id" params={{ id: t.id }} className="text-primary hover:underline">{t.numero_viaje}</Link>
                   </td>
                   <td className="text-muted-foreground">{TIPOS[t.tipo] ?? "—"}</td>
@@ -6032,13 +6033,13 @@ function TabTransportesExp({ expedienteId }: { expedienteId: string }) {
                   <td className="text-xs text-muted-foreground">{fmtLocalDate(t.fecha_salida)}</td>
                   <td className="text-xs">{fmtLocalDate(t.eta)}</td>
                   <td><Badge variant="outline">{ESTADOS[t.estado] ?? t.estado}</Badge></td>
-                  <td className="px-4 py-2 text-right">
+                  <td data-tabla-acciones className="px-4 py-2 text-right">
                     <Button variant="ghost" size="sm" disabled={registro?.hayCambios && editor !== t.id} onClick={() => setEditor(t.id)}>Editar</Button>
                   </td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></TablaInterior>
         )}
       </CardContent>
     </Card>
@@ -6343,13 +6344,13 @@ function MercanciaItemsBlock({
         <Button size="sm" variant="outline" onClick={startNew} disabled={disabled}><Plus className="h-4 w-4 mr-1" />Agregar ítem</Button>
       </div>
       <AvisoRegimenSuspensivo expedienteId={expedienteId} />
-      <div className="rounded-md border overflow-auto max-h-[70vh]">
+      <TablaInterior nombre="Detalle de mercancía" alto className="rounded-md border">
         <table className="w-full text-sm min-w-[1400px]">
-            <thead className="sticky-table-header bg-muted/50 text-[10.5px] uppercase tracking-wide text-muted-foreground">
+            <thead className="bg-muted/50 text-[10.5px] uppercase tracking-wide text-muted-foreground">
               <tr>
                 <th className="px-2 py-2 text-left w-10">#</th>
                 <th className="px-2 py-2 text-left">Cód. Arancel</th>
-                <th className="px-2 py-2 text-left">Detalle</th>
+                <th data-tabla-id className="px-2 py-2 text-left">Detalle</th>
                 <th className="px-2 py-2 text-left">Unidad</th>
                 <th className="px-2 py-2 text-left">País de Origen</th>
                 <th className="px-2 py-2 text-right">Cantidad</th>
@@ -6364,7 +6365,7 @@ function MercanciaItemsBlock({
                   <th className="px-2 py-2 text-right bg-slate-50">Selectivo</th>
                   <th className="px-2 py-2 text-right bg-slate-50">ITBIS (RD$)</th>
                   <th className="px-2 py-2 text-right bg-emerald-50">Total imp. (RD$)</th>
-                  <th className="px-2 py-2 text-right w-20"></th>
+                  <th data-tabla-acciones className="px-2 py-2 text-right w-20"><span className="sr-only">Acciones</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -6395,7 +6396,7 @@ function MercanciaItemsBlock({
                           )}
                         </div>
                       </td>
-                      <td className="px-2 py-2 max-w-[220px] truncate" title={it.detalle_producto || ""}>{it.detalle_producto || "—"}</td>
+                      <td data-tabla-id className="px-2 py-2 max-w-[220px] truncate" title={it.detalle_producto || ""}>{it.detalle_producto || "—"}</td>
                       <td className="px-2 py-2 text-xs">{it.unidad_medida || "—"}</td>
                       <td className="px-2 py-2 text-xs">{it.pais_origen || "—"}</td>
                       <td className="px-2 py-2 text-right tabular-nums">{Number(it.cantidad || 0).toLocaleString("en-US")}</td>
@@ -6420,7 +6421,7 @@ function MercanciaItemsBlock({
                         </div>
                       </td>
                       <td className="px-2 py-2 text-right tabular-nums bg-emerald-50/60 font-semibold">{rd(c.total)}</td>
-                    <td className="px-2 py-2 text-right whitespace-nowrap">
+                    <td data-tabla-acciones className="px-2 py-2 text-right whitespace-nowrap">
                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(it)} disabled={disabled} title="Editar"><Pencil className="h-3.5 w-3.5" /></Button>
                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => duplicar.mutate(it)} disabled={disabled} title="Duplicar línea"><Copy className="h-3.5 w-3.5" /></Button>
                       <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => eliminar.mutate(it.id)} disabled={disabled} title="Eliminar"><Trash2 className="h-3.5 w-3.5" /></Button>
@@ -6432,7 +6433,7 @@ function MercanciaItemsBlock({
             {(items ?? []).length > 0 && (
               <tfoot>
                 <tr className="border-t bg-muted/30">
-                  <td colSpan={5} className="px-2 py-2 text-right text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">Totales</td>
+                  <td colSpan={2}></td><td data-tabla-id className="px-2 py-2 text-left text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">Totales</td><td colSpan={2}></td>
                   <td className="px-2 py-2 text-right tabular-nums font-semibold">
                     {(items ?? []).reduce((s, it) => s + (Number(it.cantidad) || 0), 0).toLocaleString("en-US")}
                   </td>
@@ -6440,7 +6441,7 @@ function MercanciaItemsBlock({
                     {(items ?? []).reduce((s, it) => s + (Number(it.peso) || 0), 0).toLocaleString("en-US")}
                   </td>
                   <td className="px-2 py-2 text-right tabular-nums font-semibold">{fmt(totalFob)}</td>
-                  <td colSpan={9}></td>
+                  <td colSpan={8}></td>
                   <td className="px-2 py-2 text-right tabular-nums font-semibold bg-emerald-50/60">
                   {(() => {
                     const tasaCambio = Number(tasaCambioUsada) || 0;
@@ -6453,12 +6454,12 @@ function MercanciaItemsBlock({
                       : <span className="text-amber-600 text-xs">Sin tasa de cambio</span>;
                   })()}
                 </td>
-                <td></td>
+                <td data-tabla-acciones></td>
               </tr>
             </tfoot>
           )}
         </table>
-      </div>
+      </TablaInterior>
       <p className="text-[11px] text-muted-foreground">
         Prorrateo: <b>CIF línea</b> = FOB línea + (Seguro+Flete+Otros) × (FOB línea / Total FOB). Ajusta % Gravamen / ISC al editar el ítem; el sistema guardará esa tasa en el catálogo para futuros expedientes.
         <span className="inline-flex items-center gap-1 ml-2"><AlertTriangle className="h-3 w-3 text-amber-500" /> = tasa aprendida, sin verificar por Admin.</span>
@@ -8175,11 +8176,11 @@ function ResultadosLiquidacionView({ r, tasaCambio }: { r: ReturnType<typeof cal
         <h3 className="text-sm font-semibold uppercase tracking-wide text-primary">Resultados de la Liquidación</h3>
         <p className="text-[11px] text-muted-foreground">Mismos datos del PDF, actualizados al momento.</p>
       </div>
-      <div className="overflow-x-auto">
+      <TablaInterior nombre="Resultados de la Liquidación">
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b text-muted-foreground">
-              <th className="py-1.5 pr-2 text-left font-medium">Producto</th>
+              <th data-tabla-id className="py-1.5 pr-2 text-left font-medium">Producto</th>
               <th className={th}>Cantidad</th>
               <th className={th}>CIF Unit. (RD$)</th>
               <th className={th}>Gravamen Real (RD$)</th>
@@ -8192,7 +8193,7 @@ function ResultadosLiquidacionView({ r, tasaCambio }: { r: ReturnType<typeof cal
           <tbody>
             {r.productos.map((p, i) => (
               <tr key={i} className="border-b last:border-0">
-                <td className="py-1.5 pr-2 max-w-[220px] truncate">{p.descripcion}</td>
+                <td data-tabla-id className="py-1.5 pr-2 max-w-[220px] truncate">{p.descripcion}</td>
                 <td className={td}>{nf(p.c.cant)}</td>
                 <td className={td}>{rd(p.cifUnit)}</td>
                 <td className={td}>{rd(p.c.gr)}</td>
@@ -8209,7 +8210,7 @@ function ResultadosLiquidacionView({ r, tasaCambio }: { r: ReturnType<typeof cal
           </tbody>
           <tfoot>
             <tr className="border-t font-semibold">
-              <td className="py-1.5 pr-2">TOTALES</td>
+              <td data-tabla-id className="py-1.5 pr-2">TOTALES</td>
               <td className={td}>{nf(t.cant)}</td>
               <td className={td}></td>
               <td className={td}>{rd(t.gReal)}</td>
@@ -8220,7 +8221,7 @@ function ResultadosLiquidacionView({ r, tasaCambio }: { r: ReturnType<typeof cal
             </tr>
           </tfoot>
         </table>
-      </div>
+      </TablaInterior>
       <div className="grid gap-4 md:grid-cols-3">
         <div className="rounded-md border p-3">
           <div className="text-xs font-semibold mb-2">Componentes de la Inversión (US$)</div>

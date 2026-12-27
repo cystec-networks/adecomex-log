@@ -1154,3 +1154,28 @@
 .avisos-cerrar-todos {
   pointer-events: auto;
 }
+
+/* Tablas interiores (dentro de fichas y formularios): identificación fija a la izquierda,
+   acciones fijas a la derecha, encabezado y totales siempre a la vista. */
+.tabla-interior { position: relative; isolation: isolate; overflow: auto; max-width: 100%; --tabla-interior-cabeza: color-mix(in oklab, var(--muted) 55%, var(--card)); --tabla-interior-pie: color-mix(in oklab, var(--muted) 40%, var(--card)); }
+.tabla-interior[data-alto="true"] { max-height: max(13rem, min(70vh, calc(100dvh - 15rem))); }
+.tabla-interior:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.tabla-interior table:not(td *) { border-collapse: separate; border-spacing: 0; }
+.tabla-interior thead th:not(td *) { position: sticky; top: 0; z-index: 3; background: var(--tabla-interior-cabeza); border-bottom: 1px solid var(--border); }
+.tabla-interior tbody tr:not(:first-child) > td:not(td td), .tabla-interior tfoot td:not(td td) { border-top: 1px solid var(--border); }
+.tabla-interior tfoot td:not(td td) { position: sticky; bottom: 0; z-index: 3; background: var(--tabla-interior-pie); }
+.tabla-interior tr[data-tabla-fila="total"] > td { background: var(--tabla-interior-pie); }
+.tabla-interior tr[data-tabla-fila="detalle"] > td { background: color-mix(in oklab, var(--muted) 20%, var(--card)); }
+.tabla-interior tbody [data-tabla-id], .tabla-interior tbody [data-tabla-acciones] { position: sticky; z-index: 2; background: var(--card); }
+.tabla-interior tbody tr[data-tabla-fila="total"] > [data-tabla-id], .tabla-interior tbody tr[data-tabla-fila="total"] > [data-tabla-acciones] { background: var(--tabla-interior-pie); }
+.tabla-interior tbody tr[data-tabla-fila="detalle"] > [data-tabla-id], .tabla-interior tbody tr[data-tabla-fila="detalle"] > [data-tabla-acciones] { background: color-mix(in oklab, var(--muted) 20%, var(--card)); }
+.tabla-interior tbody tr[class*="hover:bg-"]:hover > [data-tabla-id], .tabla-interior tbody tr[class*="hover:bg-"]:hover > [data-tabla-acciones] { background: color-mix(in oklab, var(--muted) 40%, var(--card)); }
+.tabla-interior thead [data-tabla-id], .tabla-interior thead [data-tabla-acciones], .tabla-interior tfoot [data-tabla-id], .tabla-interior tfoot [data-tabla-acciones] { z-index: 5; }
+/* -1px: at fractional zoom (125 %) a hairline of the scrolled columns would show beside the fixed cell. */
+.tabla-interior [data-tabla-id] { left: -1px; }
+.tabla-interior [data-tabla-acciones] { right: -1px; white-space: nowrap; }
+/* Sombra suave solo mientras hay columnas ocultas detrás de la columna fija. */
+.tabla-interior [data-tabla-id], .tabla-interior [data-tabla-acciones] { transition: box-shadow 140ms ease; }
+.tabla-interior[data-desplazada-inicio="true"] [data-tabla-id] { box-shadow: 8px 0 8px -8px color-mix(in oklab, var(--foreground) 28%, transparent); clip-path: inset(0 -12px 0 0); }
+.tabla-interior[data-desplazada-fin="true"] [data-tabla-acciones] { box-shadow: -8px 0 8px -8px color-mix(in oklab, var(--foreground) 28%, transparent); clip-path: inset(0 0 0 -12px); }
+@media (prefers-reduced-motion: reduce) { .tabla-interior [data-tabla-id], .tabla-interior [data-tabla-acciones] { transition: none; } }

@@ -1,3 +1,4 @@
+import { TablaInterior } from "@/components/tabla-interior";
 import { MarcoEncabezado } from "@/components/marco-comun";
 import { BarraAcciones, AccionBarra } from "@/components/barra-acciones";
 
@@ -803,30 +804,30 @@ function DetalleLogistica() {
           {contenedores.length === 0 ? (
             <p className="text-sm text-muted-foreground">Sin contenedores registrados.</p>
           ) : (
-            <div className="overflow-x-auto rounded-md border">
+            <TablaInterior nombre="Contenedores" className="rounded-md border">
               <table className="w-full text-sm">
                 <thead className="bg-muted/50">
                   <tr>
                     <th className="px-2 py-2 text-left w-10">#</th>
-                    <th className="px-2 py-2 text-left">Número de Contenedor</th>
+                    <th data-tabla-id className="px-2 py-2 text-left">Número de Contenedor</th>
                     <th className="px-2 py-2 text-left">Sello 1</th>
                     <th className="px-2 py-2 text-left">Sello 2</th>
                     <th className="px-2 py-2 text-left">Tipo</th>
                     <th className="px-2 py-2 text-left">Placa</th>
-                    {!readOnly && <th className="px-2 py-2 w-10"></th>}
+                    {!readOnly && <th data-tabla-acciones className="px-2 py-2 w-10"><span className="sr-only">Acciones</span></th>}
                   </tr>
                 </thead>
                 <tbody>
                   {contenedores.map((c, i) => (
                     <tr key={i} className="border-t">
                       <td className="px-2 py-1 text-muted-foreground">{i + 1}</td>
-                      <td className="px-2 py-1"><Input value={c.numero} onChange={(e) => setCont(i, "numero", e.target.value)} disabled={readOnly} placeholder="MSKU1234567" /></td>
+                      <td data-tabla-id className="px-2 py-1"><Input value={c.numero} onChange={(e) => setCont(i, "numero", e.target.value)} disabled={readOnly} placeholder="MSKU1234567" /></td>
                       <td className="px-2 py-1"><Input value={c.sello1} onChange={(e) => setCont(i, "sello1", e.target.value)} disabled={readOnly} /></td>
                       <td className="px-2 py-1"><Input value={c.sello2} onChange={(e) => setCont(i, "sello2", e.target.value)} disabled={readOnly} /></td>
                       <td className="px-2 py-1"><Input value={c.tipo} onChange={(e) => setCont(i, "tipo", e.target.value)} disabled={readOnly} placeholder="40HC" /></td>
                       <td className="px-2 py-1"><Input value={c.placa} onChange={(e) => setCont(i, "placa", e.target.value)} disabled={readOnly} /></td>
                       {!readOnly && (
-                        <td className="px-2 py-1 text-right">
+                        <td data-tabla-acciones className="px-2 py-1 text-right">
                           <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive"
                             onClick={() => setContenedores((r) => r.filter((_, idx) => idx !== i))}>✕</Button>
                         </td>
@@ -835,7 +836,7 @@ function DetalleLogistica() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TablaInterior>
           )}
         </div>
         <Field form={form} set={set} readOnly={readOnly} label="Notify Party" name="notify_party" /><Field form={form} set={set} readOnly={readOnly} label="Agente de entrega" name="agente_entrega" /><Field form={form} set={set} readOnly={readOnly} label="Contacto del agente de entrega" name="agente_entrega_contacto" />
@@ -1036,7 +1037,7 @@ function IncidenciasLogistica({ id, canEdit }: { id: string; canEdit: boolean })
   const createMut = useMutation({ mutationFn: async () => { const { data: u } = await supabase.auth.getUser(); const { error } = await supabase.from("incidencias").insert({ logistica_id: id, tipo: form.tipo, severidad: form.severidad as "baja" | "media" | "alta" | "critica", descripcion: form.descripcion || null, created_by: u.user?.id ?? null }); if (error) throw error; }, onSuccess: () => { toast.success("Incidencia registrada"); setOpen(false); setForm({ tipo: TIPOS_INCIDENCIA[0], severidad: "media", descripcion: "" }); qc.invalidateQueries({ queryKey: ["incidencias-logistica", id] }); }, onError: (e: any) => toast.error(e.message) });
   const resolveMut = useMutation({ mutationFn: async (incidenciaId: string) => { const { error } = await supabase.from("incidencias").update({ estado: "resuelta", fecha_resolucion: new Date().toISOString() }).eq("id", incidenciaId); if (error) throw error; }, onSuccess: () => { toast.success("Incidencia resuelta"); qc.invalidateQueries({ queryKey: ["incidencias-logistica", id] }); }, onError: (e: any) => toast.error(e.message) });
   return <Card><CardHeader className="flex-row items-center"><CardTitle className="text-base flex-1 flex items-center gap-2"><AlertTriangle className="h-4 w-4" />Incidencias</CardTitle>{canEdit && <Button size="sm" onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-1" />Registrar incidencia</Button>}</CardHeader><CardContent>
-    <div className="overflow-auto"><table className="w-full min-w-[700px] text-sm"><thead className="text-xs text-muted-foreground border-b"><tr><th className="text-left py-2">Tipo</th><th className="text-left">Severidad</th><th className="text-left">Descripción</th><th className="text-left">Estado</th><th className="text-right">Acción</th></tr></thead><tbody>{incidencias.map((inc) => <tr key={inc.id} className="border-b"><td className="py-3">{inc.tipo}</td><td><Badge className={SEV_CLASS[inc.severidad]}>{inc.severidad}</Badge></td><td>{inc.descripcion ?? "—"}</td><td className="capitalize">{inc.estado.replace("_", " ")}</td><td className="text-right">{canEdit && !["resuelta", "cerrada"].includes(inc.estado) && <Button variant="ghost" size="sm" onClick={() => resolveMut.mutate(inc.id)}>Resolver</Button>}</td></tr>)}{incidencias.length === 0 && <tr><td colSpan={5} className="py-8 text-center text-muted-foreground">Sin incidencias registradas.</td></tr>}</tbody></table></div>
+    <TablaInterior nombre="Incidencias"><table className="w-full min-w-[700px] text-sm"><thead className="text-xs text-muted-foreground border-b"><tr><th data-tabla-id className="text-left py-2">Tipo</th><th className="text-left">Severidad</th><th className="text-left">Descripción</th><th className="text-left">Estado</th><th data-tabla-acciones className="text-right">Acción</th></tr></thead><tbody>{incidencias.map((inc) => <tr key={inc.id} className="border-b"><td data-tabla-id className="py-3">{inc.tipo}</td><td><Badge className={SEV_CLASS[inc.severidad]}>{inc.severidad}</Badge></td><td>{inc.descripcion ?? "—"}</td><td className="capitalize">{inc.estado.replace("_", " ")}</td><td data-tabla-acciones className="text-right">{canEdit && !["resuelta", "cerrada"].includes(inc.estado) && <Button variant="ghost" size="sm" onClick={() => resolveMut.mutate(inc.id)}>Resolver</Button>}</td></tr>)}{incidencias.length === 0 && <tr><td colSpan={5} className="py-8 text-center text-muted-foreground">Sin incidencias registradas.</td></tr>}</tbody></table></TablaInterior>
     <Dialog open={open} onOpenChange={setOpen}><DialogContent><DialogHeader><DialogTitle>Registrar incidencia</DialogTitle></DialogHeader><div className="space-y-4"><div className="space-y-1.5"><Label>Tipo</Label><Select value={form.tipo} onValueChange={(v) => setForm((p) => ({ ...p, tipo: v }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{TIPOS_INCIDENCIA.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select></div><div className="space-y-1.5"><Label>Severidad</Label><Select value={form.severidad} onValueChange={(v) => setForm((p) => ({ ...p, severidad: v }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{["baja", "media", "alta", "critica"].map((s) => <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>)}</SelectContent></Select></div><div className="space-y-1.5"><Label>Descripción</Label><Textarea value={form.descripcion} onChange={(e) => setForm((p) => ({ ...p, descripcion: e.target.value }))} /></div></div><DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button><Button disabled={createMut.isPending} onClick={() => createMut.mutate()}>Registrar</Button></DialogFooter></DialogContent></Dialog>
   </CardContent></Card>;
 }
@@ -1054,7 +1055,7 @@ function IncidenciasNuevasLogistica({ incidencias, setIncidencias, resueltas, se
   const removeAt = (idx: number) => { setIncidencias(incidencias.filter((_, i) => i !== idx)); setResueltas(resueltas.filter((r) => r !== idx).map((r) => (r > idx ? r - 1 : r))); };
   const toggleResuelta = (idx: number) => setResueltas(resueltas.includes(idx) ? resueltas.filter((r) => r !== idx) : [...resueltas, idx]);
   return <Card><CardHeader className="flex-row items-center"><CardTitle className="text-base flex-1 flex items-center gap-2"><AlertTriangle className="h-4 w-4" />Incidencias</CardTitle><Button size="sm" onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-1" />Registrar incidencia</Button></CardHeader><CardContent>
-    <div className="overflow-auto"><table className="w-full min-w-[700px] text-sm"><thead className="text-xs text-muted-foreground border-b"><tr><th className="text-left py-2">Tipo</th><th className="text-left">Severidad</th><th className="text-left">Descripción</th><th className="text-left">Estado</th><th className="text-right">Acción</th></tr></thead><tbody>{incidencias.map((inc, idx) => <tr key={idx} className="border-b"><td className="py-3">{inc.tipo}</td><td><Badge className={SEV_CLASS[inc.severidad]}>{inc.severidad}</Badge></td><td>{inc.descripcion || "—"}</td><td className="capitalize">{resueltas.includes(idx) ? "resuelta" : "abierta"}</td><td className="text-right space-x-1"><Button variant="ghost" size="sm" onClick={() => toggleResuelta(idx)}>{resueltas.includes(idx) ? "Reabrir" : "Resolver"}</Button><Button variant="ghost" size="sm" className="text-destructive" onClick={() => removeAt(idx)}><X className="h-4 w-4" /></Button></td></tr>)}{incidencias.length === 0 && <tr><td colSpan={5} className="py-8 text-center text-muted-foreground">Sin incidencias — se guardarán al crear la operación.</td></tr>}</tbody></table></div>
+    <TablaInterior nombre="Incidencias"><table className="w-full min-w-[700px] text-sm"><thead className="text-xs text-muted-foreground border-b"><tr><th data-tabla-id className="text-left py-2">Tipo</th><th className="text-left">Severidad</th><th className="text-left">Descripción</th><th className="text-left">Estado</th><th data-tabla-acciones className="text-right">Acción</th></tr></thead><tbody>{incidencias.map((inc, idx) => <tr key={idx} className="border-b"><td data-tabla-id className="py-3">{inc.tipo}</td><td><Badge className={SEV_CLASS[inc.severidad]}>{inc.severidad}</Badge></td><td>{inc.descripcion || "—"}</td><td className="capitalize">{resueltas.includes(idx) ? "resuelta" : "abierta"}</td><td data-tabla-acciones className="text-right space-x-1"><Button variant="ghost" size="sm" onClick={() => toggleResuelta(idx)}>{resueltas.includes(idx) ? "Reabrir" : "Resolver"}</Button><Button variant="ghost" size="sm" className="text-destructive" onClick={() => removeAt(idx)}><X className="h-4 w-4" /></Button></td></tr>)}{incidencias.length === 0 && <tr><td colSpan={5} className="py-8 text-center text-muted-foreground">Sin incidencias — se guardarán al crear la operación.</td></tr>}</tbody></table></TablaInterior>
     <Dialog open={open} onOpenChange={setOpen}><DialogContent><DialogHeader><DialogTitle>Registrar incidencia</DialogTitle></DialogHeader><div className="space-y-4"><div className="space-y-1.5"><Label>Tipo</Label><Select value={form.tipo} onValueChange={(v) => setForm((p) => ({ ...p, tipo: v }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{TIPOS_INCIDENCIA.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select></div><div className="space-y-1.5"><Label>Severidad</Label><Select value={form.severidad} onValueChange={(v) => setForm((p) => ({ ...p, severidad: v }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{["baja", "media", "alta", "critica"].map((s) => <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>)}</SelectContent></Select></div><div className="space-y-1.5"><Label>Descripción</Label><Textarea value={form.descripcion} onChange={(e) => setForm((p) => ({ ...p, descripcion: e.target.value }))} /></div></div><DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button><Button onClick={add}>Agregar</Button></DialogFooter></DialogContent></Dialog>
   </CardContent></Card>;
 }

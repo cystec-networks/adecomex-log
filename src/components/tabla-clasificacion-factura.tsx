@@ -1,3 +1,4 @@
+import { TablaInterior } from "@/components/tabla-interior";
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { NO_DETERMINADA } from "@/lib/copiloto-candidatos";
@@ -34,15 +35,15 @@ export function TablaClasificacionFactura({ archivo, filas, pendiente = false, o
         </Button>
       </div>}
     </CardHeader>
-    <CardContent className="p-0 overflow-auto">
+    <CardContent className="p-0"><TablaInterior nombre="Clasificación de la factura">
       {pendiente ? <div className="p-4 text-sm flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Leyendo y clasificando líneas…</div> :
         <table className="w-full text-xs min-w-[580px]">
           <thead className="bg-muted/40 text-muted-foreground"><tr>
-            <th className="text-left p-2">Descripción</th><th className="text-left p-2">Partida sugerida</th>
-            <th className="text-right p-2">Gravamen (%)</th><th className="text-right p-2">ITBIS (%)</th><th className="p-2 w-10" />
+            <th data-tabla-id className="text-left p-2">Descripción</th><th className="text-left p-2">Partida sugerida</th>
+            <th className="text-right p-2">Gravamen (%)</th><th className="text-right p-2">ITBIS (%)</th><th data-tabla-acciones className="p-2 w-10"><span className="sr-only">Acciones</span></th>
           </tr></thead>
           <tbody>{filas.map((f, i) => <tr key={i} className="border-t align-top">
-            <td className="p-2">{f.descripcion || <span className="text-muted-foreground">(sin descripción)</span>}
+            <td data-tabla-id className="p-2">{f.descripcion || <span className="text-muted-foreground">(sin descripción)</span>}
               {(f.cantidad != null || f.unidad) && <div className="text-[11px] text-muted-foreground">{[f.cantidad, f.unidad].filter((x) => x != null).join(" ")}</div>}
             </td>
             <td className="p-2 font-mono">{f.partida && f.enArancel ? <span className="whitespace-nowrap">{f.partida}</span> : !f.noProducto && f.candidatos?.length ? <div className="font-sans min-w-64 space-y-2">
@@ -53,12 +54,12 @@ export function TablaClasificacionFactura({ archivo, filas, pendiente = false, o
               </li>)}</ol>
             </div> : <span className="font-sans text-muted-foreground">{f.noProducto || (f.noProducto == null && !f.insuficiente && !f.partida) ? "Sin sugerencia" : NO_DETERMINADA}</span>}</td>
             <td className="p-2 text-right tabular-nums">{pct(f.gravamen)}</td><td className="p-2 text-right tabular-nums">{pct(f.itbis)}</td>
-            <td className="p-2">{f.partida && f.enArancel && <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={`Copiar partida ${f.partida}`} onClick={async () => {
+            <td data-tabla-acciones className="p-2">{f.partida && f.enArancel && <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={`Copiar partida ${f.partida}`} onClick={async () => {
               if (!f.partida) return;
               try { await navigator.clipboard.writeText(f.partida); toast.success(`Partida ${f.partida} copiada`); } catch { toast.error("No se pudo copiar la partida"); }
             }}><Copy className="h-3.5 w-3.5" /></Button>}</td>
           </tr>)}</tbody>
         </table>}
-    </CardContent>
+    </TablaInterior></CardContent>
   </Card>;
 }

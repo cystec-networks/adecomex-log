@@ -1,3 +1,4 @@
+import { TablaInterior } from "@/components/tabla-interior";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -184,13 +185,13 @@ export function ProductosCard({
         )}
       </CardHeader>
       <CardContent>
-        <div className="rounded-md border overflow-auto max-h-[70vh]">
+        <TablaInterior nombre="Productos" alto className="rounded-md border">
           <table className="w-full text-sm min-w-[900px]">
-            <thead className="sticky-table-header bg-muted/50 text-[10.5px] uppercase tracking-wide text-muted-foreground">
+            <thead className="bg-muted/50 text-[10.5px] uppercase tracking-wide text-muted-foreground">
               <tr>
                 <th className="px-2 py-2 text-left w-10">No.</th>
                 <th className="px-2 py-2 text-left">Cód. Arancelario</th>
-                <th className="px-2 py-2 text-left">Detalle</th>
+                <th data-tabla-id className="px-2 py-2 text-left">Detalle</th>
                 <th className="px-2 py-2 text-left">Unidad</th>
                 <th className="px-2 py-2 text-right">Cantidad</th>
                 <th className="px-2 py-2 text-right">Peso</th>
@@ -198,7 +199,7 @@ export function ProductosCard({
                 <th className="px-2 py-2 text-left">Marca</th>
                 <th className="px-2 py-2 text-left">Modelo</th>
                 <th className="px-2 py-2 text-left">País de Origen</th>
-                {!readOnly && <th className="px-2 py-2 w-20"></th>}
+                {!readOnly && <th data-tabla-acciones className="px-2 py-2 w-20"><span className="sr-only">Acciones</span></th>}
               </tr>
             </thead>
             <tbody>
@@ -208,7 +209,7 @@ export function ProductosCard({
                 <tr key={it.id} className="border-t">
                   <td className="px-2 py-2 tabular-nums text-muted-foreground">{it.item_no}</td>
                   <td className="px-2 py-2 font-mono text-xs">{it.codigo_arancelario || "—"}</td>
-                  <td className="px-2 py-2 max-w-[240px] truncate" title={it.detalle_producto || ""}>{it.detalle_producto || "—"}</td>
+                  <td data-tabla-id className="px-2 py-2 max-w-[240px] truncate" title={it.detalle_producto || ""}>{it.detalle_producto || "—"}</td>
                   <td className="px-2 py-2 text-xs">{it.unidad_medida || "—"}</td>
                   <td className="px-2 py-2 text-right tabular-nums">{Number(it.cantidad || 0).toLocaleString("en-US")}</td>
                   <td className="px-2 py-2 text-right tabular-nums">{Number(it.peso || 0).toLocaleString("en-US")}</td>
@@ -217,7 +218,7 @@ export function ProductosCard({
                   <td className="px-2 py-2 text-xs">{it.modelo || "—"}</td>
                   <td className="px-2 py-2 text-xs">{it.pais_origen || "—"}</td>
                   {!readOnly && (
-                    <td className="px-2 py-2 text-right whitespace-nowrap">
+                    <td data-tabla-acciones className="px-2 py-2 text-right whitespace-nowrap">
                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(it)}><Pencil className="h-3.5 w-3.5" /></Button>
                       <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => eliminar.mutate(it.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
                     </td>
@@ -228,14 +229,14 @@ export function ProductosCard({
             {((items ?? []) as any[]).length > 0 && (
               <tfoot>
                 <tr className="border-t bg-muted/30">
-                  <td colSpan={6} className="px-2 py-2 text-right text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">Total FOB</td>
+                  <td colSpan={2}></td><td data-tabla-id className="px-2 py-2 text-left text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">Total FOB</td><td colSpan={3}></td>
                   <td className="px-2 py-2 text-right tabular-nums font-semibold">{fmt(totalFob)}</td>
-                  <td colSpan={readOnly ? 3 : 4}></td>
+                  <td colSpan={3}></td>{!readOnly && <td data-tabla-acciones></td>}
                 </tr>
               </tfoot>
             )}
           </table>
-        </div>
+        </TablaInterior>
       </CardContent>
 
       <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setEditingId(null); setF(emptyForm); } }}>

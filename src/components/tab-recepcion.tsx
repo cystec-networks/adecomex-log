@@ -1,3 +1,4 @@
+import { TablaInterior } from "@/components/tabla-interior";
 import { useState } from "react";
 import { useBorradorExpediente } from "@/components/expediente-guardado";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -196,11 +197,11 @@ export function TabRecepcion({ expedienteId }: { expedienteId: string }) {
             <p className="text-xs text-muted-foreground">
               Compara lo recibido físicamente contra lo esperado. Cantidad y peso son medidas independientes: puede haber diferencia en una sin que la haya en la otra.
             </p>
-            <div className="overflow-auto max-h-[70vh]">
+            <TablaInterior nombre="Líneas de la recepción" alto>
               <table className="w-full text-sm">
-                <thead className="sticky-table-header text-xs text-muted-foreground border-b">
+                <thead className="text-xs text-muted-foreground border-b">
                   <tr>
-                    <th className="text-left py-2 pr-2">Descripción</th>
+                    <th data-tabla-id className="text-left py-2 pr-2">Descripción</th>
                     <th className="text-left py-2 pr-2">Cant. esperada</th>
                     <th className="text-left py-2 pr-2">Cant. recibida</th>
                     <th className="text-left py-2 pr-2">Peso esp. kg</th>
@@ -212,7 +213,7 @@ export function TabRecepcion({ expedienteId }: { expedienteId: string }) {
                 <tbody>
                   {lineas.map((l, i) => (
                     <tr key={l.mercancia_item_id} className="border-b last:border-0 align-top">
-                      <td className="py-2 pr-2 text-xs max-w-[220px]">{l.descripcion}</td>
+                      <td data-tabla-id className="py-2 pr-2 text-xs max-w-[220px]">{l.descripcion}</td>
                       <td className="py-2 pr-2 text-xs">{fmtNum(l.cantidad_esperada)}</td>
                       <td className="py-2 pr-2">
                         <Input type="number" className="h-8 w-24" value={l.cantidad_recibida}
@@ -239,7 +240,7 @@ export function TabRecepcion({ expedienteId }: { expedienteId: string }) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TablaInterior>
             <div className="grid gap-1.5">
               <Label>Observaciones generales</Label>
               <Textarea rows={2} value={obs} onChange={(e) => setObs(e.target.value)} />

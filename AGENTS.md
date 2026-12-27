@@ -47,7 +47,7 @@ Detail headers: content-sized rows, client label/value together, wrap IDs, warni
 - Editors retain drafts/global saves. DGA origin uses declaracion-origen-context for conditional sync; references stay in document observations.
 - Sync draft Description via observaciones-expediente on observation changes, not save; preserve manual edits.
 - Liquidation OCR: liquidacion-dga-documento extracts labels/conflicts/comparison-only totals and prepares one guarded UPDATE for the entire mapping; liquidacion-dga-context syncs only after success without losing drafts. Manifest/inspection are read-only references.
-- Subdirectories have their own `AGENTS.md`; read it before changing files there.
+- Read each subdirectory's `AGENTS.md` first (action bars, fixed table columns).
 - Expedition batches reuse email classification/merging. Files store originals before recognition; folders use in-memory preflight and confirmation so unknown files never reach storage. One authenticated request per page avoids timeouts; preserve drafts.
 - Batch selection uses `juego-documentos-seleccion` for recursive traversal, relative-path deduplication and per-file folder provenance; `juego-documentos-carpeta` rejects an entire folder source if any segment is unidentified so backups cannot silently store unknown pages. Signed single-type folder documents remain byte-identical and unmerged.
 - All incoming document optimization uses `documento-optimizacion.ts` before storage and recognition; rewrite only unsigned readable PDFs, preserve vector content and conservatively resize unambiguous scan images, returning original bytes on uncertainty or no savings. Signed batch sources remain intact in Others instead of being split or merged.
@@ -62,5 +62,3 @@ Detail headers: content-sized rows, client label/value together, wrap IDs, warni
 - Document file replacements are versioned by the `documentos_versionar_archivo` trigger (old file kept in `documento_versiones`, `actualizado_*` stamped, `fecha_recepcion` preserved, Auditoría row on the expediente); replace paths must never delete the previous file and pass `origen_cambio` in the same UPDATE, so every path (manual, email, payments) gets the same history. Packages: see src/lib/AGENTS.md.
 - Expense dialogs read reembolso defaults from `catalogo_conceptos_gasto.es_reembolso_defecto` via `gasto-formulario.ts` (no hardcoded names); new expenses start unchecked (`REEMBOLSO_INICIAL_NUEVO`); both Guardar buttons share one handler.
 - Checklist milestone dates are auto-filled only by DB triggers via `aplicar_hito_automatico` (hito 1 keeps its own), tracked in `expediente_hitos.auto_*` and audited; UI edits set `auto_origen='manual'` (`hitos-automaticos.ts`) so no event overwrites a hand-set date.
-- Action-bar standard (all screens, new ones too): src/components/AGENTS.md.
-- Preview: components/AGENTS.md.

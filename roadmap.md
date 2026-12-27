@@ -320,3 +320,9 @@
 - [x] Barra común solo en Expedientes y Transportes; inventario y distribución.
 - [x] Capturas antes/después; teclado y zoom real 125 % (1093 × 504 CSS px); cero solapes de botones con Agente y 44 pruebas de tabla común.
 - [x] Informe y capturas preparados, sin publicar ni extender.
+
+## Columnas fijas en tablas con desplazamiento horizontal · 27/12
+- [x] Detalle de Mercancía: producto fijo a la izquierda, acciones fijas a la derecha con sombra suave, encabezado y Totales visibles.
+- [x] Pieza común para tablas interiores y migración de 16 tablas (Expediente, Permiso VUCE, productos de compras, clasificación de factura, Recepción y Logística).
+- [x] Estándar anotado en las reglas y prueba que vigila cada tabla; medición con zoom real 125 % (1093 × 504 CSS px), sin publicar.
+- [ ] Listados de página sin la zona común (Clientes, Cotizaciones, Órdenes, Almacén, etc.): pendiente de que Francisco apruebe el tramo.
