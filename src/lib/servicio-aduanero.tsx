@@ -133,7 +133,7 @@ export function ServicioAduaneroFields({
     onChange(rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
 
   return (
-    <div className="grid gap-2 md:col-span-2 lg:col-span-3">
+    <div className="servicio-aduanero-cif grid gap-2 md:col-span-2 lg:col-span-3">
       <div className="flex items-center justify-between gap-2">
         <Label>Servicio Aduanero — tipos de despacho</Label>
         {!disabled && (
@@ -159,10 +159,10 @@ export function ServicioAduaneroFields({
             <thead className="bg-muted/50">
               <tr>
                 <th className="px-2 py-2 text-left w-10">#</th>
-                <th className="px-2 py-2 text-left w-[48%]">Tipo de despacho</th>
-                <th className="px-2 py-2 text-left w-[26%]">Cantidad</th>
-                <th className="px-2 py-2 text-right">Subtotal US$</th>
-                {!disabled && <th className="px-2 py-2 w-10"></th>}
+                <th className="px-2 py-2 text-left">Tipo de despacho</th>
+                <th className="px-2 py-2 text-right w-[7rem]">Cantidad</th>
+                <th className="px-2 py-2 text-right w-[9rem]">Subtotal US$</th>
+                {!disabled && <th className="px-2 py-2 w-14 sticky right-0 bg-muted"><span className="sr-only">Acciones</span></th>}
               </tr>
             </thead>
             <tbody>
@@ -197,7 +197,7 @@ export function ServicioAduaneroFields({
                         disabled={disabled || !tarifa}
                         onChange={(e) => setFila(i, { cantidad: e.target.value })}
                         placeholder={tarifa ? (ETIQUETA_CANTIDAD[tarifa.unidad] ?? "Cantidad") : "Selecciona primero el tipo"}
-                        className="tabular-nums"
+                        className="tabular-nums text-right"
                       />
                     </td>
                     <td className="px-2 py-1 text-right tabular-nums">
@@ -205,12 +205,13 @@ export function ServicioAduaneroFields({
                       {linea.topeAplicado && <span className="block text-[11px] text-muted-foreground">(tope aplicado)</span>}
                     </td>
                     {!disabled && (
-                      <td className="px-2 py-1 text-right">
+                      <td className="px-2 py-1 text-right sticky right-0 bg-background">
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="text-destructive hover:text-destructive"
+                          className="h-9 w-9 p-0 text-destructive hover:text-destructive"
+                          aria-label={`Eliminar tipo de despacho ${i + 1}`}
                           onClick={() => onChange(rows.filter((_, idx) => idx !== i))}
                         >
                           ✕

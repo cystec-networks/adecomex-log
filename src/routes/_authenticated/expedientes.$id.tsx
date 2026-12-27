@@ -3948,8 +3948,8 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                   : `$${Number(rawStr).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
               const reqId = req ? `req-${k}` : undefined;
               return (
-                <div className={cn("grid gap-1.5", reqId && camposFaltantes.has(reqId) && "ring-2 ring-destructive rounded-md p-2 -m-2")} key={k} id={reqId}>
-                  <Label className="flex flex-wrap items-center">{req && isNuevo && <ReqMark />}{label} (US$){!isNuevo && <EtiquetaAutoOperativo exp={exp} campo={k} valor={raw} />}</Label>
+                <div className={cn("cif-campo", reqId && camposFaltantes.has(reqId) && "ring-2 ring-destructive rounded-md p-2 -m-2")} key={k} id={reqId}>
+                  <Label className="flex items-center whitespace-nowrap">{req && isNuevo && <ReqMark />}{label} (US$){!isNuevo && <EtiquetaAutoOperativo exp={exp} campo={k} valor={raw} />}</Label>
                   <Input
                     type="text"
                     inputMode="decimal"
@@ -3968,10 +3968,10 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                       setFocusedMoney(null);
                     }}
                     placeholder="$0.00"
-                    className="tabular-nums"
+                    className="tabular-nums text-right"
                     disabled={!editable}
                   />
-                  {helper && <p className="text-[11px] text-muted-foreground leading-tight">{helper}</p>}
+                  <p className="cif-ayuda text-muted-foreground">{helper ?? "\u00a0"}</p>
                 </div>
               );
             };
@@ -3997,12 +3997,13 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
               };
               const rawStr = form.seguro === "" || form.seguro == null ? "" : String(form.seguro);
               const montoFijo = focusedMoney === "seguro" ? rawStr : rawStr === "" || isNaN(Number(rawStr)) ? "" : `$${fmt(Number(rawStr))}`;
-              const caja = "h-9 min-w-0 flex-1 px-3 rounded-md border bg-muted/50 flex items-center text-sm font-semibold tabular-nums";
+              const caja = "cif-calculado h-9 min-w-0 flex-1 px-2 rounded-md border bg-muted/50 flex items-center justify-end text-[13px] tabular-nums";
               return (
-                <div className={cn("grid gap-1.5 min-w-0 content-start", isNuevo && faltante && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-seguro" data-seguro-modo={modoVisible ?? "sin-definir"}>
-                  <Label className="flex flex-wrap items-center">{isNuevo && <ReqMark />}Seguro (US$){!isNuevo && <EtiquetaAutoOperativo exp={exp} campo="seguro" valor={form.seguro} />}</Label>
+                <div className={cn("cif-campo", isNuevo && faltante && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-seguro" data-seguro-modo={modoVisible ?? "sin-definir"}>
+                  <Label className="flex items-center whitespace-nowrap">{isNuevo && <ReqMark />}Seguro (US$){!isNuevo && <EtiquetaAutoOperativo exp={exp} campo="seguro" valor={form.seguro} />}</Label>
+                  <div className="cif-seguro-linea">
                   <Select value={modoVisible ?? ""} onValueChange={cambiarModo} disabled={!editable}>
-                    <SelectTrigger aria-label="Modo del seguro" title={etiquetaModo} className="h-9 min-w-0 [&>span]:truncate">
+                    <SelectTrigger aria-label="Modo del seguro" title={etiquetaModo} className="h-9 min-w-0 shrink px-2 [&>span]:truncate">
                       <SelectValue placeholder="Sin definir" />
                     </SelectTrigger>
                     <SelectContent>
@@ -4010,9 +4011,9 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                     </SelectContent>
                   </Select>
                   {modoVisible === "porcentaje" ? (
-                    <div className="flex min-w-0 items-center gap-1.5">
+                    <div className="flex min-w-0 flex-1 items-center gap-1">
                       <Input
-                        type="text" inputMode="decimal" aria-label="Tasa del seguro (% del Total FOB)" className="w-[4.5rem] shrink-0 tabular-nums"
+                        type="text" inputMode="decimal" aria-label="Tasa del seguro (% del Total FOB)" className="w-[3rem] shrink-0 px-1 tabular-nums text-right"
                         value={form.seguro_tasa === "" || form.seguro_tasa == null ? "" : String(form.seguro_tasa)}
                         onChange={(e) => {
                           if (!editable) return;
@@ -4024,10 +4025,10 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                         disabled={!editable}
                       />
                       <span className="shrink-0 text-xs text-muted-foreground">%</span>
-                      <div className={caja} aria-label="Monto del seguro calculado" data-seguro-monto>${fmt(seguroCalculado)}</div>
+                      <div className={caja} aria-label="Monto del seguro calculado" data-seguro-monto><span className="mr-1 text-[11px] text-muted-foreground" aria-label="Calculado">🔒</span>${fmt(seguroCalculado)}</div>
                     </div>
                   ) : modoVisible === "sin_seguro" ? (
-                    <div className={caja} aria-label="Monto del seguro" data-seguro-monto>$0.00</div>
+                    <div className={caja} aria-label="Monto del seguro" data-seguro-monto><span className="mr-1 text-[11px] text-muted-foreground" aria-label="Calculado">🔒</span>$0.00</div>
                   ) : (
                     <Input
                       type="text" inputMode="decimal" aria-label="Monto del seguro (US$)" value={montoFijo} data-seguro-monto
@@ -4044,10 +4045,11 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                         if (v !== "" && !isNaN(Number(v))) set("seguro", Number(v).toFixed(2));
                         setFocusedMoney(null);
                       }}
-                      placeholder="$0.00" className="tabular-nums" disabled={!editable}
+                      placeholder="$0.00" className="tabular-nums text-right" disabled={!editable}
                     />
                   )}
-                  <p className="text-[11px] text-muted-foreground leading-tight">
+                  </div>
+                  <p className="cif-ayuda text-muted-foreground">
                     {modoVisible === "porcentaje" ? "Se recalcula solo con el Total FOB."
                       : modoVisible === "sin_seguro" ? "Cero explícito: el CIF no incluye seguro."
                       : modoVisible === "fijo" ? "Monto de la póliza; no se recalcula."
@@ -4058,18 +4060,18 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
             };
 
             return (
-              <div className="md:col-span-2 lg:col-span-3 grid gap-4 pt-2 border-t">
+              <div className="valores-cif md:col-span-2 lg:col-span-3 grid gap-3 pt-2 border-t">
                 <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground pt-2">Valores CIF</div>
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <div className="valores-cif-rejilla">
                   {isNuevo && !productosNuevos.length ? (
                     renderMoney("Total FOB", "total_fob", "Se calcula automáticamente al agregar productos al Detalle de Mercancía.")
                   ) : (
-                  <div className="grid gap-1.5">
+                  <div className="cif-campo">
                     <Label className="flex items-center gap-1.5">
                       Total FOB (US$)
                       <span className="text-xs text-muted-foreground font-normal">🔒 calculado</span>
                     </Label>
-                    <div className="h-9 px-3 rounded-md border bg-muted/50 flex items-center text-sm font-semibold tabular-nums">
+                    <div className="cif-calculado h-9 px-3 rounded-md border bg-muted/50 flex items-center justify-end text-[13px] tabular-nums">
                       {fmt(fob)}
                     </div>
                   </div>
@@ -4078,28 +4080,27 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                   {renderMoney("Flete", "flete", undefined, true)}
                   {renderMoney("Otros", "otros")}
 
-                </div>
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  <div className="grid gap-1.5">
+
+                  <div className="cif-campo">
                     <Label className="flex items-center gap-1.5">
                       Total CIF (US$)
                       <span className="text-xs text-muted-foreground font-normal">🔒 calculado</span>
                     </Label>
-                    <div className="h-9 px-3 rounded-md border bg-muted/50 flex items-center text-sm font-semibold tabular-nums">
+                    <div className="cif-calculado cif-total h-9 px-3 rounded-md border flex items-center justify-end tabular-nums">
                       {fmt(cif)}
                     </div>
                   </div>
-                  <div className="grid gap-1.5">
+                  <div className="cif-campo">
                     <Label className="flex items-center gap-1.5">
                       Servicio Aduanero (US$)
                       <span className="text-xs text-muted-foreground font-normal">🔒 calculado</span>
                     </Label>
-                    <div className="h-9 px-3 rounded-md border bg-muted/50 flex items-center text-sm font-semibold tabular-nums">
+                    <div className="cif-calculado h-9 px-3 rounded-md border bg-muted/50 flex items-center justify-end text-[13px] tabular-nums">
                       {fmt(servicioAd.servicioUsd)}
                     </div>
                   </div>
                   {esExportacion && (
-                    <div className="grid gap-1.5 md:col-span-2">
+                    <div className="cif-campo col-span-2">
                       <Label>Régimen (Exportación)</Label>
                       <Select
                         value={form.regimen_codigo_exportacion || undefined}
@@ -4116,11 +4117,11 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                     </div>
                   )}
                   {isNuevo && (
-                    <div id="tasa-oficial-nuevo" className="grid gap-1.5">
+                    <div id="tasa-oficial-nuevo" className="cif-campo">
                       <Label><ReqMark />Tasa Oficial DGA (RD$ por US$1)</Label>
                       {tasaCatalogoFecha != null && !tasaNuevaInput ? (
                         <>
-                          <div className="h-9 px-3 rounded-md border bg-muted/50 flex items-center text-sm font-semibold tabular-nums">
+                          <div className="cif-calculado h-9 px-3 rounded-md border bg-muted/50 flex items-center justify-end text-[13px] tabular-nums">
                             {Number(tasaCatalogoFecha).toFixed(4)}
                           </div>
                           <p className="text-[11px] text-muted-foreground leading-tight">
