@@ -1,4 +1,5 @@
 import { filaReemplazadaPorServicio, FORMULARIO_DUA_RD } from "@/lib/costo-mercancia";
+import { seguroEfectivo } from "@/lib/seguro-expediente";
 
 /** Prorrateo FOB de todos los costos de mercancía; el ITBIS no integra el costo. */
 export function costoUnitarioReal(cif: number, gravamen: number, isc: number, gastosUsd: number, participacionFob: number, cantidad: number) {
@@ -109,10 +110,10 @@ export function calcularResultadosLiquidacion(args: {
   const margenPct = t.venta > 0 ? (margenTotal / t.venta) * 100 : 0;
   const hayVenta = t.venta > 0;
 
-  const seguro = Number(exp.seguro) || 0;
   const flete = Number(exp.flete) || 0;
   const otros = Number(exp.otros) || 0;
   const totalFob = list.reduce((s, it) => s + (Number(it.valor_fob) || 0), 0);
+  const seguro = seguroEfectivo(exp, totalFob);
   // Formulario DUA: cargo fijo automático, se suma igual que el Servicio Aduanero.
   const duaUsd = tasaCambio > 0 ? FORMULARIO_DUA_RD / tasaCambio : 0;
   const gastosAdicionalesUSD = (tasaCambio > 0 ? gastosAdicionales / tasaCambio : 0) + servicioUsd + duaUsd + gastosUsdDirecto;

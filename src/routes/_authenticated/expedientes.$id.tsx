@@ -47,6 +47,8 @@ import { CorregirClienteDialog } from "@/components/expediente-corregir-cliente"
 import { puedeCorregirCliente } from "@/lib/corregir-cliente";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MODOS_SEGURO, modoSeguro, modoSeguroVisible, seguroDefinido, seguroEfectivo } from "@/lib/seguro-expediente";
+import { useTasaSeguroDefecto } from "@/lib/seguro-tasa-config";
 import { Switch } from "@/components/ui/switch";
 import { DialogBody, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -2313,6 +2315,9 @@ function construirFormInicial(data: any, nuevo: boolean, tipoDefault = "") {
     canal_riesgo: d.canal_riesgo ?? "",
     total_fob: d.total_fob ?? "",
     seguro: d.seguro ?? "",
+    // Nuevo: «% del FOB» con la tasa de Ajustes. Existentes: se respeta lo guardado (vacío = monto anterior a los modos).
+    seguro_modo: d.seguro_modo ?? (nuevo ? "porcentaje" : ""),
+    seguro_tasa: d.seguro_tasa ?? "",
     flete: d.flete ?? "",
     otros: d.otros ?? "",
     // Importación nueva: régimen por defecto "Despacho a Consumo" (RegimenCode 1), editable.
@@ -2517,6 +2522,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
         if (fac && !actualFac.split(/\s*,\s*/).includes(fac)) next.factura_comercial = actualFac ? `${actualFac}, ${fac}` : fac;
         const acumulados = acumularValoresFactura(f, c);
         Object.assign(next, acumulados);
+        if (acumulados["seguro"] != null) next.seguro_modo = "fijo"; // seguro explícito del documento = monto de póliza
         Object.assign(ocrPuesto.current, acumulados);
         for (const k of ["suplidor", "incoterm"]) {
           const actual = (f as any)[k];
@@ -2547,6 +2553,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
         if (ocrAplicado.desdeXml || actual === "" || actual === null || actual === undefined || actual === puestosAntes[k] || (k === 'otros' && mismoImporteOcr(actual, puestosAntes[k]))) {
           next[k] = v;
           ocrPuesto.current[k] = v;
+          if (k === "seguro") next.seguro_modo = "fijo"; // seguro explícito del documento = monto de póliza
         }
       }
       if (ocrAplicado.clienteId) next.cliente_id = ocrAplicado.clienteId;
@@ -2750,13 +2757,16 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
     [mercItems, productosNuevos, isNuevo],
   );
 
+  // Seguro en tres modos: en «% del FOB» el monto no se guarda en el borrador, se deriva del Total FOB.
+  const tasaSeguroDefecto = useTasaSeguroDefecto();
+  const tasaSeguroInicialPuesta = useRef(false);
   useEffect(() => {
-    const seguroActual = form.seguro;
-    const vacio = seguroActual === "" || seguroActual == null || Number(seguroActual) === 0;
-    if (vacio && sumFob > 0 && ocrPuesto.current.seguro == null) {
-      set("seguro", (sumFob * 0.02).toFixed(2));
-    }
-  }, [sumFob]);
+    if (!isNuevo || tasaSeguroInicialPuesta.current || !tasaSeguroDefecto.cargada) return;
+    tasaSeguroInicialPuesta.current = true;
+    setForm((f: any) => (f.seguro_modo === "porcentaje" && (f.seguro_tasa === "" || f.seguro_tasa == null) ? { ...f, seguro_tasa: String(tasaSeguroDefecto.tasa) } : f));
+  }, [isNuevo, tasaSeguroDefecto.cargada, tasaSeguroDefecto.tasa]);
+  const fobSeguro = isNuevo ? (productosNuevos.length ? sumFob : Number((form as any).total_fob) || 0) : sumFob;
+  const seguroCalculado = seguroEfectivo(form as any, fobSeguro);
 
 
   // Fecha que rige la tasa del expediente (manual o la de creación / hoy para uno nuevo).
@@ -2840,7 +2850,9 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
       payload.cantidad_bultos = payload.cantidad_bultos === "" || payload.cantidad_bultos == null ? null : Number(payload.cantidad_bultos);
       const toNum = (v: any) => (v === "" || v == null ? null : Number(v));
       payload.total_fob = sumFob || 0;
-      payload.seguro = toNum(payload.seguro);
+      payload.seguro_modo = modoSeguro(payload.seguro_modo);
+      payload.seguro_tasa = payload.seguro_modo === "porcentaje" ? toNum(payload.seguro_tasa) : null;
+      payload.seguro = payload.seguro_modo === "porcentaje" || payload.seguro_modo === "sin_seguro" ? seguroEfectivo(payload, payload.total_fob ?? 0) : toNum(payload.seguro);
       payload.flete = toNum(payload.flete);
       payload.otros = toNum(payload.otros);
       payload.total_cif = (payload.total_fob ?? 0) + (payload.seguro ?? 0) + (payload.flete ?? 0) + (payload.otros ?? 0);
@@ -3095,7 +3107,9 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
       payload.peso_bruto = toNum(payload.peso_bruto);
       payload.cantidad_bultos = toNum(payload.cantidad_bultos);
       payload.total_fob = productosNuevos.length ? sumFob : toNum(payload.total_fob);
-      payload.seguro = toNum(payload.seguro);
+      payload.seguro_modo = modoSeguro(payload.seguro_modo);
+      payload.seguro_tasa = payload.seguro_modo === "porcentaje" ? toNum(payload.seguro_tasa) : null;
+      payload.seguro = payload.seguro_modo === "porcentaje" || payload.seguro_modo === "sin_seguro" ? seguroEfectivo(payload, payload.total_fob ?? 0) : toNum(payload.seguro);
       payload.flete = toNum(payload.flete);
       payload.otros = toNum(payload.otros);
       payload.total_cif = (payload.total_fob ?? 0) + (payload.seguro ?? 0) + (payload.flete ?? 0) + (payload.otros ?? 0);
@@ -3298,7 +3312,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
     { id: "req-regimen_aduanero", ok: lleno(form.regimen_aduanero) },
     { id: "req-mercancia", ok: productosNuevos.length > 0 },
     { id: "req-flete", ok: lleno(form.flete) },
-    { id: "req-seguro", ok: lleno(form.seguro) },
+    { id: "req-seguro", ok: seguroDefinido(form as any) },
   ];
   const limpiarFaltante = (id: string) =>
     setCamposFaltantes((prev) => {
@@ -3899,7 +3913,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
             <MercanciaItemsBlock
               expedienteId={exp.id}
               servicioAduaneroUsd={servicioAd.servicioUsd}
-              seguro={Number(form.seguro) || 0}
+              seguro={seguroCalculado}
               flete={Number(form.flete) || 0}
               otros={Number(form.otros) || 0}
               preferenciaComercial={form.acuerdo_comercial || ""}
@@ -3915,7 +3929,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
           {(() => {
             const toN = (v: any) => (v === "" || v == null ? 0 : Number(v) || 0);
             const fob = isNuevo ? (productosNuevos.length ? sumFob : toN(form.total_fob)) : sumFob;
-            const cif = fob + toN(form.seguro) + toN(form.flete) + toN(form.otros);
+            const cif = fob + seguroCalculado + toN(form.flete) + toN(form.otros);
             const fmt = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             const renderMoney = (label: string, k: "seguro" | "flete" | "otros" | "total_fob", helper?: string, req = false) => {
               const raw = (form as any)[k];
@@ -3959,6 +3973,84 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
 
 
 
+            const renderSeguro = () => {
+              const modoVisible = modoSeguroVisible(form as any);
+              const faltante = camposFaltantes.has("req-seguro");
+              const etiquetaModo = MODOS_SEGURO.find((m) => m.valor === modoVisible)?.etiqueta ?? "Sin definir";
+              const cambiarModo = (v: string) => {
+                const elegido = modoSeguro(v);
+                if (!editable || !elegido) return;
+                setForm((f: any) => ({
+                  ...f,
+                  seguro_modo: elegido,
+                  ...(elegido === "porcentaje" && (f.seguro_tasa === "" || f.seguro_tasa == null) ? { seguro_tasa: String(tasaSeguroDefecto.tasa) } : {}),
+                  // Al pasar a monto fijo se parte del monto que estaba en pantalla, para corregirlo con la póliza.
+                  ...(elegido === "fijo" ? { seguro: seguroCalculado > 0 ? seguroCalculado.toFixed(2) : "" } : {}),
+                }));
+                limpiarFaltante("req-seguro");
+              };
+              const rawStr = form.seguro === "" || form.seguro == null ? "" : String(form.seguro);
+              const montoFijo = focusedMoney === "seguro" ? rawStr : rawStr === "" || isNaN(Number(rawStr)) ? "" : `$${fmt(Number(rawStr))}`;
+              const caja = "h-9 min-w-0 flex-1 px-3 rounded-md border bg-muted/50 flex items-center text-sm font-semibold tabular-nums";
+              return (
+                <div className={cn("grid gap-1.5 min-w-0 content-start", isNuevo && faltante && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-seguro" data-seguro-modo={modoVisible ?? "sin-definir"}>
+                  <Label className="flex flex-wrap items-center">{isNuevo && <ReqMark />}Seguro (US$){!isNuevo && <EtiquetaAutoOperativo exp={exp} campo="seguro" valor={form.seguro} />}</Label>
+                  <Select value={modoVisible ?? ""} onValueChange={cambiarModo} disabled={!editable}>
+                    <SelectTrigger aria-label="Modo del seguro" title={etiquetaModo} className="h-9 min-w-0 [&>span]:truncate">
+                      <SelectValue placeholder="Sin definir" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {MODOS_SEGURO.map((m) => <SelectItem key={m.valor} value={m.valor}>{m.etiqueta}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  {modoVisible === "porcentaje" ? (
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <Input
+                        type="text" inputMode="decimal" aria-label="Tasa del seguro (% del Total FOB)" className="w-[4.5rem] shrink-0 tabular-nums"
+                        value={form.seguro_tasa === "" || form.seguro_tasa == null ? "" : String(form.seguro_tasa)}
+                        onChange={(e) => {
+                          if (!editable) return;
+                          const v = e.target.value.replace(",", ".").replace(/\s/g, "");
+                          if (v === "" || (/^\d{0,3}(\.\d{0,4})?$/.test(v) && Number(v) <= 100)) set("seguro_tasa", v);
+                          limpiarFaltante("req-seguro");
+                        }}
+                        placeholder={String(tasaSeguroDefecto.tasa)}
+                        disabled={!editable}
+                      />
+                      <span className="shrink-0 text-xs text-muted-foreground">%</span>
+                      <div className={caja} aria-label="Monto del seguro calculado" data-seguro-monto>${fmt(seguroCalculado)}</div>
+                    </div>
+                  ) : modoVisible === "sin_seguro" ? (
+                    <div className={caja} aria-label="Monto del seguro" data-seguro-monto>$0.00</div>
+                  ) : (
+                    <Input
+                      type="text" inputMode="decimal" aria-label="Monto del seguro (US$)" value={montoFijo} data-seguro-monto
+                      onFocus={() => { if (editable) setFocusedMoney("seguro"); }}
+                      onChange={(e) => {
+                        if (!editable) return;
+                        const v = e.target.value.replace(/[$,\s]/g, "");
+                        if (v === "" || /^\d*\.?\d{0,2}$/.test(v)) set("seguro", v);
+                        limpiarFaltante("req-seguro");
+                      }}
+                      onBlur={(e) => {
+                        if (!editable) return;
+                        const v = e.target.value.replace(/[$,\s]/g, "");
+                        if (v !== "" && !isNaN(Number(v))) set("seguro", Number(v).toFixed(2));
+                        setFocusedMoney(null);
+                      }}
+                      placeholder="$0.00" className="tabular-nums" disabled={!editable}
+                    />
+                  )}
+                  <p className="text-[11px] text-muted-foreground leading-tight">
+                    {modoVisible === "porcentaje" ? "Se recalcula solo con el Total FOB."
+                      : modoVisible === "sin_seguro" ? "Cero explícito: el CIF no incluye seguro."
+                      : modoVisible === "fijo" ? "Monto de la póliza; no se recalcula."
+                      : "Seguro no calculado: elige un modo."}
+                  </p>
+                </div>
+              );
+            };
+
             return (
               <div className="md:col-span-2 lg:col-span-3 grid gap-4 pt-2 border-t">
                 <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground pt-2">Valores CIF</div>
@@ -3976,7 +4068,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                     </div>
                   </div>
                   )}
-                  {renderMoney("Seguro", "seguro", "Por defecto 2% del FOB (valor de referencia). Edítalo si tienes el monto real de la póliza.", true)}
+                  {renderSeguro()}
                   {renderMoney("Flete", "flete", undefined, true)}
                   {renderMoney("Otros", "otros")}
 
@@ -4076,7 +4168,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
               <div className="md:col-span-2 lg:col-span-3">
                 <LiquidacionEstimadaBlock
                   exp={exp}
-                  seguro={Number(form.seguro) || 0}
+                  seguro={seguroCalculado}
                   flete={Number(form.flete) || 0}
                   otros={Number(form.otros) || 0}
                   servicioAduaneroUsd={servicioAd.servicioUsd}
@@ -4924,7 +5016,7 @@ function TabCostosProducto({ expedienteId, exp, liqDraft }: { expedienteId: stri
   const listImp = (itemsImp ?? []) as any[];
   const totalFobImp = listImp.reduce((s: number, it: any) => s + (Number(it.valor_fob) || 0), 0);
   const estLineaImp = (it: any) =>
-    calcImpuestosLinea(Number(it.valor_fob) || 0, totalFobImp, Number(exp?.seguro) || 0, Number(exp?.flete) || 0, Number(exp?.otros) || 0, it.pct_gravamen, it.aplica_isc, it.pct_isc, it.pct_itbis, susp.suspendido);
+    calcImpuestosLinea(Number(it.valor_fob) || 0, totalFobImp, seguroEfectivo(exp, totalFobImp), Number(exp?.flete) || 0, Number(exp?.otros) || 0, it.pct_gravamen, it.aplica_isc, it.pct_isc, it.pct_itbis, susp.suspendido);
   const impuestoRealEfectivo = (it: any, campo: string) => {
     const d = liqDraft[it.id]?.[campo];
     if (d !== undefined) return d;
@@ -7096,10 +7188,10 @@ function ResultadoOficialBlock({ exp, form, set, servicioAduaneroUsd = 0, disabl
     queryKey: ["mercancia-items", exp.id],
     queryFn: async () => (await supabase.from("mercancia_items").select("*").eq("expediente_id", exp.id).is("deleted_at", null)).data ?? [],
   });
-  const seguro = Number(form.seguro) || 0;
   const flete = Number(form.flete) || 0;
   const otros = Number(form.otros) || 0;
   const totalFob = (items ?? []).reduce((s: number, it: any) => s + (Number(it.valor_fob) || 0), 0);
+  const seguro = seguroEfectivo(form, totalFob);
   const estimadoUsd = (items ?? []).reduce((acc: number, it: any) => {
     const c = calcImpuestosLinea(Number(it.valor_fob) || 0, totalFob, seguro, flete, otros, it.pct_gravamen, it.aplica_isc, it.pct_isc, it.pct_itbis, susp.suspendido);
     return acc + c.total;
@@ -7395,7 +7487,7 @@ function PreLiquidacionPdfButton({ exp }: { exp: any }) {
         ],
       ],
       items: (list as any[]).map((it) => ({ ...it, origen: it.pais_origen || expData.pais_origen || "—" })),
-      seguro: Number(expData.seguro) || 0,
+      seguro: seguroEfectivo(expData, (list as any[]).reduce((s, it) => s + (Number(it.valor_fob) || 0), 0)),
       flete: Number(expData.flete) || 0,
       otros: Number(expData.otros) || 0,
       tasaCambio: Number(expData.tasa_cambio_usada) || 0,
@@ -7768,10 +7860,10 @@ function LiquidacionFinalSection({ exp, draft, setDraft }: { exp: any; draft: Re
   }, [stockExistente]);
 
   const list = (items ?? []) as any[];
-  const seguro = Number(exp.seguro) || 0;
   const flete = Number(exp.flete) || 0;
   const otros = Number(exp.otros) || 0;
   const totalFob = list.reduce((s, it) => s + (Number(it.valor_fob) || 0), 0);
+  const seguro = seguroEfectivo(exp, totalFob);
 
 
   const finalizado = list.length > 0 && list.every((it) => it.liquidacion_final_en);

@@ -4973,6 +4973,8 @@ export type Database = {
           regimen_codigo_exportacion: string | null
           responsable_id: string | null
           seguro: number | null
+          seguro_modo: string | null
+          seguro_tasa: number | null
           siga_administracion: string | null
           siga_auto: NonNullable<Json>
           siga_bandera: string | null
@@ -5126,6 +5128,8 @@ export type Database = {
           regimen_codigo_exportacion?: string | null
           responsable_id?: string | null
           seguro?: number | null
+          seguro_modo?: string | null
+          seguro_tasa?: number | null
           siga_administracion?: string | null
           siga_auto?: NonNullable<Json>
           siga_bandera?: string | null
@@ -5278,6 +5282,8 @@ export type Database = {
           regimen_codigo_exportacion?: string | null
           responsable_id?: string | null
           seguro?: number | null
+          seguro_modo?: string | null
+          seguro_tasa?: number | null
           siga_administracion?: string | null
           siga_auto?: NonNullable<Json>
           siga_bandera?: string | null

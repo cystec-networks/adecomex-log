@@ -2,7 +2,9 @@ import { MarcoEncabezado } from "@/components/marco-comun";
 import { createFileRoute } from "@tanstack/react-router";
 import { PdfGeneradoPreviewButton } from "@/components/pdf-generado-preview-button";
 import { documentoPdfGenerado } from "@/lib/pdf-generado";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { MODOS_SEGURO, modoSeguro, seguroEfectivo, type ModoSeguro } from "@/lib/seguro-expediente";
+import { useTasaSeguroDefecto } from "@/lib/seguro-tasa-config";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { calcImpuestosLinea, tasaItbisCapturada } from "@/lib/impuestos";
@@ -70,7 +72,8 @@ type Escenario = {
   tasa: string;
   fleteReal: boolean;
   flete: string; // % o US$ según fleteReal
-  seguroReal: boolean;
+  /** Mismos modos que el Expediente; `seguro` es la tasa (%) o el monto (US$) según el modo. */
+  seguroModo: ModoSeguro;
   seguro: string;
   pctGravamen: string;
   pctItbis: string;
@@ -89,7 +92,7 @@ const VACIO: Escenario = {
   tasa: "",
   fleteReal: false,
   flete: "",
-  seguroReal: false,
+  seguroModo: "porcentaje",
   seguro: "",
   pctGravamen: "",
   pctItbis: "",
@@ -150,12 +153,18 @@ type Resultado = {
   costoTotal: number;
 };
 
+const LABEL_SEGURO: Record<ModoSeguro, string> = { porcentaje: "% del FOB", fijo: "Monto fijo (póliza)", sin_seguro: "Sin seguro" };
+const etiquetaSeguro = (e: Escenario) =>
+  e.seguroModo === "sin_seguro" ? "Seguro (sin seguro)" : e.seguroModo === "fijo" ? "Seguro (monto fijo)" : `Seguro (${e.seguro || 0}% del FOB)`;
+/** Cálculos guardados antes de los modos: «Monto real» equivale a monto fijo. */
+const normalizarSeguroEscenario = (x: any): Pick<Escenario, "seguroModo"> => ({ seguroModo: modoSeguro(x?.seguroModo) ?? (x?.seguroReal ? "fijo" : "porcentaje") });
+
 function calcular(e: Escenario, tarifas: TarifaServicio[] = []): Resultado {
   e = { ...e, lineas: e.lineas.filter((l) => l.producto.trim() || num(l.fob) > 0) };
   const totalFob = e.lineas.reduce((a, l) => a + num(l.fob), 0);
   const totalPeso = e.lineas.reduce((a, l) => a + num(l.peso), 0);
   const flete = e.fleteReal ? num(e.flete) : totalFob * (num(e.flete) / 100);
-  const seguro = e.seguroReal ? num(e.seguro) : totalFob * (num(e.seguro) / 100);
+  const seguro = seguroEfectivo({ seguro_modo: e.seguroModo, seguro_tasa: num(e.seguro), seguro: num(e.seguro) }, totalFob);
   const servicio = totalServicioUsd(e.servicioFilas, tarifas);
 
 
@@ -300,6 +309,7 @@ function ColumnaEscenario({
   const tasa = num(esc.tasa);
   const rd = (n: number) => (tasa > 0 ? nf(n * tasa) : "—");
   const set = (k: keyof Escenario, v: any) => onChange({ ...esc, [k]: v });
+  const { tasa: tasaSeguro } = useTasaSeguroDefecto();
 
   const [borrador, setBorrador] = useState<Linea>({ ...LINEA_VACIA });
   const [editIdx, setEditIdx] = useState<number | null>(null);
@@ -523,9 +533,9 @@ function ColumnaEscenario({
 
         {/* Flete y seguro */}
         <div className="grid grid-cols-2 gap-3">
-          {(["flete", "seguro"] as const).map((campo) => {
-            const real = campo === "flete" ? esc.fleteReal : esc.seguroReal;
-            const keyReal = campo === "flete" ? "fleteReal" : "seguroReal";
+          {(["flete"] as const).map((campo) => {
+            const real = esc.fleteReal;
+            const keyReal = "fleteReal";
             return (
               <div key={campo} className="grid gap-1">
                 <div className="flex items-center justify-between gap-2">
@@ -539,6 +549,26 @@ function ColumnaEscenario({
               </div>
             );
           })}
+          <div className="grid min-w-0 gap-1" data-seguro-modo={esc.seguroModo}>
+            <div className="flex min-w-0 items-center justify-between gap-2">
+              <Label className="text-xs">{esc.seguroModo === "porcentaje" ? "% seguro" : "Seguro (US$)"}</Label>
+              <Select
+                value={esc.seguroModo}
+                onValueChange={(v) => {
+                  const modo = modoSeguro(v);
+                  if (!modo || modo === esc.seguroModo) return;
+                  // El campo cambia de significado (tasa ↔ monto): se parte del monto en pantalla o de la tasa de Ajustes.
+                  onChange({ ...esc, seguroModo: modo, seguro: modo === "porcentaje" ? String(tasaSeguro) : modo === "fijo" && r.seguro > 0 ? r.seguro.toFixed(2) : "" });
+                }}
+              >
+                <SelectTrigger aria-label="Modo del seguro" title={LABEL_SEGURO[esc.seguroModo]} className="h-6 w-auto max-w-[9.5rem] gap-1 px-2 text-[11px] [&>span]:truncate"><SelectValue /></SelectTrigger>
+                <SelectContent>{MODOS_SEGURO.map((m) => <SelectItem key={m.valor} value={m.valor}>{m.etiqueta}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            {esc.seguroModo === "sin_seguro"
+              ? <Input aria-label="Seguro" value="0.00" disabled readOnly />
+              : <Input aria-label={esc.seguroModo === "porcentaje" ? "Tasa del seguro (% del Total FOB)" : "Monto del seguro (US$)"} type="number" step="0.01" min="0" value={esc.seguro} onChange={(ev) => set("seguro", ev.target.value)} />}
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
@@ -573,7 +603,7 @@ function ColumnaEscenario({
         <div className="rounded-md border bg-muted/30 p-3">
           {fila("Total FOB", r.totalFob)}
           {fila(esc.fleteReal ? "Flete (real)" : `Flete (${esc.flete || 0}%)`, r.flete)}
-          {fila(esc.seguroReal ? "Seguro (real)" : `Seguro (${esc.seguro || 0}%)`, r.seguro)}
+          {fila(etiquetaSeguro(esc), r.seguro)}
           {fila("Gravamen", r.gravamen)}
           {fila("Selectivo (ISC)", r.selectivo)}
           {fila("ITBIS", r.itbis)}
@@ -649,7 +679,7 @@ async function generarPdf(escenarios: Escenario[], tarifas: TarifaServicio[], im
       body: [
         fila("Total FOB", r.totalFob),
         fila(e.fleteReal ? "Flete (monto real)" : `Flete estimado (${e.flete || 0}%)`, r.flete),
-        fila(e.seguroReal ? "Seguro (monto real)" : `Seguro estimado (${e.seguro || 0}%)`, r.seguro),
+        fila(etiquetaSeguro(e), r.seguro),
         fila("CIF", r.cif),
         [`Régimen: ${e.regimen || "—"}${e.regimenSuspensivo ? " (suspensivo)" : ""}`, "", ""],
         [`Acuerdo comercial: ${e.acuerdo || "Ninguno"}${e.acuerdo ? (e.certificado ? " — con Certificado de Origen" : " — sin Certificado de Origen") : ""}`, "", ""],
@@ -709,6 +739,14 @@ async function generarPdf(escenarios: Escenario[], tarifas: TarifaServicio[], im
 function CalculadoraRapida() {
   const [escA, setEscA] = useState<Escenario>(VACIO);
   const [escB, setEscB] = useState<Escenario | null>(null);
+  // Tasa inicial del seguro de Ajustes: se pone una sola vez en el escenario en blanco.
+  const tasaSeguroInicial = useTasaSeguroDefecto();
+  const tasaSeguroPuesta = useRef(false);
+  useEffect(() => {
+    if (tasaSeguroPuesta.current || !tasaSeguroInicial.cargada) return;
+    tasaSeguroPuesta.current = true;
+    setEscA((e) => (e.seguroModo === "porcentaje" && e.seguro === "" ? { ...e, seguro: String(tasaSeguroInicial.tasa) } : e));
+  }, [tasaSeguroInicial.cargada, tasaSeguroInicial.tasa]);
   const [importador, setImportador] = useState("");
   const [guardando, setGuardando] = useState(false);
   const qc = useQueryClient();
@@ -791,7 +829,7 @@ function CalculadoraRapida() {
     const d = row.datos_entrada ?? {};
     if (!d.escenarioA) { toast.error("El cálculo guardado no tiene datos válidos"); return; }
     setImportador(d.importador ?? row.nombre_importador ?? "");
-    const norm = (x: any): Escenario => ({ ...VACIO, regimen: "", ...x });
+    const norm = (x: any): Escenario => { const { seguroReal: _anterior, ...resto } = x ?? {}; return { ...VACIO, regimen: "", ...resto, ...normalizarSeguroEscenario(x) }; };
     setEscA(norm(d.escenarioA));
     setEscB(d.escenarioB ? norm(d.escenarioB) : null);
     toast.success("Cálculo cargado");

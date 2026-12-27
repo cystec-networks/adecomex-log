@@ -1261,6 +1261,13 @@
       "when": 1798289850153,
       "tag": "0179_verificar_gastos_papelera_sin_escrituras",
       "breakpoints": true
+    },
+    {
+      "idx": 180,
+      "version": "7",
+      "when": 1798403550994,
+      "tag": "0180_seguro_modo_expediente",
+      "breakpoints": true
     }
   ]
 }

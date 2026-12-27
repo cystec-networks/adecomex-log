@@ -1,5 +1,6 @@
 import { ACCION_CLIENTE_CORREGIDO, describirClienteCorregido } from "./corregir-cliente";
 import { LABEL_CAMPO_SIGA } from "./seguimiento-siga";
+import { ACCION_SEGURO_CAMBIADO, describirCambioSeguro } from "./seguro-expediente";
 /**
  * Versiones de documentos del Expediente: el trigger `documentos_versionar_archivo`
  * guarda la versión anterior y sella `actualizado_en/por` en cada reemplazo de archivo.
@@ -68,6 +69,7 @@ export function describirAuditoria(a: FilaAuditoria): string {
     return `Documento reemplazado: ${doc || "documento"}${origen ? ` · ${origen}` : ""}`;
   }
   if (a.accion === ACCION_CLIENTE_CORREGIDO) return describirClienteCorregido(c);
+  if (a.accion === ACCION_SEGURO_CAMBIADO) return describirCambioSeguro(c);
   const archivo = typeof c.archivo === "string" && c.archivo ? ` «${c.archivo}»` : "";
   const motivo = typeof c.motivo === "string" && c.motivo ? ` · Motivo: ${c.motivo}` : "";
   if (a.accion === "documento_enviado_papelera") return `Documento enviado a la Papelera: ${doc || "documento"}${archivo}${motivo}`;

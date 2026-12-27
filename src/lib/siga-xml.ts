@@ -1,4 +1,5 @@
 import { normalizarRemarkSiga } from "./observaciones-expediente";
+import { modoSeguro, seguroEfectivo } from "./seguro-expediente";
 // Generador de XML SIGA (ImportDUA) para la DGA - República Dominicana
 // Replica EXACTAMENTE la estructura del esquema oficial
 // http://aduanas.gob.do/XSD/ImportClearance/ImportDUA.xsd
@@ -185,6 +186,11 @@ function lookupCode(nombre: string, map?: Record<string, string>): string {
   return "";
 }
 
+/** Mismo seguro que la ficha: con modo elegido se calcula sobre el Total FOB declarado; sin modo, el monto guardado. */
+function seguroXml(exp: any): unknown {
+  return modoSeguro(exp?.seguro_modo) ? seguroEfectivo(exp, exp?.total_fob) : exp?.seguro;
+}
+
 export function resolveRegimenCode(exp: any, regimenMap?: Record<string, string>): string {
   if (exp?.regimen_codigo) return String(exp.regimen_codigo);
   const nombre = normNombre(exp?.regimen_aduanero);
@@ -312,7 +318,7 @@ export function buildImportDUAXml(
     T("RegimenCode", resolveRegimenCode(exp, maps?.regimen)),
     T("AgreementCode", resolveAgreementCode(exp, maps?.acuerdo)),
     T("TotalFOB", num(exp.total_fob)),
-    T("InsuranceValue", num(exp.seguro)),
+    T("InsuranceValue", num(seguroXml(exp))),
     T("FreightValue", num(exp.flete)),
     T("OtherValue", num(exp.otros)),
     T("TotalCIF", num(exp.total_cif)),
@@ -467,7 +473,7 @@ export function buildExportDUAXml(
     T("DeclarantCode", cleanId(exp.declarante_codigo || broker.declarantCode)),
     T("DeclarantName", exp.declarante_nombre || broker.declarantName),
     T("DeclarantNationality", migrarNat(exp.declarante_nacionalidad || broker.declarantNationality, nat)),
-    T("InsuranceValue", num(exp.seguro)),
+    T("InsuranceValue", num(seguroXml(exp))),
     T("RegimenCode", resolveRegimenCode(exp, maps?.regimen)),
     T("AgreementCode", resolveAgreementCode(exp, maps?.acuerdo)),
     T("TotalFOB", num(exp.total_fob)),

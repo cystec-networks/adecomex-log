@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { montoSeguroPorTasa } from "@/lib/seguro-expediente";
+import { useTasaSeguroDefecto } from "@/lib/seguro-tasa-config";
 import { PdfGeneradoPreviewButton } from "@/components/pdf-generado-preview-button";
 import { documentoPdfGenerado } from "@/lib/pdf-generado";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -66,6 +68,7 @@ export function CalcularEstimadoButton({ cotizacionId, readOnly }: { cotizacionI
   const qc = useQueryClient();
   const { cot, productos } = useCotizacionEstimadoData(cotizacionId);
   const [open, setOpen] = useState(false);
+  const { tasa: tasaSeguro } = useTasaSeguroDefecto();
   const [seguro, setSeguro] = useState("");
   const [flete, setFlete] = useState("");
   const [otros, setOtros] = useState("");
@@ -79,7 +82,7 @@ export function CalcularEstimadoButton({ cotizacionId, readOnly }: { cotizacionI
 
   useEffect(() => {
     if (!open || !cot) return;
-    setSeguro(cot.seguro != null ? String(cot.seguro) : totalFob > 0 ? (totalFob * 0.02).toFixed(2) : "");
+    setSeguro(cot.seguro != null ? String(cot.seguro) : totalFob > 0 ? montoSeguroPorTasa(totalFob, tasaSeguro).toFixed(2) : "");
     setFlete(cot.flete != null ? String(cot.flete) : "");
     setOtros(cot.otros != null ? String(cot.otros) : "");
     setTasa(cot.tasa_cambio_usada != null ? String(cot.tasa_cambio_usada) : "");
