@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Maximize2, MoreHorizontal, Move, FileText, Minus, X, MessageCircleQuestion, RotateCcw, Square, Volume2, VolumeX } from "lucide-react";
+import { Mic, Maximize2, MoreHorizontal, Move, FileText, Minus, X, MessageCircleQuestion, RotateCcw, Square, Volume2, VolumeX } from "lucide-react";
 import { toast } from "@/lib/avisos";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -20,7 +20,8 @@ import { useLecturaVoz } from "@/hooks/use-lectura-voz";
 import avatar from "@/assets/asistente-avatar.png";
 import { AGENTE_INICIAL, AGENTE_PREFERENCIA, guardarCoordenadasAgente, normalizarPosicionAgente, superaUmbralArrastre, ubicarAgente, type PosicionAgente } from "@/lib/agente-posicion";
 import { guardarPreferenciaCuenta, leerPreferenciaCuenta } from "@/lib/preferencias-cuenta";
-import { useMensajesAgente } from "@/components/agente-ajustes";
+import { useMensajesAgente, useEntradaVozAgente } from "@/components/agente-ajustes";
+import { useEntradaVoz } from "@/components/agente-entrada-voz";
 import { AgenteBurbuja } from "@/components/agente-burbuja";
 import { puedeAnimarAgente } from "@/lib/agente-aviso";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -158,6 +159,9 @@ export function AsistenteVirtual() {
   const indicacionArrastre = <span className="agente-indicacion-arrastre" title="Arrastra para mover" aria-hidden="true"><Move className="h-3.5 w-3.5" /></span>;
   const opciones = <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon-xs" aria-label="Opciones del Agente" title="Opciones del Agente"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">{abierto ? <DropdownMenuItem onSelect={() => { minimizar(); }}>Minimizar</DropdownMenuItem> : <DropdownMenuItem onSelect={() => { expandir(); }}><Maximize2 className="h-4 w-4" />Expandir</DropdownMenuItem>}<DropdownMenuItem onSelect={() => { setDesplazamiento(null); guardar({ ...pref, x: null, y: null }); }}>Restablecer posición</DropdownMenuItem></DropdownMenuContent></DropdownMenu>;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [borrador, setBorrador] = useState("");
+  const entradaVoz = useEntradaVozAgente(usuarioId);
+  const dictado = useEntradaVoz(abierto && entradaVoz.isSuccess && entradaVoz.data === true, borrador, setBorrador);
   const [mensajesIniciales] = useState<UIMessage[]>(() => leerHistorialSesion());
 
   const transport = useMemo(
@@ -275,6 +279,7 @@ export function AsistenteVirtual() {
   const preguntar = (texto: string) => {
     const limpio = texto.trim().slice(0, ASISTENTE_MAX_CARACTERES);
     if (!limpio || ocupado) return;
+    dictado.cancelar();
     detener();
     clearError();
     void sendMessage({ text: limpio });
@@ -285,6 +290,7 @@ export function AsistenteVirtual() {
     const fija = p.respuesta?.trim();
     if (!fija) return preguntar(p.pregunta);
     if (ocupado) return;
+    dictado.cancelar();
     detener();
     clearError();
     const marca = Date.now().toString(36);
@@ -293,9 +299,10 @@ export function AsistenteVirtual() {
     if (modoVoz && vozSoportada) leer(respuesta.id, fija);
   };
 
-  const onSubmit = (m: PromptInputMessage) => preguntar(m.text ?? "");
+  const onSubmit = (m: PromptInputMessage) => { dictado.cancelar(); preguntar(m.text ?? ""); setBorrador(""); };
 
   const nuevaConversacion = () => {
+    dictado.cancelar(); setBorrador("");
     if (ocupado) void stop();
     detener();
     setMessages([]);
@@ -310,6 +317,7 @@ export function AsistenteVirtual() {
   };
 
   const minimizar = () => {
+    dictado.cancelar();
     detener();
     setAbierto(false);
     guardar({ ...pref, pequeno: true });
@@ -492,17 +500,26 @@ export function AsistenteVirtual() {
             <PromptInput onSubmit={onSubmit}>
               <PromptInputTextarea
                 ref={textareaRef}
+                value={borrador}
+                aria-label="Pregunta al Agente"
+                onChange={(e) => { dictado.cancelar(); setBorrador(e.currentTarget.value); }}
                 placeholder="Escribe tu pregunta…"
                 maxLength={ASISTENTE_MAX_CARACTERES}
                 className="min-h-10 text-[13px]"
               />
               <PromptInputFooter className="justify-between">
-                <span className="px-1 text-[11px] text-muted-foreground">
-                  {modoVoz && vozSoportada ? "Modo voz activo · No consulta datos del sistema" : "No consulta datos del sistema"}
+                <span role="status" className="min-w-0 px-1 text-[11px] text-muted-foreground">
+                  {dictado.escuchando ? "Escuchando…" : modoVoz && vozSoportada ? "Modo voz activo · No consulta datos del sistema" : "No consulta datos del sistema"}
                 </span>
+                <div className="flex shrink-0 items-center gap-1">
+                {entradaVoz.data === true && dictado.soportada && <Button type="button" variant="ghost" size="icon-sm" disabled={ocupado} aria-label={dictado.escuchando ? "Detener entrada por voz" : "Dictar pregunta"} aria-pressed={dictado.escuchando} onClick={() => { detener(); dictado.alternar(); }}>
+                  {dictado.escuchando ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                </Button>}
                 <PromptInputSubmit status={status} onStop={() => void stop()} />
+                </div>
               </PromptInputFooter>
             </PromptInput>
+            {entradaVoz.data === true && (!dictado.soportada || dictado.aviso) && <p role="status" className="mt-1 text-[11px] text-muted-foreground">{dictado.aviso || "Este navegador no admite entrada por voz. Puedes seguir escribiendo."}</p>}
           </div>
         </section>
       )}
