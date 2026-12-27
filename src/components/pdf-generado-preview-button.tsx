@@ -15,6 +15,7 @@ import {
   type DocumentoPdfGenerado,
 } from "@/lib/pdf-generado";
 import { programarPrecargaVisorPdf } from "@/components/normativa/visor-pdf";
+import { useGeneracionExpedienteGuardada } from "@/components/generacion-expediente-guardada";
 
 export type GenerarDocumentoPdf = () => Promise<DocumentoPdfGenerado>;
 
@@ -159,6 +160,7 @@ export function PdfGeneradoPreviewButton({
   className,
   disabled = false,
   title,
+  confirmarCambiosExpediente = false,
 }: {
   generar: GenerarDocumentoPdf;
   etiqueta: string;
@@ -169,9 +171,18 @@ export function PdfGeneradoPreviewButton({
   className?: string;
   disabled?: boolean;
   title?: string;
+  /** Solo para documentos del Expediente que dependen de productos o Valores CIF. */
+  confirmarCambiosExpediente?: boolean;
 }) {
   const estado = usePdfGeneradoPreview();
-  const ejecutar = () => void estado.generar(generar);
+  const guardado = useGeneracionExpedienteGuardada();
+  const generarRef = useRef(generar);
+  generarRef.current = generar;
+  const ejecutar = () => {
+    const iniciar = () => estado.generar(() => generarRef.current());
+    if (confirmarCambiosExpediente) guardado.solicitar(iniciar);
+    else void iniciar();
+  };
   return (
     <>
       <Button
@@ -179,7 +190,7 @@ export function PdfGeneradoPreviewButton({
         variant={variant}
         size={size}
         className={className}
-        disabled={disabled || estado.generando}
+        disabled={disabled || estado.generando || guardado.guardando}
         onClick={ejecutar}
         title={title}
       >
@@ -191,6 +202,7 @@ export function PdfGeneradoPreviewButton({
         {estado.generando ? "Generando documento…" : etiqueta}
       </Button>
       <PdfGeneradoDialog estado={estado} titulo={titulo} onReintentar={ejecutar} />
+      {guardado.confirmacion}
     </>
   );
 }

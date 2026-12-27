@@ -9,6 +9,7 @@ import { fmtRD } from "@/lib/facturas-ecf";
 import { razonEstadoOrdinario, razonCompletarMenu, razonReabrirMenu, AVISO_GUARDADO_MS } from "@/lib/expediente-estado-menu";
 import { RequisitosCierrePanel } from "@/components/cierre-expediente";
 import { payloadGuardadoCompletado, puedeCompletar } from "@/lib/expediente-cierre";
+import { hayCambiosValoresCif } from "@/lib/expediente-guardado";
 import { optimizarArchivo, optimizarDocumento } from "@/lib/documento-optimizacion";
 import { ExpedienteGuardadoProvider, useGuardadoExpediente, useEditorExpediente, useBorradorExpediente } from "@/components/expediente-guardado";
 import { TransporteForm } from "@/components/transporte-form";
@@ -3036,6 +3037,11 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modoEdicion, isNuevo]);
   const hayCambios = editable && !isNuevo && base !== null && base !== snapshot;
+  const hayCambiosCif = useMemo(() => {
+    if (!hayCambios || !base) return false;
+    const [anterior] = JSON.parse(base) as [Record<string, unknown> | undefined];
+    return hayCambiosValoresCif(anterior, form);
+  }, [base, form, hayCambios]);
   // «Producto correcto» (Rectificación técnica): en un Expediente ya creado se guarda solo al salir del
   // campo, con un UPDATE de esa única columna y sin pulsar Editar. En Nuevo se guarda con «Crear Expediente».
   const { data: rolesProducto } = useMyRoles();
@@ -3345,7 +3351,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
       setFilasServicioAduanero(serviciosGuardados);
     }
     setEstadoGuardado(null);
-  });
+  }, hayCambiosCif);
 
   // Publica el estado de guardado para los botones del panel superior fijo.
   useEffect(() => {
@@ -6337,7 +6343,7 @@ function MercanciaItemsBlock({
   });
 
   useBorradorExpediente(f, open && !local, guardar.isPending, () => guardar.mutateAsync(), guardar.isSuccess ? guardar.submittedAt : undefined,
-    () => { setOpen(false); setEditingId(null); setF(emptyForm); setValorUnitario(""); });
+    () => { setOpen(false); setEditingId(null); setF(emptyForm); setValorUnitario(""); }, true);
 
   const eliminar = useMutation({
     mutationFn: async (id: string) => {
@@ -7438,6 +7444,7 @@ function CotizacionServiciosExpedienteButton({ exp }: { exp: any }) {
 function PreLiquidacionPdfButton({ exp }: { exp: any }) {
   const { user } = useCurrentUser();
   return <PdfGeneradoPreviewButton
+    confirmarCambiosExpediente
     etiqueta="Pre-Liquidación (PDF)"
     titulo={`Pre-Liquidación · ${exp.numero}`}
     generar={async () => {
@@ -7531,6 +7538,7 @@ function LiquidacionFinalPdfButton({
   const { user } = useCurrentUser();
   const qcLiq = useQueryClient();
   return <PdfGeneradoPreviewButton
+    confirmarCambiosExpediente
     etiqueta="Liquidación Final (PDF)"
     titulo={`Liquidación Final · ${exp.numero}`}
     generar={async () => {
@@ -8035,7 +8043,7 @@ function LiquidacionFinalSection({ exp, draft, setDraft }: { exp: any; draft: Re
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["mercancia-items", exp.id] }); setDraft({}); toast.success("Cambios de Liquidación guardados"); },
     onError: (e: any) => toast.error(e.message),
   });
-  useEditorExpediente(canEdit && Object.keys(draft).length > 0, guardarBorrador.isPending || guardarVenta.isPending || finalizar.isPending, () => guardarBorrador.mutateAsync(), undefined, () => setDraft({}));
+  useEditorExpediente(canEdit && Object.keys(draft).length > 0, guardarBorrador.isPending || guardarVenta.isPending || finalizar.isPending, () => guardarBorrador.mutateAsync(), undefined, () => setDraft({}), true);
 
   return (
     <Card>

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { GuardadoExpediente } from "./expediente-guardado";
+import { GuardadoExpediente, hayCambiosValoresCif } from "./expediente-guardado";
 
 describe("Guardado global del expediente", () => {
   it("no anuncia guardado al abrir ni al guardar sin cambios; cuenta solo guardados correctos", async () => {
@@ -52,6 +52,24 @@ describe("Guardado global del expediente", () => {
     r.registrar("confirmado", { hayCambios: false, pendiente: false, guardar: async () => {}, cancelar: () => { throw Error("No debe tocar datos confirmados"); } });
     assert.equal(r.cancelarEdicion(), true); assert.equal(generales, "último guardado"); assert.equal(ventana, ""); assert.equal(guardados, 0);
   });
+  it("distingue cambios de documentos de otras ediciones", () => {
+    const r = new GuardadoExpediente();
+    r.registrar("cliente", { hayCambios: true, pendiente: false, guardar: async () => {} });
+    assert.equal(r.hayCambiosDocumentos, false);
+    r.registrar("cif", { hayCambios: true, pendiente: false, afectaDocumentos: true, guardar: async () => {} });
+    assert.equal(r.hayCambiosDocumentos, true);
+    r.registrar("cif", { hayCambios: false, pendiente: false, afectaDocumentos: true, guardar: async () => {} });
+    assert.equal(r.hayCambiosDocumentos, false);
+  });
+
+  it("detecta solo cambios de Valores CIF", () => {
+    const anterior = { cliente_id: "a", total_fob: 100, seguro: 2, seguro_modo: "fijo", seguro_tasa: null, flete: 10, otros: 0, total_cif: 112 };
+    assert.equal(hayCambiosValoresCif(anterior, { ...anterior, cliente_id: "b" }), false);
+    for (const [campo, valor] of [["total_fob", 200], ["seguro", 3], ["seguro_modo", "porcentaje"], ["seguro_tasa", 2], ["flete", 20], ["otros", 1], ["total_cif", 220]] as const) {
+      assert.equal(hayCambiosValoresCif(anterior, { ...anterior, [campo]: valor }), true, campo);
+    }
+  });
+
   it("no cancela parcialmente si falta una salida o hay un guardado pendiente", () => {
     const r = new GuardadoExpediente(); let cancelados = 0;
     r.registrar("uno", { hayCambios: true, pendiente: false, guardar: async () => {}, cancelar: () => { cancelados++; } });

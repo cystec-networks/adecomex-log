@@ -11,7 +11,7 @@ export function useGuardadoExpediente() {
   useSyncExternalStore(registro?.subscribe ?? (() => () => {}), () => registro?.revision ?? 0, () => 0);
   return registro;
 }
-export function useEditorExpediente(hayCambios: boolean, pendiente: boolean, guardar: () => Promise<unknown>, descartar?: () => void, cancelar?: () => void) {
+export function useEditorExpediente(hayCambios: boolean, pendiente: boolean, guardar: () => Promise<unknown>, descartar?: () => void, cancelar?: () => void, afectaDocumentos = false) {
   const registro = useContext(Context);
   const id = useId();
   const callback = useRef(guardar);
@@ -23,8 +23,8 @@ export function useEditorExpediente(hayCambios: boolean, pendiente: boolean, gua
   cancelacion.current = cancelar;
   const cancelable = Boolean(cancelar);
   useEffect(() => {
-    registro?.registrar(id, { hayCambios, pendiente, guardar: () => callback.current(), descartar: descartable ? () => descarte.current?.() : undefined, cancelar: cancelable ? () => cancelacion.current?.() : undefined });
-  }, [registro, id, hayCambios, pendiente, descartable, cancelable]);
+    registro?.registrar(id, { hayCambios, pendiente, afectaDocumentos, guardar: () => callback.current(), descartar: descartable ? () => descarte.current?.() : undefined, cancelar: cancelable ? () => cancelacion.current?.() : undefined });
+  }, [registro, id, hayCambios, pendiente, descartable, cancelable, afectaDocumentos]);
   useEffect(() => () => registro?.retirar(id), [registro, id]);
 }
 
@@ -32,7 +32,7 @@ export function useEditorExpediente(hayCambios: boolean, pendiente: boolean, gua
  * Una ventana cerrada conserva su borrador hasta guardarlo o descartarlo.
  * `reiniciar` limpia el formulario y cierra la ventana cuando el usuario descarta desde el encabezado.
  */
-export function useBorradorExpediente(valor: unknown, abierto: boolean, pendiente: boolean, guardar: () => Promise<unknown>, guardado?: number, reiniciar?: () => void) {
+export function useBorradorExpediente(valor: unknown, abierto: boolean, pendiente: boolean, guardar: () => Promise<unknown>, guardado?: number, reiniciar?: () => void, afectaDocumentos = false) {
   const snapshot = JSON.stringify(valor);
   const [base, setBase] = useState<string | null>(null);
   const anterior = useRef(false);
@@ -43,6 +43,6 @@ export function useBorradorExpediente(valor: unknown, abierto: boolean, pendient
   }, [abierto, snapshot]);
   const dirty = base !== null && base !== snapshot;
   const descartar = () => { reiniciar?.(); setBase(null); };
-  useEditorExpediente(dirty, pendiente, async () => { await guardar(); setBase(null); }, descartar);
+  useEditorExpediente(dirty, pendiente, async () => { await guardar(); setBase(null); }, descartar, undefined, afectaDocumentos);
   return { hayCambios: dirty, descartar };
 }

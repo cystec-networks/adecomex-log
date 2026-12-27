@@ -1,6 +1,8 @@
 export type EditorExpediente = {
   hayCambios: boolean;
   pendiente: boolean;
+  /** Marca borradores de productos o Valores CIF que cambian XML/PDF del Expediente. */
+  afectaDocumentos?: boolean;
   guardar: () => Promise<unknown>;
   /** Solo los formularios de ventana (borradores) se pueden descartar desde el encabezado. */
   descartar?: () => void;
@@ -21,6 +23,8 @@ export class GuardadoExpediente {
   registrar(id: string, editor: EditorExpediente) { this.editores.set(id, editor); if (editor.hayCambios) this.estado = null; this.emitir(); }
   retirar(id: string) { this.editores.delete(id); this.emitir(); }
   get hayCambios() { return [...this.editores.values()].some((e) => e.hayCambios); }
+  /** Solo los cambios que alteran la mercancía o los Valores CIF exigen confirmar antes de generar. */
+  get hayCambiosDocumentos() { return [...this.editores.values()].some((e) => e.hayCambios && e.afectaDocumentos); }
   get hayDescartables() { return [...this.editores.values()].some((e) => e.hayCambios && e.descartar); }
   get pendiente() { return this.guardando !== null || [...this.editores.values()].some((e) => e.pendiente); }
   /** Abandona los borradores de ventanas sin tocar las fichas editadas directamente. */
@@ -56,4 +60,12 @@ export class GuardadoExpediente {
     this.emitir();
     return true;
   };
+}
+
+/** Campos de Valores CIF que deben quedar guardados antes de emitir un documento. */
+export const CAMPOS_VALORES_CIF = ["total_fob", "seguro", "seguro_modo", "seguro_tasa", "flete", "otros", "total_cif"] as const;
+
+/** Compara solo Valores CIF: una edición de cliente, observaciones o logística no abre el aviso. */
+export function hayCambiosValoresCif(anterior: Record<string, unknown> | null | undefined, actual: Record<string, unknown>): boolean {
+  return CAMPOS_VALORES_CIF.some((campo) => JSON.stringify(anterior?.[campo] ?? null) !== JSON.stringify(actual[campo] ?? null));
 }

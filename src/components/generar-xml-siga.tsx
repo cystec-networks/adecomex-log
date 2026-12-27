@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { FileCode2, AlertTriangle, Download, Settings2, CheckCircle2, Info } from "lucide-react";
 import { toast } from "@/lib/avisos";
+import { useGeneracionExpedienteGuardada } from "@/components/generacion-expediente-guardada";
 import { DgaCombobox } from "@/components/dga-combobox";
 import { CatalogCombobox } from "@/components/catalog-combobox";
 import {
@@ -31,6 +32,7 @@ export function GenerarXmlSigaButton({ expedienteId }: { expedienteId: string })
   const [broker, setBroker] = useState<BrokerConfig>(() => loadBrokerConfig());
   const [savingArea, setSavingArea] = useState(false);
   const queryClient = useQueryClient();
+  const generacionGuardada = useGeneracionExpedienteGuardada();
 
 
   const { data: exp } = useQuery({
@@ -150,7 +152,7 @@ export function GenerarXmlSigaButton({ expedienteId }: { expedienteId: string })
 
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+      <Button variant="outline" size="sm" onClick={() => generacionGuardada.solicitar(() => setOpen(true))}>
         <FileCode2 className="h-4 w-4 mr-1" /> Generar XML SIGA
       </Button>
 
@@ -231,6 +233,7 @@ export function GenerarXmlSigaButton({ expedienteId }: { expedienteId: string })
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {generacionGuardada.confirmacion}
 
       <Dialog open={cfgOpen} onOpenChange={setCfgOpen}>
         <DialogContent className="max-w-md">
