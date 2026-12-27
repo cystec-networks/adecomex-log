@@ -61,7 +61,7 @@ import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ArrowLeft, UserCog, CheckCircle2, Circle, Upload, Plus, FileText, AlertTriangle, DollarSign, Pencil, Trash2, Copy, ExternalLink, Search, Scale, ShieldCheck, LayoutGrid, FileCheck, Download, Check, FileOutput, ChevronDown, ChevronRight, RefreshCw, Globe, Ship, Container, MoreVertical, Printer, Repeat2, Mail, Undo2 } from "lucide-react";
+import { ArrowLeft, UserCog, CheckCircle2, Circle, Upload, Plus, FileText, AlertTriangle, DollarSign, Pencil, Trash2, Copy, ExternalLink, Search, Scale, ShieldCheck, LayoutGrid, FileCheck, Download, Check, FileOutput, ChevronDown, ChevronRight, RefreshCw, Globe, Ship, Container, MoreVertical, Printer, Repeat2, Mail, Undo2, LockKeyhole } from "lucide-react";
 import { Dispatch, Fragment, SetStateAction, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CLAVE_CUENTA_SOLICITUD_ORIGINAL, claveLocalSolicitudOriginal, etiquetasFilaEstado, etiquetasDatos, campoParaAviso, fichaParaAviso, normalizarPreferenciaSolicitudOriginal, tonoAlertas, type PreferenciaSolicitudOriginal } from "@/lib/panel-expediente-dos-niveles";
 import { elegirPreferenciaSincronizada, guardarPreferenciaCuenta, leerPreferenciaCuenta } from "@/lib/preferencias-cuenta";
@@ -3937,6 +3937,16 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
             const fob = isNuevo ? (productosNuevos.length ? sumFob : toN(form.total_fob)) : sumFob;
             const cif = fob + seguroCalculado + toN(form.flete) + toN(form.otros);
             const fmt = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const candadoCalculado = () => (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="cif-candado" role="img" aria-label="Calculado automáticamente" tabIndex={0}>
+                    <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>Calculado automáticamente</TooltipContent>
+              </Tooltip>
+            );
             const renderMoney = (label: string, k: "seguro" | "flete" | "otros" | "total_fob", helper?: string, req = false) => {
               const raw = (form as any)[k];
               const rawStr = raw === "" || raw == null ? "" : String(raw);
@@ -3948,7 +3958,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                   : `$${Number(rawStr).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
               const reqId = req ? `req-${k}` : undefined;
               return (
-                <div className={cn("cif-campo", reqId && camposFaltantes.has(reqId) && "ring-2 ring-destructive rounded-md p-2 -m-2")} key={k} id={reqId}>
+                <div className={cn("cif-campo", reqId && camposFaltantes.has(reqId) && "ring-2 ring-destructive rounded-md p-2 -m-2")} key={k} id={reqId} data-cif-campo={k}>
                   <Label className="flex items-center whitespace-nowrap">{req && isNuevo && <ReqMark />}{label} (US$){!isNuevo && <EtiquetaAutoOperativo exp={exp} campo={k} valor={raw} />}</Label>
                   <Input
                     type="text"
@@ -3971,7 +3981,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                     className="tabular-nums text-right"
                     disabled={!editable}
                   />
-                  <p className="cif-ayuda text-muted-foreground">{helper ?? "\u00a0"}</p>
+                  {helper ? <p className="cif-ayuda text-muted-foreground">{helper}</p> : null}
                 </div>
               );
             };
@@ -3997,9 +4007,9 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
               };
               const rawStr = form.seguro === "" || form.seguro == null ? "" : String(form.seguro);
               const montoFijo = focusedMoney === "seguro" ? rawStr : rawStr === "" || isNaN(Number(rawStr)) ? "" : `$${fmt(Number(rawStr))}`;
-              const caja = "cif-calculado h-9 min-w-0 flex-1 px-2 rounded-md border bg-muted/50 flex items-center justify-end text-[13px] tabular-nums";
+              const caja = "cif-calculado min-w-0 flex-1 px-2 rounded-md border bg-muted/50 flex items-center justify-end text-[13px] tabular-nums";
               return (
-                <div className={cn("cif-campo", isNuevo && faltante && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-seguro" data-seguro-modo={modoVisible ?? "sin-definir"}>
+                <div className={cn("cif-campo", isNuevo && faltante && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-seguro" data-cif-campo="seguro" data-seguro-modo={modoVisible ?? "sin-definir"}>
                   <Label className="flex items-center whitespace-nowrap">{isNuevo && <ReqMark />}Seguro (US$){!isNuevo && <EtiquetaAutoOperativo exp={exp} campo="seguro" valor={form.seguro} />}</Label>
                   <div className="cif-seguro-linea">
                   <Select value={modoVisible ?? ""} onValueChange={cambiarModo} disabled={!editable}>
@@ -4025,10 +4035,10 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                         disabled={!editable}
                       />
                       <span className="shrink-0 text-xs text-muted-foreground">%</span>
-                      <div className={caja} aria-label="Monto del seguro calculado" data-seguro-monto><span className="mr-1 text-[11px] text-muted-foreground" aria-label="Calculado">🔒</span>${fmt(seguroCalculado)}</div>
+                      <div className={caja} aria-label="Monto del seguro calculado" data-seguro-monto>{candadoCalculado()}${fmt(seguroCalculado)}</div>
                     </div>
                   ) : modoVisible === "sin_seguro" ? (
-                    <div className={caja} aria-label="Monto del seguro" data-seguro-monto><span className="mr-1 text-[11px] text-muted-foreground" aria-label="Calculado">🔒</span>$0.00</div>
+                    <div className={caja} aria-label="Monto del seguro" data-seguro-monto>{candadoCalculado()}$0.00</div>
                   ) : (
                     <Input
                       type="text" inputMode="decimal" aria-label="Monto del seguro (US$)" value={montoFijo} data-seguro-monto
@@ -4063,42 +4073,42 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
               <div className="valores-cif md:col-span-2 lg:col-span-3 grid gap-3 pt-2 border-t">
                 <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground pt-2">Valores CIF</div>
                 <div className="valores-cif-rejilla">
+                  <div className="cif-ecuacion">
+                    <div className="cif-ecuacion-linea cif-ecuacion-primera">
                   {isNuevo && !productosNuevos.length ? (
                     renderMoney("Total FOB", "total_fob", "Se calcula automáticamente al agregar productos al Detalle de Mercancía.")
                   ) : (
-                  <div className="cif-campo">
+                  <div className="cif-campo" data-cif-campo="total_fob">
                     <Label className="flex items-center gap-1.5">
                       Total FOB (US$)
-                      <span className="text-xs text-muted-foreground font-normal">🔒 calculado</span>
+                      {candadoCalculado()}
                     </Label>
-                    <div className="cif-calculado h-9 px-3 rounded-md border bg-muted/50 flex items-center justify-end text-[13px] tabular-nums">
+                    <div className="cif-calculado px-3 rounded-md border bg-muted/50 flex items-center justify-end text-[13px] tabular-nums">
                       {fmt(fob)}
                     </div>
                   </div>
                   )}
+                  <span className="cif-operador" aria-hidden="true">+</span>
                   {renderSeguro()}
+                    </div>
+                    <div className="cif-ecuacion-linea cif-ecuacion-segunda">
+                  <span className="cif-operador" aria-hidden="true">+</span>
                   {renderMoney("Flete", "flete", undefined, true)}
+                  <span className="cif-operador" aria-hidden="true">+</span>
                   {renderMoney("Otros", "otros")}
-
-
-                  <div className="cif-campo">
+                  <span className="cif-operador" aria-hidden="true">=</span>
+                  <div className="cif-campo" data-cif-campo="total_cif">
                     <Label className="flex items-center gap-1.5">
                       Total CIF (US$)
-                      <span className="text-xs text-muted-foreground font-normal">🔒 calculado</span>
+                      {candadoCalculado()}
                     </Label>
-                    <div className="cif-calculado cif-total h-9 px-3 rounded-md border flex items-center justify-end tabular-nums">
+                    <div className="cif-calculado cif-total px-3 rounded-md border flex items-center justify-end tabular-nums">
                       {fmt(cif)}
                     </div>
                   </div>
-                  <div className="cif-campo">
-                    <Label className="flex items-center gap-1.5">
-                      Servicio Aduanero (US$)
-                      <span className="text-xs text-muted-foreground font-normal">🔒 calculado</span>
-                    </Label>
-                    <div className="cif-calculado h-9 px-3 rounded-md border bg-muted/50 flex items-center justify-end text-[13px] tabular-nums">
-                      {fmt(servicioAd.servicioUsd)}
                     </div>
                   </div>
+                  <div className="valores-cif-extras">
                   {esExportacion && (
                     <div className="cif-campo col-span-2">
                       <Label>Régimen (Exportación)</Label>
@@ -4154,6 +4164,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                       )}
                     </div>
                   )}
+                  </div>
                   <ServicioAduaneroFields
                     filas={filasServicioAduanero}
                     onChange={setFilasServicioAduanero}

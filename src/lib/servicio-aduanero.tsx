@@ -133,9 +133,12 @@ export function ServicioAduaneroFields({
     onChange(rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
 
   return (
-    <div className="servicio-aduanero-cif grid gap-2 md:col-span-2 lg:col-span-3">
+    <div className="servicio-aduanero-cif grid gap-1.5 md:col-span-2 lg:col-span-3">
       <div className="flex items-center justify-between gap-2">
-        <Label>Servicio Aduanero — tipos de despacho</Label>
+        <div className="servicio-aduanero-titulo">
+          <Label>Servicio Aduanero — tipos de despacho</Label>
+          <span data-servicio-total>· Total US$ {nfUsd(total)}</span>
+        </div>
         {!disabled && (
           <div className="flex items-center gap-2">
             {extraAction}
