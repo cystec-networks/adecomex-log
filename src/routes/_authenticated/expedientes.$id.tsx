@@ -3960,7 +3960,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
               return (
                 <div className={cn("cif-campo", reqId && camposFaltantes.has(reqId) && "ring-2 ring-destructive rounded-md p-2 -m-2")} key={k} id={reqId} data-cif-campo={k}>
                   <Label className="flex items-center whitespace-nowrap">{req && isNuevo && <ReqMark />}{label} (US$){!isNuevo && <EtiquetaAutoOperativo exp={exp} campo={k} valor={raw} />}</Label>
-                  <Input
+                  {!editable ? <div className="cif-lectura tabular-nums text-right" aria-label={`${label} (US$)`}>{display || "—"}</div> : <Input
                     type="text"
                     inputMode="decimal"
                     value={display}
@@ -3980,7 +3980,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                     placeholder="$0.00"
                     className="tabular-nums text-right"
                     disabled={!editable}
-                  />
+                  />}
                   {helper ? <p className="cif-ayuda text-muted-foreground">{helper}</p> : null}
                 </div>
               );
@@ -4012,17 +4012,17 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                 <div className={cn("cif-campo", isNuevo && faltante && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-seguro" data-cif-campo="seguro" data-seguro-modo={modoVisible ?? "sin-definir"}>
                   <Label className="flex items-center whitespace-nowrap">{isNuevo && <ReqMark />}Seguro (US$){!isNuevo && <EtiquetaAutoOperativo exp={exp} campo="seguro" valor={form.seguro} />}</Label>
                   <div className="cif-seguro-linea">
-                  <Select value={modoVisible ?? ""} onValueChange={cambiarModo} disabled={!editable}>
+                  {!editable ? <span className="cif-lectura cif-modo-lectura" aria-label="Modo del seguro">{etiquetaModo}</span> : <Select value={modoVisible ?? ""} onValueChange={cambiarModo} disabled={!editable}>
                     <SelectTrigger aria-label="Modo del seguro" title={etiquetaModo} className="h-9 min-w-0 shrink px-2 [&>span]:truncate">
                       <SelectValue placeholder="Sin definir" />
                     </SelectTrigger>
                     <SelectContent>
                       {MODOS_SEGURO.map((m) => <SelectItem key={m.valor} value={m.valor}>{m.etiqueta}</SelectItem>)}
                     </SelectContent>
-                  </Select>
+                  </Select>}
                   {modoVisible === "porcentaje" ? (
                     <div className="flex min-w-0 flex-1 items-center gap-1">
-                      <Input
+                      {!editable ? <span className="cif-lectura shrink-0 tabular-nums text-right" aria-label="Tasa del seguro (% del Total FOB)">{form.seguro_tasa === "" || form.seguro_tasa == null ? "—" : String(form.seguro_tasa)}</span> : <Input
                         type="text" inputMode="decimal" aria-label="Tasa del seguro (% del Total FOB)" className="w-[3rem] shrink-0 px-1 tabular-nums text-right"
                         value={form.seguro_tasa === "" || form.seguro_tasa == null ? "" : String(form.seguro_tasa)}
                         onChange={(e) => {
@@ -4033,14 +4033,14 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                         }}
                         placeholder={String(tasaSeguroDefecto.tasa)}
                         disabled={!editable}
-                      />
+                      />}
                       <span className="shrink-0 text-xs text-muted-foreground">%</span>
                       <div className={caja} aria-label="Monto del seguro calculado" data-seguro-monto>{candadoCalculado()}${fmt(seguroCalculado)}</div>
                     </div>
                   ) : modoVisible === "sin_seguro" ? (
                     <div className={caja} aria-label="Monto del seguro" data-seguro-monto>{candadoCalculado()}$0.00</div>
                   ) : (
-                    <Input
+                    !editable ? <div className="cif-lectura min-w-0 flex-1 tabular-nums text-right" aria-label="Monto del seguro (US$)" data-seguro-monto>{montoFijo || "—"}</div> : <Input
                       type="text" inputMode="decimal" aria-label="Monto del seguro (US$)" value={montoFijo} data-seguro-monto
                       onFocus={() => { if (editable) setFocusedMoney("seguro"); }}
                       onChange={(e) => {
@@ -4071,7 +4071,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
 
             return (
               <div className="valores-cif md:col-span-2 lg:col-span-3 grid gap-3 pt-2 border-t">
-                <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground pt-2">Valores CIF</div>
+                <div className="cif-titulo pt-2">Valores CIF</div>
                 <div className="valores-cif-rejilla">
                   <div className="cif-ecuacion">
                     <div className="cif-ecuacion-linea cif-ecuacion-primera">

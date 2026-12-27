@@ -1207,7 +1207,10 @@
 .cif-calculado .cif-candado { margin-right: 4px; }
 .cif-operador { display: flex; align-items: center; justify-content: center; width: 14px; height: calc(20px + var(--control-interfaz, 2rem)); padding-top: 20px; color: var(--muted-foreground); font-size: 16px; font-weight: 600; }
 .cif-seguro-linea { display: flex; align-items: center; min-width: 0; height: var(--control-interfaz, 2rem); gap: 4px; }
-.cif-seguro-linea > [data-slot="select-trigger"] { width: 38%; flex: 0 1 38%; }
+.cif-seguro-linea > [data-slot="select-trigger"] { width: 108px; flex: 0 0 108px; }
+.cif-lectura { display: flex; align-items: center; justify-content: flex-end; height: var(--control-interfaz, 2rem); padding-inline: 6px; font-size: 13px; color: var(--foreground); }
+.cif-modo-lectura { justify-content: flex-start; white-space: nowrap; }
+.cif-titulo, .servicio-aduanero-titulo > label { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--foreground); text-transform: none; }
 .cif-seguro-linea > input { min-width: 0; flex: 1; padding-inline: 6px; }
 .cif-total { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--background)); color: var(--primary); font-size: 16px; font-weight: 600; }
 .valores-cif-extras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -1215,7 +1218,6 @@
 .valores-cif-rejilla > .servicio-aduanero-cif { grid-column: 1 / -1; min-width: 0; }
 .servicio-aduanero-cif > div:first-child { flex-wrap: wrap; }
 .servicio-aduanero-titulo { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-width: 0; }
-.servicio-aduanero-titulo [data-servicio-total] { font-size: 13px; font-weight: 600; white-space: nowrap; }
 .servicio-aduanero-cif input, .servicio-aduanero-cif [data-slot="select-trigger"] { height: var(--control-interfaz, 2rem); min-height: var(--control-interfaz, 2rem); font-size: 13px; }
 @container valores-cif (min-width: 1000px) {
   .cif-ecuacion { grid-template-columns: 150px 14px minmax(280px, 1fr) 14px 150px 14px 150px 14px 160px; gap: 4px; }
