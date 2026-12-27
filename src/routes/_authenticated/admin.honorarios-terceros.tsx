@@ -11,6 +11,7 @@ import { toast } from "@/lib/avisos";
 import { supabase } from "@/integrations/supabase/client";
 import { CardDescription, CardTitle } from "@/components/ui/card";
 import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from "@/components/tabla-zona";
+import { CuerpoResumenTabla, useResumenTabla } from "@/components/tabla-resumen";
 import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
 import type { ColumnaTabla } from "@/lib/tabla-columnas";
 import { useCurrentUser } from "@/lib/auth-hooks";
@@ -23,7 +24,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Download, FileText, Undo2 } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Download, FileText, Undo2 } from "lucide-react";
 import { cambioPagoHonorario, honorariosParaCambio, type EstadoPagoHonorario } from "@/lib/honorarios-pago";
 import { agruparHonorariosPendientes } from "@/lib/gastos-agrupados";
 import { buildEstadoCuentaHonorariosPdf } from "@/lib/pdf-solicitud-reembolso";
@@ -120,6 +121,7 @@ function HonorariosPage() {
   const [estadoFiltro, setEstadoFiltro] = useState<"todos" | "pendiente" | "pagado">("todos");
   const { user: usuarioActual } = useCurrentUser();
   const columnas = useColumnasTabla(usuarioActual?.id, "honorarios-terceros", COLUMNAS);
+  const resumenProveedores = useResumenTabla(usuarioActual?.id, "honorarios-terceros-proveedores");
   const { ve } = columnas;
   /** Celdas antes y después de Monto (la casilla de selección cuenta), para las filas de totales. */
   const antesMonto = 2 + (["fecha", "proveedor", "cliente", "declaracion"] as const).filter((c) => ve(c)).length;
@@ -347,18 +349,18 @@ function HonorariosPage() {
   };
 
   return (
-    <PaginaTabla className="p-4">
+    <PaginaTabla className="px-4 py-2 gap-1">
       <MarcoEncabezado className="flex flex-wrap items-center justify-between gap-2">
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="font-display text-2xl font-bold">Honorarios de Terceros</h1>
           <p className="text-sm text-muted-foreground">Control del pago semanal a gestores por los trámites en los expedientes.</p>
         </div>
-        <div data-marco-informacion className="flex flex-wrap gap-2">
-          <div className="rounded-lg border bg-muted/30 px-4 py-2 text-right">
+        <div data-honorarios-totales className="flex shrink-0 flex-wrap gap-2">
+          <div className="rounded-lg border bg-muted/30 px-3 py-1 text-right">
             <div className="text-xs uppercase tracking-wide text-muted-foreground">Total pendiente</div>
             <div className="text-lg font-bold text-destructive">{fmtMoney(totales.pendiente)}</div>
           </div>
-          <div className="rounded-lg border bg-muted/30 px-4 py-2 text-right">
+          <div className="rounded-lg border bg-muted/30 px-3 py-1 text-right">
             <div className="text-xs uppercase tracking-wide text-muted-foreground">Total pagado</div>
             <div className="text-lg font-bold">{fmtMoney(totales.pagado)}</div>
           </div>
@@ -366,7 +368,7 @@ function HonorariosPage() {
       </MarcoEncabezado>
 
       {porProveedor.length > 0 && (
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <CuerpoResumenTabla resumen={resumenProveedores} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {porProveedor.map(([p, t]) => (
             <button
               key={p}
@@ -382,11 +384,11 @@ function HonorariosPage() {
               </div>
             </button>
           ))}
-        </div>
+        </CuerpoResumenTabla>
       )}
 
       <TarjetaTabla>
-        <BarraTabla className="justify-between">
+        <BarraTabla className="justify-between" style={{ paddingBlock: "0.0625rem" }}>
             <Tabs value={modo} onValueChange={(v) => setModo(v as Modo)}>
               <TabsList>
                 <TabsTrigger value="semana">Semana</TabsTrigger>
@@ -399,13 +401,13 @@ function HonorariosPage() {
               <Input type="date" className="w-[160px]" value={iso(ancla)} onChange={(e) => e.target.value && setAncla(parseLocalDate(e.target.value))} />
               <Button size="icon" variant="outline" onClick={() => mover(1)} title="Siguiente"><ChevronRight className="h-4 w-4" /></Button>
               <Select value={proveedor} onValueChange={setProveedor}>
-                <SelectTrigger className="w-[190px]" title={proveedor === "todos" ? "Todos los proveedores" : proveedor}><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-[180px] xl:w-[190px]" title={proveedor === "todos" ? "Todos los proveedores" : proveedor}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="todos">Todos los proveedores</SelectItem>
                   {proveedores.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
                 </SelectContent>
               </Select>
-              <SearchInput placeholder="Cliente o expediente…" className="w-[180px]" value={busqueda} onValueChange={setBusqueda} />
+              <SearchInput placeholder="Cliente o expediente…" className="w-[150px] xl:w-[180px]" value={busqueda} onValueChange={setBusqueda} />
               <Select value={estadoFiltro} onValueChange={(v) => setEstadoFiltro(v as any)}>
                 <SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -415,7 +417,17 @@ function HonorariosPage() {
                 </SelectContent>
               </Select>
               <BarraAcciones nombre="Acciones de Honorarios" principal={null}
-                frecuentes={<AccionBarra nombre="Exportar a Excel" icono={Download} soloIcono onClick={exportExcel} disabled={visibles.length === 0} />}
+                frecuentes={<>
+                  {porProveedor.length > 0 && <AccionBarra
+                    nombre={resumenProveedores.abierto ? "Ocultar resumen por proveedor" : "Mostrar resumen por proveedor"}
+                    icono={resumenProveedores.abierto ? ChevronsDownUp : ChevronsUpDown}
+                    soloIcono
+                    aria-expanded={resumenProveedores.abierto}
+                    aria-controls={resumenProveedores.id}
+                    onClick={resumenProveedores.alternar}
+                  />}
+                  <AccionBarra nombre="Exportar a Excel" icono={Download} soloIcono onClick={exportExcel} disabled={visibles.length === 0} />
+                </>}
                 secundarias={<AccionBarra nombre={generandoPdf ? "Generando…" : "Estado de cuenta PDF"} icono={FileText} onClick={exportEstadoCuenta} disabled={generandoPdf || pendientesVisibles.length === 0} />}
               />
               <ColumnasTablaMenu {...columnas} />
