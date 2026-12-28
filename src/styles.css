@@ -1187,14 +1187,9 @@
 .tabla-interior[data-desplazada-fin="true"] [data-tabla-acciones] { box-shadow: -8px 0 8px -8px color-mix(in oklab, var(--foreground) 28%, transparent); clip-path: inset(0 0 0 -12px); }
 @media (prefers-reduced-motion: reduce) { .tabla-interior [data-tabla-id], .tabla-interior [data-tabla-acciones] { transition: none; } }
 
-/* Valores CIF: franja de ecuación compacta; los tamaños de interfaz fijan la altura. */
-.valores-cif { container: valores-cif / inline-size; }
-.valores-cif-rejilla { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start; }
-.cif-ecuacion { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
-.cif-ecuacion-linea { display: grid; gap: 6px; min-width: 0; align-items: start; }
-.cif-ecuacion-primera { grid-template-columns: 140px 14px 350px; }
-.cif-ecuacion-segunda { grid-template-columns: 140px 14px 140px 14px 160px; }
-.cif-ecuacion-segunda > .cif-operador:first-child { display: none; }
+/* Valores CIF: tarjeta común y campos uniformes; los tamaños de interfaz fijan la altura. */
+.valores-cif { container: valores-cif / inline-size; grid-template-columns: minmax(0, 1fr); }
+.cif-cuadricula { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .valores-cif .cif-campo { display: grid; grid-template-rows: 18px var(--control-interfaz, 2rem) auto; gap: 2px; min-width: 0; align-content: start; }
 .cif-campo > label { white-space: nowrap; min-width: 0; gap: 4px; font-size: 13px; line-height: 18px; }
 .cif-campo > label > span { flex-shrink: 0; }
@@ -1205,28 +1200,18 @@
 .cif-candado { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 14px; height: 14px; color: var(--muted-foreground); cursor: help; }
 .cif-candado:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 2px; }
 .cif-calculado .cif-candado { margin-right: 4px; }
-.cif-operador { display: flex; align-items: center; justify-content: center; width: 14px; height: calc(20px + var(--control-interfaz, 2rem)); padding-top: 20px; color: var(--muted-foreground); font-size: 16px; font-weight: 600; }
-.cif-seguro-linea { display: flex; align-items: center; min-width: 0; height: var(--control-interfaz, 2rem); gap: 4px; }
-.cif-seguro-linea > [data-slot="select-trigger"], .cif-seguro-linea > .cif-modo-lectura { width: 116px; flex: 0 0 116px; }
-.cif-seguro-linea [data-seguro-monto] { width: 150px; min-width: 150px; max-width: 150px; flex: 0 0 150px; }
+.cif-cuadricula [data-slot="select-trigger"], .cif-cuadricula input, .cif-cuadricula [data-seguro-monto] { width: 100%; min-width: 0; }
 .cif-lectura { display: flex; align-items: center; justify-content: flex-end; height: var(--control-interfaz, 2rem); padding-inline: 6px; font-size: 13px; color: var(--foreground); }
 .cif-modo-lectura { justify-content: flex-start; white-space: nowrap; }
-.cif-titulo, .servicio-aduanero-titulo > label { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--foreground); text-transform: none; }
-.cif-seguro-linea > input { padding-inline: 6px; }
+.servicio-aduanero-titulo > label { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--foreground); text-transform: none; }
 .cif-total { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--background)); color: var(--primary); font-size: 16px; font-weight: 600; }
 .valores-cif-extras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .valores-cif-extras:empty { display: none; }
-.valores-cif-rejilla > .servicio-aduanero-cif { grid-column: 1 / -1; min-width: 0; }
+.valores-cif > .servicio-aduanero-cif { grid-column: 1 / -1; min-width: 0; }
 .servicio-aduanero-cif > div:first-child { flex-wrap: wrap; }
 .servicio-aduanero-titulo { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .servicio-aduanero-cif input, .servicio-aduanero-cif [data-slot="select-trigger"] { height: var(--control-interfaz, 2rem); min-height: var(--control-interfaz, 2rem); font-size: 13px; }
-@container valores-cif (min-width: 1000px) {
-  .cif-ecuacion { grid-template-columns: 140px 14px 350px 14px 140px 14px 140px 14px 160px; gap: 4px; }
-  .cif-ecuacion-linea { display: contents; }
-  .cif-ecuacion-segunda > .cif-operador:first-child { display: flex; }
+@container valores-cif (min-width: 900px) {
+  .cif-cuadricula { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .valores-cif-extras { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-@container valores-cif (max-width: 560px) {
-  .cif-ecuacion-linea { grid-template-columns: minmax(0, 1fr); }
-  .cif-operador { display: none; }
 }

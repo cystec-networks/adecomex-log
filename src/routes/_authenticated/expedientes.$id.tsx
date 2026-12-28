@@ -4010,9 +4010,9 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
               const montoFijo = focusedMoney === "seguro" ? rawStr : rawStr === "" || isNaN(Number(rawStr)) ? "" : `$${fmt(Number(rawStr))}`;
               const caja = "cif-calculado min-w-0 flex-1 px-2 rounded-md border bg-muted/50 flex items-center justify-end text-[13px] tabular-nums";
               return (
-                <div className={cn("cif-campo", isNuevo && faltante && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-seguro" data-cif-campo="seguro" data-seguro-modo={modoVisible ?? "sin-definir"}>
-                  <Label className="flex items-center whitespace-nowrap">{isNuevo && <ReqMark />}Seguro (US$){!isNuevo && <EtiquetaAutoOperativo exp={exp} campo="seguro" valor={form.seguro} />}</Label>
-                  <div className="cif-seguro-linea">
+                <>
+                  <div className="cif-campo" data-cif-campo="seguro_modo">
+                  <Label>Modo del seguro</Label>
                   {!editable ? <span className="cif-lectura cif-modo-lectura" aria-label="Modo del seguro">{etiquetaModo}</span> : <Select value={modoVisible ?? ""} onValueChange={cambiarModo} disabled={!editable}>
                     <SelectTrigger aria-label="Modo del seguro" title={etiquetaModo} className="h-9 min-w-0 shrink px-2 [&>span]:truncate">
                       <SelectValue placeholder="Sin definir" />
@@ -4021,10 +4021,12 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                       {MODOS_SEGURO.map((m) => <SelectItem key={m.valor} value={m.valor}>{etiquetaCorta(m.valor)}</SelectItem>)}
                     </SelectContent>
                   </Select>}
-                  {modoVisible === "porcentaje" ? (
-                    <div className="flex min-w-0 flex-1 items-center gap-1">
+                  </div>
+                  {modoVisible === "porcentaje" && (
+                    <div className="cif-campo" data-cif-campo="seguro_tasa">
+                      <Label>Tasa del seguro (%)</Label>
                       {!editable ? <span className="cif-lectura shrink-0 tabular-nums text-right" aria-label="Tasa del seguro (% del Total FOB)">{form.seguro_tasa === "" || form.seguro_tasa == null ? "—" : String(form.seguro_tasa)}</span> : <Input
-                        type="text" inputMode="decimal" aria-label="Tasa del seguro (% del Total FOB)" className="w-[3rem] shrink-0 px-1 tabular-nums text-right"
+                        type="text" inputMode="decimal" aria-label="Tasa del seguro (% del Total FOB)" className="tabular-nums text-right"
                         value={form.seguro_tasa === "" || form.seguro_tasa == null ? "" : String(form.seguro_tasa)}
                         onChange={(e) => {
                           if (!editable) return;
@@ -4035,9 +4037,12 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                         placeholder={String(tasaSeguroDefecto.tasa)}
                         disabled={!editable}
                       />}
-                      <span className="shrink-0 text-xs text-muted-foreground">%</span>
-                      <div className={caja} aria-label="Monto del seguro calculado" data-seguro-monto>{candadoCalculado()}${fmt(seguroCalculado)}</div>
                     </div>
+                  )}
+                  <div className={cn("cif-campo", isNuevo && faltante && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-seguro" data-cif-campo="seguro" data-seguro-modo={modoVisible ?? "sin-definir"}>
+                  <Label className="flex items-center whitespace-nowrap">{isNuevo && <ReqMark />}Seguro (US$){!isNuevo && <EtiquetaAutoOperativo exp={exp} campo="seguro" valor={form.seguro} />}</Label>
+                  {modoVisible === "porcentaje" ? (
+                    <div className={caja} aria-label="Monto del seguro calculado" data-seguro-monto>{candadoCalculado()}${fmt(seguroCalculado)}</div>
                   ) : modoVisible === "sin_seguro" ? (
                     <div className={caja} aria-label="Monto del seguro" data-seguro-monto>{candadoCalculado()}$0.00</div>
                   ) : (
@@ -4059,23 +4064,25 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                       placeholder="$0.00" className="tabular-nums text-right" disabled={!editable}
                     />
                   )}
-                  </div>
                   <p className="cif-ayuda text-muted-foreground">
                     {modoVisible === "porcentaje" ? "Se recalcula solo con el Total FOB."
                       : modoVisible === "sin_seguro" ? "Cero explícito: el CIF no incluye seguro."
                       : modoVisible === "fijo" ? "Monto de la póliza; no se recalcula."
                       : "Seguro no calculado: elige un modo."}
                   </p>
-                </div>
+                  </div>
+                </>
               );
             };
 
             return (
-              <div className="valores-cif md:col-span-2 lg:col-span-3 grid gap-3 pt-2 border-t">
-                <div className="cif-titulo pt-2">Valores CIF</div>
-                <div className="valores-cif-rejilla">
-                  <div className="cif-ecuacion">
-                    <div className="cif-ecuacion-linea cif-ecuacion-primera">
+              <div className="valores-cif md:col-span-2 lg:col-span-3 grid gap-3">
+                <Card data-cif-tarjeta="valores">
+                  <CardHeader className="border-b px-3 py-2">
+                    <CardTitle className="text-sm font-semibold uppercase tracking-wide text-primary">Valores CIF</CardTitle>
+                  </CardHeader>
+                  <CardContent className="grid gap-3 p-3">
+                  <div className="cif-cuadricula">
                   {isNuevo && !productosNuevos.length ? (
                     renderMoney("Total FOB", "total_fob", "Se calcula automáticamente al agregar productos al Detalle de Mercancía.")
                   ) : (
@@ -4089,15 +4096,9 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                     </div>
                   </div>
                   )}
-                  <span className="cif-operador" aria-hidden="true">+</span>
                   {renderSeguro()}
-                    </div>
-                    <div className="cif-ecuacion-linea cif-ecuacion-segunda">
-                  <span className="cif-operador" aria-hidden="true">+</span>
                   {renderMoney("Flete", "flete", undefined, true)}
-                  <span className="cif-operador" aria-hidden="true">+</span>
                   {renderMoney("Otros", "otros")}
-                  <span className="cif-operador" aria-hidden="true">=</span>
                   <div className="cif-campo" data-cif-campo="total_cif">
                     <Label className="flex items-center gap-1.5">
                       Total CIF (US$)
@@ -4107,8 +4108,8 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                       {fmt(cif)}
                     </div>
                   </div>
-                    </div>
                   </div>
+                  <p className="cif-ayuda text-muted-foreground">CIF = FOB + Seguro + Flete + Otros</p>
                   <div className="valores-cif-extras">
                   {esExportacion && (
                     <div className="cif-campo col-span-2">
@@ -4166,7 +4167,10 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                     </div>
                   )}
                   </div>
+                  </CardContent>
+                </Card>
                   <ServicioAduaneroFields
+                    tarjeta
                     filas={filasServicioAduanero}
                     onChange={setFilasServicioAduanero}
                     disabled={!editable}
@@ -4176,8 +4180,6 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                       </Button>
                     }
                   />
-
-                </div>
               </div>
             );
           })()}

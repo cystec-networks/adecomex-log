@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
 /** Cargo fijo del Formulario DUA en pesos dominicanos (monto oficial SIGA). */
 export { FORMULARIO_DUA_RD } from "./costo-mercancia";
@@ -118,25 +119,32 @@ export function ServicioAduaneroFields({
   onChange,
   disabled,
   extraAction,
+  tarjeta = false,
 }: {
   filas: FilaServicio[];
   onChange: (filas: FilaServicio[]) => void;
   disabled?: boolean;
   /** Acción opcional junto al botón "Agregar tipo" (ej. autocompletar). */
   extraAction?: React.ReactNode;
+  tarjeta?: boolean;
 }) {
   const { data: tarifas = [] } = useTarifasServicioAduanero();
   const rows = filas ?? [];
   const total = totalServicioUsd(rows, tarifas);
+  const Contenedor = tarjeta ? Card : "div";
+  const Encabezado = tarjeta ? CardHeader : "div";
+  const Titulo = tarjeta ? CardTitle : Label;
+  const Contenido = tarjeta ? CardContent : "div";
 
   const setFila = (i: number, patch: Partial<FilaServicio>) =>
     onChange(rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
 
   return (
-    <div className="servicio-aduanero-cif grid gap-1.5 md:col-span-2 lg:col-span-3">
-      <div className="flex items-center justify-between gap-2">
+    <Contenedor className="servicio-aduanero-cif grid gap-1.5 md:col-span-2 lg:col-span-3" {...(tarjeta ? { "data-cif-tarjeta": "servicio" } : {})}>
+      <Encabezado className={tarjeta ? "border-b px-3 py-2" : "flex items-center justify-between gap-2"}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="servicio-aduanero-titulo">
-          <Label>Servicio Aduanero — tipos de despacho</Label>
+          <Titulo className={tarjeta ? "text-sm font-semibold uppercase tracking-wide text-primary" : undefined}>Servicio Aduanero — tipos de despacho</Titulo>
         </div>
         {!disabled && (
           <div className="flex items-center gap-2">
@@ -151,7 +159,9 @@ export function ServicioAduaneroFields({
             </Button>
           </div>
         )}
-      </div>
+        </div>
+      </Encabezado>
+      <Contenido className={tarjeta ? "grid gap-1.5 p-3" : "grid gap-1.5"}>
 
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">Sin tipos de despacho registrados.</p>
@@ -237,7 +247,8 @@ export function ServicioAduaneroFields({
       <p className="text-[11px] text-muted-foreground leading-tight">
         Más Formulario DUA: RD$ {FORMULARIO_DUA_RD.toFixed(2)} (cargo fijo).
       </p>
-    </div>
+      </Contenido>
+    </Contenedor>
   );
 }
 
