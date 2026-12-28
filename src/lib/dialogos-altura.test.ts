@@ -57,6 +57,7 @@ const CONFIRMACION = "Confirmación corta de";
 const AVISOS: Array<[archivo: string, marca: string, motivo: string]> = [
   ["components/confirmar-ingreso-transporte.tsx", "Cambio en el ingreso del Transporte", `${CONFIRMACION} un cambio de ingreso.`],
   ["components/factura-ecf-selector.tsx", "Factura ya registrada", "Aviso corto de duplicado antes de registrar."],
+  ["components/generacion-expediente-guardada.tsx", "Cambios sin guardar", `${CONFIRMACION} guardar antes de generar un documento.`],
   ["components/generar-documento-dialog.tsx", "Actualizar checklist", `${CONFIRMACION} actualizar el Checklist.`],
   ["components/generar-xml-certificado-origen.tsx", "¿Borrar todos los datos del certificado", `${CONFIRMACION} borrado de datos del certificado.`],
   ["components/prestamos-empleado.tsx", "¿Cancelar este préstamo?", `${CONFIRMACION} cancelar un préstamo.`],

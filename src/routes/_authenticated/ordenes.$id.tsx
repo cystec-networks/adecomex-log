@@ -317,13 +317,13 @@ function DetalleOrden() {
           {canEdit ? <CatalogoAutocomplete id="orden-incoterm" tabla="catalogo_incoterms" value={form.incoterm} onChange={(v) => setForm({ ...form, incoterm: v })} />
             : <ValorLectura>{form.incoterm || "—"}</ValorLectura>}
         </CampoTarjeta>
-        <CampoTarjeta etiqueta="Peso estimado (kg)" numerico>
+        <CampoTarjeta etiqueta="Peso est. (kg)" numerico>
           {canEdit ? <NumeroCompraInput label="Peso estimado (kg)" value={form.peso_kg} onValueChange={(v) => setForm({ ...form, peso_kg: v })} /> : <ValorLectura>{numeroLectura(form.peso_kg)}</ValorLectura>}
         </CampoTarjeta>
-        <CampoTarjeta etiqueta="Volumen estimado (m³)" numerico>
+        <CampoTarjeta etiqueta="Volumen est. (m³)" numerico>
           {canEdit ? <NumeroCompraInput label="Volumen estimado (m³)" value={form.volumen_m3} onValueChange={(v) => setForm({ ...form, volumen_m3: v })} /> : <ValorLectura>{numeroLectura(form.volumen_m3)}</ValorLectura>}
         </CampoTarjeta>
-        <CampoTarjeta etiqueta={`Tarifa propuesta (${form.moneda})`} numerico total>
+        <CampoTarjeta etiqueta={`Tarifa (${form.moneda})`} numerico total>
           {canEdit ? <ImporteCotizacionInput value={form.tarifa_propuesta} onValueChange={(v) => setForm({ ...form, tarifa_propuesta: v })} /> : <ValorLectura className="font-semibold">{numeroLectura(form.tarifa_propuesta, 2)}</ValorLectura>}
         </CampoTarjeta>
       </TarjetaCampos>

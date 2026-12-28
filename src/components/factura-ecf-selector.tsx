@@ -478,7 +478,7 @@ export function FacturaEcfFormDialog({
           <CampoTarjeta etiqueta="Código de Seguridad" className="tc-campo-texto">
             <Input aria-label="Código de Seguridad" value={codigoSeguridad} onChange={(e) => setCodigoSeguridad(e.target.value)} />
           </CampoTarjeta>
-          <CampoTarjeta etiqueta="Fecha/Hora de Firma Digital" className="tc-campo-texto">
+          <CampoTarjeta etiqueta="Firma digital" className="tc-campo-texto">
             <Input aria-label="Fecha/Hora de Firma Digital" type="datetime-local" value={fechaFirma} onChange={(e) => setFechaFirma(e.target.value)} />
           </CampoTarjeta>
           <CampoTarjeta etiqueta="Cliente *" className="tc-campo-texto tc-doble">
@@ -574,20 +574,20 @@ export function FacturaEcfFormDialog({
         <details className="tarjeta-campos rounded-xl border bg-card text-card-foreground shadow-sm">
           <summary className="tc-encabezado cursor-pointer select-none">
             <span className="tc-titulo">Retenciones aplicadas por el cliente</span>
-            <span className="tc-nota">Opcional</span>
+            <span className="tc-nota">Opcional · por terceros y en venta</span>
           </summary>
           <div className="tc-contenido border-t">
             <div className="tc-cuadricula" data-columnas="4">
-              <CampoTarjeta etiqueta="ITBIS retenido (terceros)" numerico>
+              <CampoTarjeta etiqueta="ITBIS retenido" numerico>
                 <Input aria-label="ITBIS Retenido por Terceros" type="number" step="0.01" value={itbisRetenidoTerceros} onChange={(e) => setItbisRetenidoTerceros(e.target.value)} />
               </CampoTarjeta>
-              <CampoTarjeta etiqueta="ITBIS percibido (venta)" numerico>
+              <CampoTarjeta etiqueta="ITBIS percibido" numerico>
                 <Input aria-label="ITBIS Percibido en Venta" type="number" step="0.01" value={itbisPercibidoVenta} onChange={(e) => setItbisPercibidoVenta(e.target.value)} />
               </CampoTarjeta>
-              <CampoTarjeta etiqueta="Retención renta (terceros)" numerico>
+              <CampoTarjeta etiqueta="Renta retenida" numerico>
                 <Input aria-label="Retención Renta por Terceros" type="number" step="0.01" value={retencionRentaTerceros} onChange={(e) => setRetencionRentaTerceros(e.target.value)} />
               </CampoTarjeta>
-              <CampoTarjeta etiqueta="ISR percibido (venta)" numerico>
+              <CampoTarjeta etiqueta="ISR percibido" numerico>
                 <Input aria-label="ISR Percibido en Venta" type="number" step="0.01" value={isrPercibidoVenta} onChange={(e) => setIsrPercibidoVenta(e.target.value)} />
               </CampoTarjeta>
             </div>

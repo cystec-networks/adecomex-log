@@ -302,13 +302,13 @@ function DetalleCotizacion() {
         <CampoTarjeta etiqueta="Fecha de vencimiento" className="tc-campo-texto">
           {readOnly ? <ValorLectura>{fechaLectura(form.fecha_vigencia)}</ValorLectura> : <Input aria-label="Fecha de vencimiento" type="date" value={form.fecha_vigencia ?? ""} onChange={(e) => set("fecha_vigencia", e.target.value)} />}
         </CampoTarjeta>
-        <CampoTarjeta etiqueta="Peso estimado (kg)" numerico>
+        <CampoTarjeta etiqueta="Peso est. (kg)" numerico>
           {readOnly ? <ValorLectura>{numeroLectura(form.peso_kg)}</ValorLectura> : <NumeroCompraInput label="Peso estimado (kg)" value={form.peso_kg ?? ""} onValueChange={(v) => set("peso_kg", v)} />}
         </CampoTarjeta>
-        <CampoTarjeta etiqueta="Volumen estimado (m³)" numerico>
+        <CampoTarjeta etiqueta="Volumen est. (m³)" numerico>
           {readOnly ? <ValorLectura>{numeroLectura(form.volumen_m3)}</ValorLectura> : <NumeroCompraInput label="Volumen estimado (m³)" value={form.volumen_m3 ?? ""} onValueChange={(v) => set("volumen_m3", v)} />}
         </CampoTarjeta>
-        <CampoTarjeta etiqueta="Tarifa propuesta" numerico total>
+        <CampoTarjeta etiqueta="Tarifa propuesta" numerico total style={{ gridColumn: "span 2 / -1" }}>
           {readOnly ? <ValorLectura className="font-semibold">{form.moneda} {numeroLectura(form.tarifa_propuesta, 2)}</ValorLectura> : (
             <div className="tc-par">
               <ImporteCotizacionInput value={form.tarifa_propuesta ?? ""} onValueChange={(v) => set("tarifa_propuesta", v)} />
