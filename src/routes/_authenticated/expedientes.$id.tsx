@@ -3992,7 +3992,8 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
             const renderSeguro = () => {
               const modoVisible = modoSeguroVisible(form as any);
               const faltante = camposFaltantes.has("req-seguro");
-              const etiquetaModo = MODOS_SEGURO.find((m) => m.valor === modoVisible)?.etiqueta ?? "Sin definir";
+              const etiquetaCorta = (valor: string) => valor === "porcentaje" ? "% FOB" : valor === "fijo" ? "Monto fijo" : "Sin seguro";
+              const etiquetaModo = modoVisible ? etiquetaCorta(modoVisible) : "Sin definir";
               const cambiarModo = (v: string) => {
                 const elegido = modoSeguro(v);
                 if (!editable || !elegido) return;
@@ -4017,7 +4018,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                       <SelectValue placeholder="Sin definir" />
                     </SelectTrigger>
                     <SelectContent>
-                      {MODOS_SEGURO.map((m) => <SelectItem key={m.valor} value={m.valor}>{m.etiqueta}</SelectItem>)}
+                      {MODOS_SEGURO.map((m) => <SelectItem key={m.valor} value={m.valor}>{etiquetaCorta(m.valor)}</SelectItem>)}
                     </SelectContent>
                   </Select>}
                   {modoVisible === "porcentaje" ? (
