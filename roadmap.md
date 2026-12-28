@@ -336,3 +336,7 @@
 ## Valores CIF · ajuste de cuadrícula (28/12)
 - [x] Tres columnas de escritorio, Tasa junto al Modo y espacio de ayuda reservado; datos y cálculos intactos.
 - [x] Capturas y una comprobación al 100 % y 150 % en tres modos: orden, alineación y sin desborde; cero escrituras y sin publicar.
+
+## Valores CIF y Servicio Aduanero · compactación (28/12)
+- [x] Anchos propios, envoltura, ayuda en icono y encabezados/filas compactos sin cambios de cálculos.
+- [x] Comprobación y capturas: CIF 91 px al 100 %, al 125 % 91 px fijo/sin seguro y 147 px porcentaje por envoltura; Servicio 155 px. Repetición tras corregir selector de despacho; cero escrituras y sin publicar.

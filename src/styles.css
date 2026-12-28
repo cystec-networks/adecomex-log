@@ -1228,5 +1228,5 @@
 .valores-cif .servicio-aduanero-cif th, .valores-cif .servicio-aduanero-cif td { padding: 2px 6px; font-size: 12px; }
 .valores-cif .servicio-aduanero-cif input, .valores-cif .servicio-aduanero-cif [data-slot="select-trigger"] { height: var(--cif-control); min-height: var(--cif-control); padding: 0 6px; font-size: 12px; }
 .valores-cif .servicio-aduanero-cif button { min-height: 26px; height: 26px; }
-.valores-cif .servicio-aduanero-cif td button { width: 30px; }
+.valores-cif .servicio-aduanero-cif td button[aria-label^="Eliminar tipo de despacho"] { width: 30px; }
 .valores-cif-extras:not(:empty) { margin-top: 8px; }
