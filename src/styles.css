@@ -1189,12 +1189,18 @@
 
 /* Valores CIF: tarjeta común y campos uniformes; los tamaños de interfaz fijan la altura. */
 .valores-cif { container: valores-cif / inline-size; grid-template-columns: minmax(0, 1fr); }
-.cif-cuadricula { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: flex-start; }
-.valores-cif { --cif-control: clamp(26px, calc(var(--control-interfaz, 32px) - 4px), 30px); }
+.cif-cuadricula { display: grid; grid-template-columns: repeat(2, minmax(0, 160px)); gap: 12px; align-items: start; justify-content: start; }
+.valores-cif { --cif-control: var(--control-interfaz, 32px); }
 .valores-cif .cif-campo { display: grid; grid-template-rows: 16px var(--cif-control); gap: 2px; min-width: 0; align-content: start; }
-.cif-cuadricula > .cif-campo { flex: 0 0 148px; width: 148px; }
-.cif-cuadricula > [data-cif-campo="seguro_modo"] { flex-basis: 130px; width: 130px; }
-.cif-cuadricula > [data-cif-campo="seguro_tasa"] { flex-basis: 70px; width: 70px; }
+.cif-cuadricula > [data-cif-campo] { min-width: 0; width: 100%; }
+.cif-modo-grupo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.cif-modo-grupo:has([data-cif-campo="seguro_tasa"]) { grid-template-columns: minmax(0, 1fr) 46px; }
+@container valores-cif (min-width: 640px) {
+  .cif-cuadricula { grid-template-columns: repeat(3, minmax(110px, 160px)); }
+}
+@container valores-cif (min-width: 820px) {
+  .cif-cuadricula { grid-template-columns: repeat(6, minmax(110px, 160px)); }
+}
 .cif-campo > label { white-space: nowrap; min-width: 0; gap: 4px; font-size: 12px; line-height: 16px; }
 .valores-cif [data-cif-tarjeta] > .cif-encabezado { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 4px 10px; min-height: 28px; }
 .valores-cif .cif-encabezado > * { margin: 0; }

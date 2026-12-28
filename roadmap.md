@@ -340,3 +340,7 @@
 ## Valores CIF y Servicio Aduanero · compactación (28/12)
 - [x] Anchos propios, envoltura, ayuda en icono y encabezados/filas compactos sin cambios de cálculos.
 - [x] Comprobación y capturas: CIF 91 px al 100 %, al 125 % 91 px fijo/sin seguro y 147 px porcentaje por envoltura; Servicio 155 px. Repetición tras corregir selector de despacho; cero escrituras y sin publicar.
+
+## Valores CIF · rejilla definida (28/12)
+- [x] Reparto 6/3/2, Tasa dentro de Modo y controles con altura común, sin tocar cálculos.
+- [x] Una comprobación conjunta al 100/125/150/200 %, tres modos: 6/6/3/2 columnas, CIF al final, sin desborde ni escrituras; capturas antes/después y sin publicar.
