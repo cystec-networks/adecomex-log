@@ -185,6 +185,11 @@ export function ServicioAduaneroFields({
                   <tr key={i} className="border-t align-middle">
                     <td className="px-2 py-1 text-muted-foreground">{i + 1}</td>
                     <td className="px-2 py-1">
+                      {disabled ? (
+                        <span className="block px-1.5 text-foreground">
+                          {tarifa ? `${tarifa.tipo_despacho} — US$ ${nfUsd(Number(tarifa.tarifa_usd))}` : f.tipo_despacho || "—"}
+                        </span>
+                      ) : (
                       <Select
                         value={f.tipo_despacho || undefined}
                         onValueChange={(v) => setFila(i, { tipo_despacho: v })}
@@ -199,8 +204,14 @@ export function ServicioAduaneroFields({
                           ))}
                         </SelectContent>
                       </Select>
+                      )}
                     </td>
                     <td className="px-2 py-1">
+                      {disabled ? (
+                        <span className="block px-1.5 text-right tabular-nums text-foreground">
+                          {f.cantidad == null || f.cantidad === "" ? "—" : String(f.cantidad)}
+                        </span>
+                      ) : (
                       <Input
                         type="number"
                         step={tarifa && (tarifa.unidad === "kg" || tarifa.unidad === "tm") ? "0.01" : "1"}
@@ -211,6 +222,7 @@ export function ServicioAduaneroFields({
                         placeholder={tarifa ? (ETIQUETA_CANTIDAD[tarifa.unidad] ?? "Cantidad") : "Selecciona primero el tipo"}
                         className="tabular-nums text-right"
                       />
+                      )}
                     </td>
                     <td className="px-2 py-1 text-right tabular-nums">
                       {nfUsd(linea.subtotal)}

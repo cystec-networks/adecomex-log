@@ -344,3 +344,8 @@
 ## Valores CIF · rejilla definida (28/12)
 - [x] Reparto 6/3/2, Tasa dentro de Modo y controles con altura común, sin tocar cálculos.
 - [x] Una comprobación conjunta al 100/125/150/200 %, tres modos: 6/6/3/2 columnas, CIF al final, sin desborde ni escrituras; capturas antes/después y sin publicar.
+
+## Valores CIF · ancho completo (28/12)
+- [x] Seis columnas iguales a todo el ancho, tres solo cuando no caben, Tasa dentro del Modo; sin cambiar cálculos.
+- [x] Servicio Aduanero y Fecha de la operación con texto oscuro en lectura.
+- [x] Comprobación al 100/125/150 %, tres modos y menú plegado/desplegado: seis columnas iguales y bordes sin hueco; lectura de Servicio y Fecha verificada, 11 pruebas aprobadas, sin guardar ni publicar. Se repitió tras corregir el cruce de etiquetas; el salto a tres no se alcanzó en esos anchos.

@@ -4013,7 +4013,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                 <>
                   <div className="cif-modo-grupo" data-cif-campo="seguro_modo">
                   <div className="cif-campo">
-                  <Label>Modo del seguro</Label>
+                  <Label>Modo</Label>
                   {!editable ? <span className="cif-lectura cif-modo-lectura" aria-label="Modo del seguro">{etiquetaModo}</span> : <Select value={modoVisible ?? ""} onValueChange={cambiarModo} disabled={!editable}>
                     <SelectTrigger aria-label="Modo del seguro" title={etiquetaModo} className="h-9 min-w-0 shrink px-2 [&>span]:truncate">
                       <SelectValue placeholder="Sin definir" />
@@ -6963,6 +6963,11 @@ function LiquidacionEstimadaBlock({
         <div className="flex flex-wrap items-end gap-3">
           <div className="grid gap-1">
             <Label className="text-xs">Fecha de la operación (para la tasa)</Label>
+            {disabled ? (
+              <span className="flex h-9 w-44 items-center text-[13px] text-foreground" data-fecha-operacion-lectura>
+                {tc.fecha ? tc.fecha.split("-").reverse().join("/") : "—"}
+              </span>
+            ) : (
             <Input
               type="date"
               className="w-44"
@@ -6978,6 +6983,7 @@ function LiquidacionEstimadaBlock({
                 qcTasa.invalidateQueries({ queryKey: ["expediente", exp.id] });
               }}
             />
+            )}
           </div>
           {!mostrarCaptura && (
             <Button
