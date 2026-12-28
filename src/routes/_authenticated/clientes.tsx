@@ -12,6 +12,7 @@ import { PaginaTabla, TarjetaTabla, ContenidoTabla, ZonaTabla, BarraTabla } from
 import { ColumnasTablaMenu, useColumnasTabla } from "@/components/tabla-columnas";
 import type { ColumnaTabla } from "@/lib/tabla-columnas";
 import { useCurrentUser } from "@/lib/auth-hooks";
+import { TarjetaCampos, CampoTarjeta } from "@/components/tarjeta-campos";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Pencil, AlertCircle } from "lucide-react";
@@ -118,7 +119,7 @@ function Clientes() {
           <DialogTrigger asChild>
             <Button onClick={() => { setEditing(null); setForm(empty); }}><Plus className="h-4 w-4 mr-1" />Nuevo cliente</Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>{editing ? "Editar cliente" : "Nuevo cliente"}</DialogTitle>
             </DialogHeader>
@@ -126,18 +127,20 @@ function Clientes() {
               className="grid gap-3"
               onSubmit={(e) => { e.preventDefault(); save.mutate(form); }}
             >
-              <div className="grid gap-1.5"><Label>Nombre / Razón social *</Label><Input required value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} /></div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="grid gap-1.5"><Label>RNC</Label><Input value={form.rnc ?? ""} onChange={(e) => setForm({ ...form, rnc: e.target.value })} /></div>
-                <div className="grid gap-1.5"><Label>Contacto</Label><Input value={form.contacto ?? ""} onChange={(e) => setForm({ ...form, contacto: e.target.value })} /></div>
-              </div>
-              <label className="flex items-center gap-2 text-sm cursor-pointer">
-                <input type="checkbox" className="h-4 w-4" checked={!!form.registrado_proindustria} onChange={(e) => setForm({ ...form, registrado_proindustria: e.target.checked })} />
-                Empresa registrada en PROINDUSTRIA <span className="text-xs text-muted-foreground">(solo informativo; el 9% se marca por partida)</span>
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="grid gap-1.5">
-                  <Label>Email (opcional)</Label>
+              <TarjetaCampos titulo="Datos del cliente" columnas={4}
+                pie={<div className="tc-pie">
+                  <label className="flex items-center gap-2 text-sm cursor-pointer">
+                    <input type="checkbox" className="h-4 w-4" checked={!!form.registrado_proindustria} onChange={(e) => setForm({ ...form, registrado_proindustria: e.target.checked })} />
+                    <span>Empresa registrada en PROINDUSTRIA <span className="text-xs text-muted-foreground">(solo informativo; el 9% se marca por partida)</span></span>
+                  </label>
+                  <div className="grid gap-1"><Label className="text-xs">Dirección</Label><Textarea rows={2} value={form.direccion ?? ""} onChange={(e) => setForm({ ...form, direccion: e.target.value })} /></div>
+                </div>}>
+                <CampoTarjeta etiqueta="Nombre / Razón social *" className="tc-campo-texto tc-doble"><Input aria-label="Nombre / Razón social" required value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} /></CampoTarjeta>
+                <CampoTarjeta etiqueta="RNC" className="tc-campo-texto"><Input aria-label="RNC" value={form.rnc ?? ""} onChange={(e) => setForm({ ...form, rnc: e.target.value })} /></CampoTarjeta>
+                <CampoTarjeta etiqueta="Teléfono" className="tc-campo-texto"><Input aria-label="Teléfono" value={form.telefono ?? ""} onChange={(e) => setForm({ ...form, telefono: e.target.value })} /></CampoTarjeta>
+                <CampoTarjeta etiqueta="Contacto" className="tc-campo-texto tc-doble"><Input aria-label="Contacto" value={form.contacto ?? ""} onChange={(e) => setForm({ ...form, contacto: e.target.value })} /></CampoTarjeta>
+                <CampoTarjeta etiqueta="Email (opcional)" className="tc-campo-texto tc-doble">
+                  <div className="tc-celda">
                   {editing && isGen ? (
                     <>
                       <Input value={form.email ?? ""} disabled className="text-muted-foreground" />
@@ -171,10 +174,9 @@ function Clientes() {
                   ) : (
                     <Input type="email" value={form.email ?? ""} onChange={(e) => setForm({ ...form, email: e.target.value })} />
                   )}
-                </div>
-                <div className="grid gap-1.5"><Label>Teléfono</Label><Input value={form.telefono ?? ""} onChange={(e) => setForm({ ...form, telefono: e.target.value })} /></div>
-              </div>
-              <div className="grid gap-1.5"><Label>Dirección</Label><Textarea value={form.direccion ?? ""} onChange={(e) => setForm({ ...form, direccion: e.target.value })} /></div>
+                  </div>
+                </CampoTarjeta>
+              </TarjetaCampos>
               <DialogFooter><Button type="submit" disabled={save.isPending}>Guardar</Button></DialogFooter>
             </form>
           </DialogContent>

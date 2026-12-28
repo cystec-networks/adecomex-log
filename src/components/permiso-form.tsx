@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ArrowLeft, Check, Upload, FileText, X } from "lucide-react";
 import { toast } from "@/lib/avisos";
 import { DocumentoPreviewButton } from "@/components/documento-preview-dialog";
+import { TarjetaCampos, CampoTarjeta, ValorCalculado, CandadoCampo, AyudaCampo } from "@/components/tarjeta-campos";
 import { PermisoVuceProductos } from "@/components/permiso-vuce-productos";
 import { productosVuceGuardados, type ProductoVuce } from "@/lib/permiso-vuce-productos";
 
@@ -302,49 +303,43 @@ export function PermisoForm({ mode, id, expedienteId, ordenId, embedded = false,
         />
       </MarcoEncabezado>}
 
-      <Card>
-        <CardHeader className="pb-3 border-b">
-          <CardTitle className="text-sm font-semibold uppercase tracking-wide text-primary">Vinculación</CardTitle>
-        </CardHeader>
-        <CardContent className="pt-5 grid gap-4 md:grid-cols-3 md:[grid-template-columns:repeat(3,minmax(0,1fr))]">
-          <div className="grid min-w-0 gap-1.5">
-            <Label>Expediente vinculado</Label>
-            <Select value={form.expediente_id || undefined} onValueChange={(v) => set("expediente_id", v)}>
-              <SelectTrigger className="min-w-0 overflow-hidden [&>span]:min-w-0 [&>span]:truncate"><SelectValue placeholder="Selecciona expediente" /></SelectTrigger>
-              <SelectContent>
-                {(expedientes ?? []).map((e: any) => (
-                   <SelectItem key={e.id} value={e.id}><span className="expediente-numero">{e.numero}</span> · {e.clientes?.nombre ?? "—"}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid min-w-0 gap-1.5">
-            <Label>Orden de Compra vinculada</Label>
-            <Select value={form.orden_id || undefined} onValueChange={(v) => set("orden_id", v)}>
-              <SelectTrigger className="min-w-0 overflow-hidden [&>span]:min-w-0 [&>span]:truncate"><SelectValue placeholder="Selecciona orden (opcional)" /></SelectTrigger>
-              <SelectContent>
-                {(ordenes ?? []).map((e: any) => (
-                  <SelectItem key={e.id} value={e.id}>{e.numero} · {e.clientes?.nombre ?? "—"}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid min-w-0 gap-1.5">
-            <Label>Cliente (auto)</Label>
-            <div className="h-9 min-w-0 overflow-hidden whitespace-nowrap text-ellipsis px-3 rounded-md border bg-muted/40 flex items-center text-sm">
+      <TarjetaCampos titulo="Vinculación" columnas={3}>
+        <CampoTarjeta etiqueta="Expediente vinculado" className="tc-campo-texto">
+          <Select value={form.expediente_id || undefined} onValueChange={(v) => set("expediente_id", v)}>
+            <SelectTrigger aria-label="Expediente vinculado" className="min-w-0 overflow-hidden [&>span]:min-w-0 [&>span]:truncate"><SelectValue placeholder="Selecciona expediente" /></SelectTrigger>
+            <SelectContent>
+              {(expedientes ?? []).map((e: any) => (
+                <SelectItem key={e.id} value={e.id}><span className="expediente-numero">{e.numero}</span> · {e.clientes?.nombre ?? "—"}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Orden de Compra vinculada" className="tc-campo-texto">
+          <Select value={form.orden_id || undefined} onValueChange={(v) => set("orden_id", v)}>
+            <SelectTrigger aria-label="Orden de Compra vinculada" className="min-w-0 overflow-hidden [&>span]:min-w-0 [&>span]:truncate"><SelectValue placeholder="Selecciona orden (opcional)" /></SelectTrigger>
+            <SelectContent>
+              {(ordenes ?? []).map((e: any) => (
+                <SelectItem key={e.id} value={e.id}>{e.numero} · {e.clientes?.nombre ?? "—"}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Cliente" className="tc-campo-texto" iconos={<CandadoCampo texto="Se toma del Expediente o de la Orden vinculada" />}>
+          <ValorCalculado>
+            <span className="min-w-0 truncate">
               {(() => {
                 const exp = (expedientes ?? []).find((e: any) => e.id === form.expediente_id);
                 const ord = (ordenes ?? []).find((e: any) => e.id === form.orden_id);
                 return exp?.clientes?.nombre ?? ord?.clientes?.nombre ?? existing?.clientes?.nombre ?? <span className="text-muted-foreground">— (elige expediente u orden)</span>;
               })()}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+            </span>
+          </ValorCalculado>
+        </CampoTarjeta>
+      </TarjetaCampos>
 
-      <Card>
-        <CardHeader className="pb-3 border-b flex flex-row items-center justify-between gap-3 flex-wrap">
-          <CardTitle className="text-sm font-semibold uppercase tracking-wide text-primary">Datos del Permiso VUCE</CardTitle>
+      <TarjetaCampos titulo="Datos del Permiso VUCE" columnas={6}
+        encabezado={<CardHeader className="tc-encabezado border-b">
+          <CardTitle className="tc-titulo">Datos del Permiso VUCE</CardTitle>
           <input
             ref={detalleVuceInput}
             type="file"
@@ -358,88 +353,73 @@ export function PermisoForm({ mode, id, expedienteId, ordenId, embedded = false,
               if (file) void uploadFile(file);
             }}
           />
-          <Button variant="outline" size="sm" disabled={uploading || save.isPending}
+          <Button variant="outline" size="sm" className="h-7" disabled={uploading || save.isPending}
             onClick={() => detalleVuceInput.current?.click()}>
             <Upload className="h-4 w-4 mr-1" />
             {uploading ? "Leyendo Detalle VUCE…" : "Subir Detalle VUCE (PDF)"}
           </Button>
-        </CardHeader>
-        <CardContent className="pt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <div className="grid min-w-0 gap-1.5">
-            <Label>N° Permiso VUCE *</Label>
-            <Input
-              value={form.numero}
-              onChange={(e) => set("numero", e.target.value)}
-              placeholder={mode === "new" ? "Ej. TRM-0926-2505112" : ""}
-            />
-          </div>
-          <div className="grid min-w-0 gap-1.5"><Label>N° Resolución</Label><Input value={form.numero_resolucion} onChange={(e) => set("numero_resolucion", e.target.value)} /></div>
-          <div className="grid min-w-0 gap-1.5">
-            <Label>Tipo de Permiso VUCE</Label>
-            <Select value={form.tipo || undefined} onValueChange={(v) => set("tipo", v)}>
-              <SelectTrigger><SelectValue placeholder="Selecciona tipo" /></SelectTrigger>
-              <SelectContent>{PERMISO_TIPOS.map((t) => <SelectItem key={t.v} value={t.v}>{t.l}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-          <div className="grid min-w-0 gap-1.5">
-            <Label>Institución Emisora</Label>
-            <Select value={form.institucion_emisora || undefined} onValueChange={(v) => set("institucion_emisora", v)}>
-              <SelectTrigger title={form.institucion_emisora || undefined} className="min-w-0 overflow-hidden [&>span]:min-w-0 [&>span]:truncate"><SelectValue placeholder="Selecciona institución" /></SelectTrigger>
-              <SelectContent>
-                {INSTITUCIONES.map((i) => <SelectItem key={i} value={i}>{i}</SelectItem>)}
-                {form.institucion_emisora && !INSTITUCIONES.includes(form.institucion_emisora) && (
-                  <SelectItem value={form.institucion_emisora}>{form.institucion_emisora}</SelectItem>
-                )}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid min-w-0 gap-1.5">
-            <Label>Estado</Label>
-            <Select
-              value={form.estado_vuce ? `vuce:${form.estado_vuce}` : form.estado}
-              onValueChange={(v) => {
-                set("estado", v);
-                set("estado_vuce", null);
-                if (v === "aprobado" && !form.fecha_aprobacion) {
-                  set("fecha_aprobacion", new Date().toISOString().slice(0, 10));
-                }
-              }}
-            >
-              <SelectTrigger className="min-w-0 overflow-hidden [&>span]:min-w-0 [&>span]:truncate"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {form.estado_vuce && <SelectItem value={`vuce:${form.estado_vuce}`}>{form.estado_vuce}</SelectItem>}
-                {PERMISO_ESTADOS.map((s) => <SelectItem key={s.v} value={s.v}>{s.l}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid min-w-0 gap-1.5">
-            <Label>Fecha de Aprobación</Label>
-            <Input
-              type="date"
-              value={form.fecha_aprobacion}
-              disabled={form.estado !== "aprobado"}
-              onChange={(e) => set("fecha_aprobacion", e.target.value)}
-            />
-            {form.estado !== "aprobado" && (
-              <p className="text-[10px] text-muted-foreground">Se habilita cuando el estado sea Aprobado.</p>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+        </CardHeader>}>
+        <CampoTarjeta etiqueta="N° Permiso VUCE *" className="tc-campo-texto">
+          <Input aria-label="N° Permiso VUCE" value={form.numero} onChange={(e) => set("numero", e.target.value)} placeholder={mode === "new" ? "Ej. TRM-0926-2505112" : ""} />
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="N° Resolución" className="tc-campo-texto">
+          <Input aria-label="N° Resolución" value={form.numero_resolucion} onChange={(e) => set("numero_resolucion", e.target.value)} />
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Tipo de Permiso VUCE" className="tc-campo-texto">
+          <Select value={form.tipo || undefined} onValueChange={(v) => set("tipo", v)}>
+            <SelectTrigger aria-label="Tipo de Permiso VUCE" className="min-w-0 overflow-hidden [&>span]:min-w-0 [&>span]:truncate"><SelectValue placeholder="Selecciona tipo" /></SelectTrigger>
+            <SelectContent>{PERMISO_TIPOS.map((t) => <SelectItem key={t.v} value={t.v}>{t.l}</SelectItem>)}</SelectContent>
+          </Select>
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Institución Emisora" className="tc-campo-texto">
+          <Select value={form.institucion_emisora || undefined} onValueChange={(v) => set("institucion_emisora", v)}>
+            <SelectTrigger aria-label="Institución Emisora" title={form.institucion_emisora || undefined} className="min-w-0 overflow-hidden [&>span]:min-w-0 [&>span]:truncate"><SelectValue placeholder="Selecciona institución" /></SelectTrigger>
+            <SelectContent>
+              {INSTITUCIONES.map((i) => <SelectItem key={i} value={i}>{i}</SelectItem>)}
+              {form.institucion_emisora && !INSTITUCIONES.includes(form.institucion_emisora) && (
+                <SelectItem value={form.institucion_emisora}>{form.institucion_emisora}</SelectItem>
+              )}
+            </SelectContent>
+          </Select>
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Estado" className="tc-campo-texto">
+          <Select
+            value={form.estado_vuce ? `vuce:${form.estado_vuce}` : form.estado}
+            onValueChange={(v) => {
+              set("estado", v);
+              set("estado_vuce", null);
+              if (v === "aprobado" && !form.fecha_aprobacion) {
+                set("fecha_aprobacion", new Date().toISOString().slice(0, 10));
+              }
+            }}
+          >
+            <SelectTrigger aria-label="Estado" className="min-w-0 overflow-hidden [&>span]:min-w-0 [&>span]:truncate"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {form.estado_vuce && <SelectItem value={`vuce:${form.estado_vuce}`}>{form.estado_vuce}</SelectItem>}
+              {PERMISO_ESTADOS.map((s) => <SelectItem key={s.v} value={s.v}>{s.l}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Fecha de Aprobación" className="tc-campo-texto"
+          iconos={form.estado !== "aprobado" ? <AyudaCampo nombre="Información de la fecha de aprobación">Se habilita cuando el estado sea Aprobado.</AyudaCampo> : undefined}>
+          <Input aria-label="Fecha de Aprobación" type="date" value={form.fecha_aprobacion} disabled={form.estado !== "aprobado"} onChange={(e) => set("fecha_aprobacion", e.target.value)} />
+        </CampoTarjeta>
+      </TarjetaCampos>
 
       <PermisoVuceProductos productos={form.productos} onChange={(value) => set("productos", value)} disabled={uploading || save.isPending} />
 
-      <Card>
-        <CardHeader className="pb-3 border-b">
-          <CardTitle className="text-sm font-semibold uppercase tracking-wide text-primary">Fechas</CardTitle>
-        </CardHeader>
-        <CardContent className="pt-5 grid gap-4 md:grid-cols-3">
-          <div className="grid gap-1.5"><Label>Fecha de Solicitud</Label><Input type="date" value={form.fecha_solicitud} onChange={(e) => set("fecha_solicitud", e.target.value)} />
-            {form.fecha_solicitud_vuce && <p className="text-[11px] text-muted-foreground">Según el PDF VUCE (Registrado/Aceptado): {form.fecha_solicitud_vuce.split("-").reverse().join("/")}</p>}</div>
-          <div className="grid gap-1.5"><Label>Fecha de Emisión</Label><Input type="date" value={form.fecha_emision} onChange={(e) => set("fecha_emision", e.target.value)} /></div>
-          <div className="grid gap-1.5"><Label>Fecha de Vencimiento</Label><Input type="date" value={form.fecha_vencimiento} onChange={(e) => set("fecha_vencimiento", e.target.value)} /></div>
-        </CardContent>
-      </Card>
+      <TarjetaCampos titulo="Fechas" columnas={3}>
+        <CampoTarjeta etiqueta="Fecha de Solicitud" className="tc-campo-texto"
+          iconos={form.fecha_solicitud_vuce ? <AyudaCampo nombre="Fecha según el PDF VUCE">Según el PDF VUCE (Registrado/Aceptado): {form.fecha_solicitud_vuce.split("-").reverse().join("/")}</AyudaCampo> : undefined}>
+          <Input aria-label="Fecha de Solicitud" type="date" value={form.fecha_solicitud} onChange={(e) => set("fecha_solicitud", e.target.value)} />
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Fecha de Emisión" className="tc-campo-texto">
+          <Input aria-label="Fecha de Emisión" type="date" value={form.fecha_emision} onChange={(e) => set("fecha_emision", e.target.value)} />
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Fecha de Vencimiento" className="tc-campo-texto">
+          <Input aria-label="Fecha de Vencimiento" type="date" value={form.fecha_vencimiento} onChange={(e) => set("fecha_vencimiento", e.target.value)} />
+        </CampoTarjeta>
+      </TarjetaCampos>
 
       <Card>
         <CardHeader className="pb-3 border-b">

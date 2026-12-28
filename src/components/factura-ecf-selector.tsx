@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { AlertTriangle, Plus, Trash2 } from "lucide-react";
 import { toast } from "@/lib/avisos";
+import { TarjetaCampos, CampoTarjeta, ValorCalculado } from "@/components/tarjeta-campos";
 import {
   TIPOS_COMPROBANTE, type LineaInput, calcLinea, calcTotales, fmtRD,
 } from "@/lib/facturas-ecf";
@@ -441,61 +442,48 @@ export function FacturaEcfFormDialog({
           <EscanearFacturaVentaButton onExtracted={applyExtracted} />
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-          <div className="space-y-1.5">
-            <Label>e-NCF *</Label>
-            <Input value={encf} onChange={(e) => setEncf(e.target.value)} placeholder="E310000000001" />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Tipo de Comprobante *</Label>
+        <TarjetaCampos titulo="Datos del comprobante" columnas={4}>
+          <CampoTarjeta etiqueta="e-NCF *" className="tc-campo-texto">
+            <Input aria-label="e-NCF" value={encf} onChange={(e) => setEncf(e.target.value)} placeholder="E310000000001" />
+          </CampoTarjeta>
+          <CampoTarjeta etiqueta="Tipo de Comprobante *" className="tc-campo-texto">
             <Select value={tipo} onValueChange={setTipo}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Tipo de Comprobante" className="min-w-0 overflow-hidden [&>span]:min-w-0 [&>span]:truncate"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {TIPOS_COMPROBANTE.map((t) => (
                   <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label>Fecha de Emisión *</Label>
-            <Input type="date" value={fechaEmision} onChange={(e) => setFechaEmision(e.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Vencimiento del NCF</Label>
-            <Input type="date" value={fechaVenc} onChange={(e) => setFechaVenc(e.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Término de Pago</Label>
+          </CampoTarjeta>
+          <CampoTarjeta etiqueta="Fecha de Emisión *" className="tc-campo-texto">
+            <Input aria-label="Fecha de Emisión" type="date" value={fechaEmision} onChange={(e) => setFechaEmision(e.target.value)} />
+          </CampoTarjeta>
+          <CampoTarjeta etiqueta="Vencimiento del NCF" className="tc-campo-texto">
+            <Input aria-label="Vencimiento del NCF" type="date" value={fechaVenc} onChange={(e) => setFechaVenc(e.target.value)} />
+          </CampoTarjeta>
+          <CampoTarjeta etiqueta="Término de Pago" className="tc-campo-texto">
             <Select value={terminoPago} onValueChange={(v) => setTerminoPago(v)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Término de Pago" className="min-w-0 overflow-hidden [&>span]:min-w-0 [&>span]:truncate"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {TERMINOS_PAGO.map((t) => (
                   <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label>Vencimiento de Pago</Label>
-            <Input
-              type="date"
-              value={fechaVencPago}
-              onChange={(e) => { setFechaVencPagoManual(true); setFechaVencPago(e.target.value); }}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Código de Seguridad</Label>
-            <Input value={codigoSeguridad} onChange={(e) => setCodigoSeguridad(e.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Fecha/Hora de Firma Digital</Label>
-            <Input type="datetime-local" value={fechaFirma} onChange={(e) => setFechaFirma(e.target.value)} />
-          </div>
-          <div className="space-y-1.5 col-span-2">
-            <Label>Cliente *</Label>
+          </CampoTarjeta>
+          <CampoTarjeta etiqueta="Vencimiento de Pago" className="tc-campo-texto">
+            <Input aria-label="Vencimiento de Pago" type="date" value={fechaVencPago} onChange={(e) => { setFechaVencPagoManual(true); setFechaVencPago(e.target.value); }} />
+          </CampoTarjeta>
+          <CampoTarjeta etiqueta="Código de Seguridad" className="tc-campo-texto">
+            <Input aria-label="Código de Seguridad" value={codigoSeguridad} onChange={(e) => setCodigoSeguridad(e.target.value)} />
+          </CampoTarjeta>
+          <CampoTarjeta etiqueta="Fecha/Hora de Firma Digital" className="tc-campo-texto">
+            <Input aria-label="Fecha/Hora de Firma Digital" type="datetime-local" value={fechaFirma} onChange={(e) => setFechaFirma(e.target.value)} />
+          </CampoTarjeta>
+          <CampoTarjeta etiqueta="Cliente *" className="tc-campo-texto tc-doble">
             <Select value={clienteId} onValueChange={setClienteId}>
-              <SelectTrigger><SelectValue placeholder="Selecciona un cliente" /></SelectTrigger>
+              <SelectTrigger aria-label="Cliente" className="min-w-0 overflow-hidden [&>span]:min-w-0 [&>span]:truncate"><SelectValue placeholder="Selecciona un cliente" /></SelectTrigger>
               <SelectContent>
                 {(clientes ?? []).map((c: any) => (
                   <SelectItem key={c.id} value={c.id}>
@@ -504,18 +492,16 @@ export function FacturaEcfFormDialog({
                 ))}
               </SelectContent>
             </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label>PDF (opcional)</Label>
-            <div className="flex items-center gap-2">
-              <Input type="file" accept="application/pdf" onChange={(e) => setPdfFile(e.target.files?.[0] ?? null)} />
+          </CampoTarjeta>
+          <CampoTarjeta etiqueta="PDF (opcional)" className="tc-campo-texto tc-doble">
+            <div className="tc-fila">
+              <Input aria-label="PDF de la factura" type="file" accept="application/pdf" onChange={(e) => setPdfFile(e.target.files?.[0] ?? null)} />
               {(existingPdfUrl ?? preload?.pdf_url) && (
                 <DocumentoPreviewButton path={(existingPdfUrl ?? preload?.pdf_url) as string} tipoDocumento="Factura e-CF" referencia={encf} label="Ver actual" />
               )}
-
             </div>
-          </div>
-        </div>
+          </CampoTarjeta>
+        </TarjetaCampos>
 
         <div className="mt-2">
           <div className="flex items-center justify-between mb-2">
@@ -564,24 +550,12 @@ export function FacturaEcfFormDialog({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2 border-t">
-          <div className="text-sm">
-            <div className="text-muted-foreground">Subtotal gravado</div>
-            <div className="font-semibold">{fmtRD(totales.subtotal_gravado)}</div>
-          </div>
-          <div className="text-sm">
-            <div className="text-muted-foreground">Subtotal exento</div>
-            <div className="font-semibold">{fmtRD(totales.subtotal_exento)}</div>
-          </div>
-          <div className="text-sm">
-            <div className="text-muted-foreground">ITBIS</div>
-            <div className="font-semibold">{fmtRD(totales.total_itbis)}</div>
-          </div>
-          <div className="text-sm">
-            <div className="text-muted-foreground">MONTO TOTAL</div>
-            <div className="font-bold text-lg text-primary">{fmtRD(totales.monto_total)}</div>
-          </div>
-        </div>
+        <TarjetaCampos titulo="Totales" nota="Calculados desde las líneas" columnas={4} data-ecf-totales>
+          <CampoTarjeta etiqueta="Subtotal gravado" numerico><ValorCalculado>{fmtRD(totales.subtotal_gravado)}</ValorCalculado></CampoTarjeta>
+          <CampoTarjeta etiqueta="Subtotal exento" numerico><ValorCalculado>{fmtRD(totales.subtotal_exento)}</ValorCalculado></CampoTarjeta>
+          <CampoTarjeta etiqueta="ITBIS" numerico><ValorCalculado>{fmtRD(totales.total_itbis)}</ValorCalculado></CampoTarjeta>
+          <CampoTarjeta etiqueta="Monto total" numerico total><ValorCalculado total>{fmtRD(totales.monto_total)}</ValorCalculado></CampoTarjeta>
+        </TarjetaCampos>
 
         <VinculacionFacturaEcf
           facturaId={editId}
@@ -597,26 +571,25 @@ export function FacturaEcfFormDialog({
           onInfo={setInfoDestinos}
         />
 
-        <details className="rounded-md border bg-muted/20 open:bg-muted/10">
-          <summary className="cursor-pointer select-none px-3 py-2 text-sm font-medium">
-            Retenciones aplicadas por el cliente <span className="text-xs text-muted-foreground font-normal">(opcional)</span>
+        <details className="tarjeta-campos rounded-xl border bg-card text-card-foreground shadow-sm">
+          <summary className="tc-encabezado cursor-pointer select-none">
+            <span className="tc-titulo">Retenciones aplicadas por el cliente</span>
+            <span className="tc-nota">Opcional</span>
           </summary>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-3 pt-1">
-            <div className="space-y-1.5">
-              <Label className="text-xs">ITBIS Retenido por Terceros</Label>
-              <Input type="number" step="0.01" value={itbisRetenidoTerceros} onChange={(e) => setItbisRetenidoTerceros(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">ITBIS Percibido en Venta</Label>
-              <Input type="number" step="0.01" value={itbisPercibidoVenta} onChange={(e) => setItbisPercibidoVenta(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Retención Renta por Terceros</Label>
-              <Input type="number" step="0.01" value={retencionRentaTerceros} onChange={(e) => setRetencionRentaTerceros(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">ISR Percibido en Venta</Label>
-              <Input type="number" step="0.01" value={isrPercibidoVenta} onChange={(e) => setIsrPercibidoVenta(e.target.value)} />
+          <div className="tc-contenido border-t">
+            <div className="tc-cuadricula" data-columnas="4">
+              <CampoTarjeta etiqueta="ITBIS retenido (terceros)" numerico>
+                <Input aria-label="ITBIS Retenido por Terceros" type="number" step="0.01" value={itbisRetenidoTerceros} onChange={(e) => setItbisRetenidoTerceros(e.target.value)} />
+              </CampoTarjeta>
+              <CampoTarjeta etiqueta="ITBIS percibido (venta)" numerico>
+                <Input aria-label="ITBIS Percibido en Venta" type="number" step="0.01" value={itbisPercibidoVenta} onChange={(e) => setItbisPercibidoVenta(e.target.value)} />
+              </CampoTarjeta>
+              <CampoTarjeta etiqueta="Retención renta (terceros)" numerico>
+                <Input aria-label="Retención Renta por Terceros" type="number" step="0.01" value={retencionRentaTerceros} onChange={(e) => setRetencionRentaTerceros(e.target.value)} />
+              </CampoTarjeta>
+              <CampoTarjeta etiqueta="ISR percibido (venta)" numerico>
+                <Input aria-label="ISR Percibido en Venta" type="number" step="0.01" value={isrPercibidoVenta} onChange={(e) => setIsrPercibidoVenta(e.target.value)} />
+              </CampoTarjeta>
             </div>
           </div>
         </details>

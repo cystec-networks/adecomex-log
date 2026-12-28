@@ -1230,7 +1230,16 @@
 .tc-pie { display: grid; gap: 8px; margin-top: 8px; min-width: 0; }
 .tc-campo-texto { grid-template-rows: auto minmax(var(--tc-control), auto); }
 .tc-campo-texto > div > label { font-size: 12px; line-height: 16px; }
-.tc-campo.tc-campo-texto > label { white-space: normal; flex-wrap: wrap; min-height: 16px; }
+/* Tarjeta angosta: las etiquetas parten línea en vez de montarse; cada fila comparte la altura de sus etiquetas (subgrid) para que los valores queden alineados. */
+@container tarjeta-campos (max-width: 475px) {
+  .tc-campo { grid-template-rows: auto minmax(var(--tc-control), auto); }
+  .tarjeta-campos .tc-campo > label { white-space: normal; flex-wrap: wrap; min-height: 16px; overflow-wrap: anywhere; }
+  .tarjeta-campos .tc-campo[data-alineacion="derecha"] > label { text-align: right; }
+  .tc-cuadricula > .tc-campo:not(:has(> :nth-child(3))) { grid-row: span 2; grid-template-rows: subgrid; row-gap: 2px; }
+  .tc-fila { flex-wrap: wrap; height: auto; min-height: var(--tc-control); }
+  .tc-fila > input { flex: 1 1 120px; }
+}
+.tc-campo.tc-campo-texto > label { white-space: normal; flex-wrap: wrap; min-height: 16px; overflow-wrap: anywhere; }
 .tc-campo-texto .tc-lectura { overflow-wrap: anywhere; height: auto; min-height: var(--tc-control); align-items: flex-start; line-height: 18px; padding-block: calc((var(--tc-control) - 18px) / 2); }
 .tc-campo.tc-id .tc-lectura { color: var(--brand-red); font-weight: 700; }
 .tc-cuadricula > .tc-doble { grid-column: span 2; }

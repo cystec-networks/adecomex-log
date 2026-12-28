@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "@/lib/avisos";
 import { fmtLocalDate } from "@/lib/dates";
 import { useMyRoles } from "@/lib/auth-hooks";
+import { TarjetaCampos, CampoTarjeta, ValorLectura, numeroLectura } from "@/components/tarjeta-campos";
 import { ProductosCard } from "@/components/productos-card";
 import { copiarProductos } from "@/lib/copiar-productos";
 import { NumeroCompraInput } from "@/components/numero-compra-input";
@@ -305,24 +306,27 @@ function DetalleOrden() {
         </Card>
       )}
 
-      <section className="space-y-4 border-y py-5" aria-labelledby="operativos-orden">
-        <h2 id="operativos-orden" className="text-sm font-semibold text-primary">Datos operativos de la Orden de Compras</h2>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <div className="min-w-0 grid gap-1.5"><Label htmlFor="orden-origen">Origen</Label>
-            <Input id="orden-origen" value={form.origen} readOnly={!canEdit} onChange={(e) => setForm({ ...form, origen: e.target.value })} /></div>
-          <div className="min-w-0 grid gap-1.5"><Label htmlFor="orden-destino">Destino</Label>
-            <Input id="orden-destino" value={form.destino} readOnly={!canEdit} onChange={(e) => setForm({ ...form, destino: e.target.value })} /></div>
-          <div className="min-w-0 grid gap-1.5"><Label htmlFor="orden-incoterm">Incoterm</Label>
-            {canEdit ? <CatalogoAutocomplete id="orden-incoterm" tabla="catalogo_incoterms" value={form.incoterm} onChange={(v) => setForm({ ...form, incoterm: v })} />
-              : <Input id="orden-incoterm" value={form.incoterm} readOnly />}</div>
-          <div className="min-w-0 grid gap-1.5"><Label>Peso estimado (kg)</Label>
-            <NumeroCompraInput label="Peso estimado (kg)" value={form.peso_kg} readOnly={!canEdit} onValueChange={(v) => setForm({ ...form, peso_kg: v })} /></div>
-          <div className="min-w-0 grid gap-1.5"><Label>Volumen estimado (m³)</Label>
-            <NumeroCompraInput label="Volumen estimado (m³)" value={form.volumen_m3} readOnly={!canEdit} onValueChange={(v) => setForm({ ...form, volumen_m3: v })} /></div>
-          <div className="min-w-0 grid gap-1.5"><Label>Tarifa propuesta ({form.moneda})</Label>
-            <ImporteCotizacionInput value={form.tarifa_propuesta} readOnly={!canEdit} onValueChange={(v) => setForm({ ...form, tarifa_propuesta: v })} /></div>
-        </div>
-      </section>
+      <TarjetaCampos titulo="Datos operativos de la Orden de Compras" columnas={6} lectura={!canEdit} id="operativos-orden">
+        <CampoTarjeta etiqueta="Origen" className="tc-campo-texto">
+          {canEdit ? <Input id="orden-origen" aria-label="Origen" value={form.origen} onChange={(e) => setForm({ ...form, origen: e.target.value })} /> : <ValorLectura>{form.origen || "—"}</ValorLectura>}
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Destino" className="tc-campo-texto">
+          {canEdit ? <Input id="orden-destino" aria-label="Destino" value={form.destino} onChange={(e) => setForm({ ...form, destino: e.target.value })} /> : <ValorLectura>{form.destino || "—"}</ValorLectura>}
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Incoterm" className="tc-campo-texto">
+          {canEdit ? <CatalogoAutocomplete id="orden-incoterm" tabla="catalogo_incoterms" value={form.incoterm} onChange={(v) => setForm({ ...form, incoterm: v })} />
+            : <ValorLectura>{form.incoterm || "—"}</ValorLectura>}
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Peso estimado (kg)" numerico>
+          {canEdit ? <NumeroCompraInput label="Peso estimado (kg)" value={form.peso_kg} onValueChange={(v) => setForm({ ...form, peso_kg: v })} /> : <ValorLectura>{numeroLectura(form.peso_kg)}</ValorLectura>}
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Volumen estimado (m³)" numerico>
+          {canEdit ? <NumeroCompraInput label="Volumen estimado (m³)" value={form.volumen_m3} onValueChange={(v) => setForm({ ...form, volumen_m3: v })} /> : <ValorLectura>{numeroLectura(form.volumen_m3)}</ValorLectura>}
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta={`Tarifa propuesta (${form.moneda})`} numerico total>
+          {canEdit ? <ImporteCotizacionInput value={form.tarifa_propuesta} onValueChange={(v) => setForm({ ...form, tarifa_propuesta: v })} /> : <ValorLectura className="font-semibold">{numeroLectura(form.tarifa_propuesta, 2)}</ValorLectura>}
+        </CampoTarjeta>
+      </TarjetaCampos>
 
       <ProductosCard tabla="orden_productos" parentId={id} readOnly={!canEdit} paisOrigen={form.origen} />
 

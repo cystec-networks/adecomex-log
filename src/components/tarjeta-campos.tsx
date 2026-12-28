@@ -128,3 +128,12 @@ export function fechaLectura(valor: unknown): string {
   if (!m) return t || "—";
   return `${m[3]}/${m[2]}/${m[1]}${m[4] ? ` ${m[4]}:${m[5]}` : ""}`;
 }
+
+/** Cantidad o importe guardado como texto para el modo lectura (miles con coma; `decimales` fija los decimales). */
+export function numeroLectura(valor: unknown, decimales?: number): string {
+  const t = String(valor ?? "").trim();
+  if (!t) return "—";
+  const n = Number(t);
+  if (!Number.isFinite(n)) return t;
+  return n.toLocaleString("en-US", decimales == null ? { maximumFractionDigits: 6 } : { minimumFractionDigits: decimales, maximumFractionDigits: decimales });
+}

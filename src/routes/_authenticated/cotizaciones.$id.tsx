@@ -19,6 +19,7 @@ import { CatalogoAutocomplete } from "@/components/catalogo-autocomplete";
 import { TerceroExtranjeroPicker } from "@/components/terceros-extranjeros";
 import { BadgeVigencia } from "@/components/badge-vigencia";
 import { useMyRoles } from "@/lib/auth-hooks";
+import { TarjetaCampos, CampoTarjeta, ValorLectura, fechaLectura, numeroLectura } from "@/components/tarjeta-campos";
 import { ProductosCard } from "@/components/productos-card";
 import { copiarProductos } from "@/lib/copiar-productos";
 import { fmtLocalDate } from "@/lib/dates";
@@ -249,93 +250,105 @@ function DetalleCotizacion() {
         </Card>
       )}
 
-      <Card>
-        <CardHeader><CardTitle className="text-base">Identificación</CardTitle></CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-3">
-          <div className="grid gap-1.5"><Label>Estado</Label>
-            <Select value={form.estado} onValueChange={(v) => set("estado", v)} disabled={readOnly}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+      <TarjetaCampos titulo="Identificación" columnas={3} lectura={readOnly}>
+        <CampoTarjeta etiqueta="Estado" className="tc-campo-texto">
+          {readOnly ? <ValorLectura>{cotizacionEstadoLabel(form.estado)}</ValorLectura> : (
+            <Select value={form.estado} onValueChange={(v) => set("estado", v)}>
+              <SelectTrigger aria-label="Estado"><SelectValue /></SelectTrigger>
               <SelectContent>{COTIZACION_ESTADOS.map((e) => <SelectItem key={e} value={e}>{cotizacionEstadoLabel(e)}</SelectItem>)}</SelectContent>
             </Select>
-          </div>
-          <div className="grid gap-1.5"><Label>Cliente</Label>
-            <Select value={form.cliente_id || undefined} onValueChange={(v) => set("cliente_id", v)} disabled={readOnly}>
-              <SelectTrigger><SelectValue placeholder="Selecciona cliente" /></SelectTrigger>
+          )}
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Cliente" className="tc-campo-texto">
+          {readOnly ? <ValorLectura>{(clientes ?? []).find((cl: any) => cl.id === form.cliente_id)?.nombre ?? (c as any).clientes?.nombre ?? "—"}</ValorLectura> : (
+            <Select value={form.cliente_id || undefined} onValueChange={(v) => set("cliente_id", v)}>
+              <SelectTrigger aria-label="Cliente" className="min-w-0 overflow-hidden [&>span]:min-w-0 [&>span]:truncate"><SelectValue placeholder="Selecciona cliente" /></SelectTrigger>
               <SelectContent>{(clientes ?? []).map((cl: any) => <SelectItem key={cl.id} value={cl.id}>{cl.nombre}</SelectItem>)}</SelectContent>
             </Select>
-          </div>
-          <div className="grid gap-1.5"><Label>Gestor de Compra asignado</Label>
-            <Select value={form.vendedor_id || undefined} onValueChange={(v) => set("vendedor_id", v)} disabled={readOnly}>
-              <SelectTrigger><SelectValue placeholder="Selecciona vendedor" /></SelectTrigger>
+          )}
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Gestor de Compra asignado" className="tc-campo-texto">
+          {readOnly ? <ValorLectura>{(perfiles ?? []).find((p: any) => p.id === form.vendedor_id)?.nombre ?? "—"}</ValorLectura> : (
+            <Select value={form.vendedor_id || undefined} onValueChange={(v) => set("vendedor_id", v)}>
+              <SelectTrigger aria-label="Gestor de Compra asignado" className="min-w-0 overflow-hidden [&>span]:min-w-0 [&>span]:truncate"><SelectValue placeholder="Selecciona vendedor" /></SelectTrigger>
               <SelectContent>{(perfiles ?? []).map((p: any) => <SelectItem key={p.id} value={p.id}>{p.nombre}</SelectItem>)}</SelectContent>
             </Select>
-          </div>
-        </CardContent>
-      </Card>
+          )}
+        </CampoTarjeta>
+      </TarjetaCampos>
 
-      <Card>
-        <CardHeader><CardTitle className="text-base">Datos de la cotización</CardTitle></CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2">
-          <div className="grid gap-1.5"><Label>Tipo de mercancía</Label>
-            <Select value={form.tipo_mercancia || undefined} onValueChange={(v) => set("tipo_mercancia", v)} disabled={readOnly}>
-              <SelectTrigger><SelectValue placeholder="Selecciona tipo" /></SelectTrigger>
+      <TarjetaCampos titulo="Datos de la cotización" columnas={4} lectura={readOnly}>
+        <CampoTarjeta etiqueta="Tipo de mercancía" className="tc-campo-texto">
+          {readOnly ? <ValorLectura>{form.tipo_mercancia || "—"}</ValorLectura> : (
+            <Select value={form.tipo_mercancia || undefined} onValueChange={(v) => set("tipo_mercancia", v)}>
+              <SelectTrigger aria-label="Tipo de mercancía" className="min-w-0 overflow-hidden [&>span]:min-w-0 [&>span]:truncate"><SelectValue placeholder="Selecciona tipo" /></SelectTrigger>
               <SelectContent>{TIPOS_MERCANCIA.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
             </Select>
-          </div>
-          <div className="grid gap-1.5"><Label>Incoterm</Label>
-            {readOnly
-              ? <Input value={form.incoterm} readOnly />
-              : <CatalogoAutocomplete tabla="catalogo_incoterms" value={form.incoterm} onChange={(v) => set("incoterm", v)} />}
-          </div>
-          <div className="grid gap-1.5"><Label>Origen</Label><Input value={form.origen} readOnly={readOnly} onChange={(e) => set("origen", e.target.value)} /></div>
-          <div className="grid gap-1.5"><Label>Destino</Label><Input value={form.destino} readOnly={readOnly} onChange={(e) => set("destino", e.target.value)} /></div>
-          <div className="grid gap-1.5"><Label>Peso estimado (kg)</Label><NumeroCompraInput label="Peso estimado (kg)" value={form.peso_kg ?? ""} readOnly={readOnly} onValueChange={(v) => set("peso_kg", v)} /></div>
-          <div className="grid gap-1.5"><Label>Volumen estimado (m³)</Label><NumeroCompraInput label="Volumen estimado (m³)" value={form.volumen_m3 ?? ""} readOnly={readOnly} onValueChange={(v) => set("volumen_m3", v)} /></div>
-          <div className="grid gap-1.5"><Label>Tarifa propuesta</Label><ImporteCotizacionInput value={form.tarifa_propuesta ?? ""} readOnly={readOnly} onValueChange={(v) => set("tarifa_propuesta", v)} /></div>
-          <div className="grid gap-1.5"><Label>Moneda</Label>
-            <Select value={form.moneda} onValueChange={(v) => set("moneda", v)} disabled={readOnly}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{["USD", "DOP", "EUR"].map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-          <div className="grid gap-1.5"><Label>Fecha de emisión</Label><Input type="date" value={form.fecha_emision ?? ""} readOnly={readOnly} onChange={(e) => set("fecha_emision", e.target.value)} /></div>
-          <div className="grid gap-1.5"><Label>Fecha de vencimiento</Label><Input type="date" value={form.fecha_vigencia ?? ""} readOnly={readOnly} onChange={(e) => set("fecha_vigencia", e.target.value)} /></div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader><CardTitle className="text-base">Exportador / Suplidor y operación</CardTitle></CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2">
-          <div className="grid gap-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <Label>Exportador / Suplidor</Label>
-              {!readOnly && (
-                <TerceroExtranjeroPicker
-                  onSelect={(t) => setForm({ ...form, suplidor: t.nombre, suplidor_rnc: t.tid })}
-                />
-              )}
+          )}
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Incoterm" className="tc-campo-texto">
+          {readOnly ? <ValorLectura>{form.incoterm || "—"}</ValorLectura>
+            : <CatalogoAutocomplete tabla="catalogo_incoterms" value={form.incoterm} onChange={(v) => set("incoterm", v)} />}
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Origen" className="tc-campo-texto">
+          {readOnly ? <ValorLectura>{form.origen || "—"}</ValorLectura> : <Input aria-label="Origen" value={form.origen} onChange={(e) => set("origen", e.target.value)} />}
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Destino" className="tc-campo-texto">
+          {readOnly ? <ValorLectura>{form.destino || "—"}</ValorLectura> : <Input aria-label="Destino" value={form.destino} onChange={(e) => set("destino", e.target.value)} />}
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Fecha de emisión" className="tc-campo-texto">
+          {readOnly ? <ValorLectura>{fechaLectura(form.fecha_emision)}</ValorLectura> : <Input aria-label="Fecha de emisión" type="date" value={form.fecha_emision ?? ""} onChange={(e) => set("fecha_emision", e.target.value)} />}
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Fecha de vencimiento" className="tc-campo-texto">
+          {readOnly ? <ValorLectura>{fechaLectura(form.fecha_vigencia)}</ValorLectura> : <Input aria-label="Fecha de vencimiento" type="date" value={form.fecha_vigencia ?? ""} onChange={(e) => set("fecha_vigencia", e.target.value)} />}
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Peso estimado (kg)" numerico>
+          {readOnly ? <ValorLectura>{numeroLectura(form.peso_kg)}</ValorLectura> : <NumeroCompraInput label="Peso estimado (kg)" value={form.peso_kg ?? ""} onValueChange={(v) => set("peso_kg", v)} />}
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Volumen estimado (m³)" numerico>
+          {readOnly ? <ValorLectura>{numeroLectura(form.volumen_m3)}</ValorLectura> : <NumeroCompraInput label="Volumen estimado (m³)" value={form.volumen_m3 ?? ""} onValueChange={(v) => set("volumen_m3", v)} />}
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Tarifa propuesta" numerico total>
+          {readOnly ? <ValorLectura className="font-semibold">{form.moneda} {numeroLectura(form.tarifa_propuesta, 2)}</ValorLectura> : (
+            <div className="tc-par">
+              <ImporteCotizacionInput value={form.tarifa_propuesta ?? ""} onValueChange={(v) => set("tarifa_propuesta", v)} />
+              <Select value={form.moneda} onValueChange={(v) => set("moneda", v)}>
+                <SelectTrigger aria-label="Moneda"><SelectValue /></SelectTrigger>
+                <SelectContent>{["USD", "DOP", "EUR"].map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+              </Select>
             </div>
-            <Input value={form.suplidor ?? ""} readOnly={readOnly} onChange={(e) => set("suplidor", e.target.value)} placeholder="Nombre del exportador/suplidor" />
-          </div>
-          <div className="grid gap-1.5"><Label>TID del exportador/suplidor</Label>
-            <Input value={form.suplidor_rnc ?? ""} readOnly={readOnly} onChange={(e) => set("suplidor_rnc", e.target.value)} placeholder="TID del exportador/suplidor" />
-          </div>
-          <div className="grid gap-1.5"><Label>Tipo de operación</Label>
-            <Select value={form.tipo_operacion || undefined} onValueChange={(v) => set("tipo_operacion", v)} disabled={readOnly}>
-              <SelectTrigger><SelectValue placeholder="Selecciona…" /></SelectTrigger>
+          )}
+        </CampoTarjeta>
+      </TarjetaCampos>
+
+      <TarjetaCampos titulo="Exportador / Suplidor y operación" columnas={6} lectura={readOnly}>
+        <CampoTarjeta etiqueta="Exportador / Suplidor" className="tc-campo-texto tc-doble">
+          {readOnly ? <ValorLectura>{form.suplidor || "—"}</ValorLectura> : (
+            <div className="tc-fila">
+              <Input aria-label="Exportador / Suplidor" value={form.suplidor ?? ""} onChange={(e) => set("suplidor", e.target.value)} placeholder="Nombre del exportador/suplidor" />
+              <TerceroExtranjeroPicker onSelect={(t) => setForm({ ...form, suplidor: t.nombre, suplidor_rnc: t.tid })} />
+            </div>
+          )}
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="TID del exportador" className="tc-campo-texto">
+          {readOnly ? <ValorLectura>{form.suplidor_rnc || "—"}</ValorLectura> : <Input aria-label="TID del exportador/suplidor" value={form.suplidor_rnc ?? ""} onChange={(e) => set("suplidor_rnc", e.target.value)} />}
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Tipo de operación" className="tc-campo-texto">
+          {readOnly ? <ValorLectura>{form.tipo_operacion || "—"}</ValorLectura> : (
+            <Select value={form.tipo_operacion || undefined} onValueChange={(v) => set("tipo_operacion", v)}>
+              <SelectTrigger aria-label="Tipo de operación"><SelectValue placeholder="Selecciona…" /></SelectTrigger>
               <SelectContent>{["Importación", "Exportación"].map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
             </Select>
-          </div>
-          <div className="grid gap-1.5"><Label>Tipo de carga</Label>
-            {readOnly
-              ? <Input value={form.tipo_carga ?? ""} readOnly />
-              : <CatalogoAutocomplete tabla="catalogo_tipos_carga" value={form.tipo_carga} onChange={(v) => set("tipo_carga", v)} placeholder="Escribe o selecciona…" />}
-          </div>
-          <div className="grid gap-1.5"><Label>Contacto</Label>
-            <Input value={form.contacto ?? ""} readOnly={readOnly} onChange={(e) => set("contacto", e.target.value)} />
-          </div>
-        </CardContent>
-      </Card>
+          )}
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Tipo de carga" className="tc-campo-texto">
+          {readOnly ? <ValorLectura>{form.tipo_carga || "—"}</ValorLectura>
+            : <CatalogoAutocomplete tabla="catalogo_tipos_carga" value={form.tipo_carga} onChange={(v) => set("tipo_carga", v)} placeholder="Escribe o selecciona…" />}
+        </CampoTarjeta>
+        <CampoTarjeta etiqueta="Contacto" className="tc-campo-texto">
+          {readOnly ? <ValorLectura>{form.contacto || "—"}</ValorLectura> : <Input aria-label="Contacto" value={form.contacto ?? ""} onChange={(e) => set("contacto", e.target.value)} />}
+        </CampoTarjeta>
+      </TarjetaCampos>
 
       <ProductosCard tabla="cotizacion_productos" parentId={id} readOnly={readOnly} paisOrigen={form.origen} />
       {correosVinculados.length > 0 && <section className="space-y-2 border-t pt-3">
