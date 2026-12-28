@@ -332,3 +332,7 @@
 - [x] Tramo 4 (27/12): Clientes, Cotizaciones, Órdenes, Almacén, Honorarios y Reembolsos en la pieza común, con identificación fija a la izquierda; medido con zoom real 125 % (1093 × 504 CSS px), sin publicar.
 - [x] Honorarios: resumen por proveedor plegable con elección por cuenta y plegado automático; al 125 %/630 px, cinco filas enteras y área de trabajo sin desplazamiento. Totales, datos, filtros y cálculos intactos; sin escrituras reales ni publicar.
 - [ ] Listados aún sin la zona común (Logística, RR. HH., catálogos): pendiente de que Francisco apruebe otro tramo.
+
+## Valores CIF · ajuste de cuadrícula (28/12)
+- [x] Tres columnas de escritorio, Tasa junto al Modo y espacio de ayuda reservado; datos y cálculos intactos.
+- [x] Capturas y una comprobación al 100 % y 150 % en tres modos: orden, alineación y sin desborde; cero escrituras y sin publicar.

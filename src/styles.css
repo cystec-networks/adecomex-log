@@ -1190,7 +1190,9 @@
 /* Valores CIF: tarjeta común y campos uniformes; los tamaños de interfaz fijan la altura. */
 .valores-cif { container: valores-cif / inline-size; grid-template-columns: minmax(0, 1fr); }
 .cif-cuadricula { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
-.valores-cif .cif-campo { display: grid; grid-template-rows: 18px var(--control-interfaz, 2rem) auto; gap: 2px; min-width: 0; align-content: start; }
+.valores-cif .cif-campo { display: grid; grid-template-rows: 18px var(--control-interfaz, 2rem) minmax(26px, auto); gap: 2px; min-width: 0; align-content: start; }
+.cif-seguro-config { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+.cif-seguro-config:has([data-cif-campo="seguro_tasa"]) { grid-template-columns: minmax(0, 1fr) 76px; }
 .cif-campo > label { white-space: nowrap; min-width: 0; gap: 4px; font-size: 13px; line-height: 18px; }
 .cif-campo > label > span { flex-shrink: 0; }
 .valores-cif .cif-campo input, .valores-cif .cif-campo [data-slot="select-trigger"] { height: var(--control-interfaz, 2rem); min-height: var(--control-interfaz, 2rem); font-size: 13px; }
@@ -1212,6 +1214,6 @@
 .servicio-aduanero-titulo { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .servicio-aduanero-cif input, .servicio-aduanero-cif [data-slot="select-trigger"] { height: var(--control-interfaz, 2rem); min-height: var(--control-interfaz, 2rem); font-size: 13px; }
 @container valores-cif (min-width: 900px) {
-  .cif-cuadricula { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cif-cuadricula { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .valores-cif-extras { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

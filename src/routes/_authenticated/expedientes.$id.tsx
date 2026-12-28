@@ -4011,7 +4011,8 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
               const caja = "cif-calculado min-w-0 flex-1 px-2 rounded-md border bg-muted/50 flex items-center justify-end text-[13px] tabular-nums";
               return (
                 <>
-                  <div className="cif-campo" data-cif-campo="seguro_modo">
+                  <div className="cif-seguro-config" data-cif-campo="seguro_modo">
+                  <div className="cif-campo">
                   <Label>Modo del seguro</Label>
                   {!editable ? <span className="cif-lectura cif-modo-lectura" aria-label="Modo del seguro">{etiquetaModo}</span> : <Select value={modoVisible ?? ""} onValueChange={cambiarModo} disabled={!editable}>
                     <SelectTrigger aria-label="Modo del seguro" title={etiquetaModo} className="h-9 min-w-0 shrink px-2 [&>span]:truncate">
@@ -4024,7 +4025,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                   </div>
                   {modoVisible === "porcentaje" && (
                     <div className="cif-campo" data-cif-campo="seguro_tasa">
-                      <Label>Tasa del seguro (%)</Label>
+                      <Label>Tasa (%)</Label>
                       {!editable ? <span className="cif-lectura shrink-0 tabular-nums text-right" aria-label="Tasa del seguro (% del Total FOB)">{form.seguro_tasa === "" || form.seguro_tasa == null ? "—" : String(form.seguro_tasa)}</span> : <Input
                         type="text" inputMode="decimal" aria-label="Tasa del seguro (% del Total FOB)" className="tabular-nums text-right"
                         value={form.seguro_tasa === "" || form.seguro_tasa == null ? "" : String(form.seguro_tasa)}
@@ -4039,6 +4040,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                       />}
                     </div>
                   )}
+                  </div>
                   <div className={cn("cif-campo", isNuevo && faltante && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-seguro" data-cif-campo="seguro" data-seguro-modo={modoVisible ?? "sin-definir"}>
                   <Label className="flex items-center whitespace-nowrap">{isNuevo && <ReqMark />}Seguro (US$){!isNuevo && <EtiquetaAutoOperativo exp={exp} campo="seguro" valor={form.seguro} />}</Label>
                   {modoVisible === "porcentaje" ? (
