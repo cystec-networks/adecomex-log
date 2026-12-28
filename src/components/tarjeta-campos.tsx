@@ -14,25 +14,28 @@ import { cn } from "@/lib/utils";
  */
 export type ColumnasTarjeta = 1 | 2 | 3 | 4 | 6;
 
-export function TarjetaCampos({ titulo, nota, columnas, pie, className, children, ...props }: {
+export function TarjetaCampos({ titulo, nota, columnas, pie, encabezado, abierto = true, className, children, ...props }: {
   titulo: ReactNode;
   /** Nota o fórmula corta, en gris a la derecha del título. */
   nota?: ReactNode;
-  /** Una columna por campo, hasta 6. */
+  /** Encabezado propio para conservar el plegado de cuadros existentes. */
+  encabezado?: ReactNode;
+  abierto?: boolean;
+  /** Hasta 6 campos: divisores; más de 6: usar 4 columnas (4→2). */
   columnas: ColumnasTarjeta;
   /** Contenido bajo la cuadrícula (campos condicionales con su propia disposición). */
   pie?: ReactNode;
 } & Omit<ComponentProps<typeof Card>, "title">) {
   return (
     <Card className={cn("tarjeta-campos", className)} {...props}>
-      <CardHeader className="tc-encabezado border-b">
+      {encabezado ?? <CardHeader className="tc-encabezado border-b">
         <CardTitle className="tc-titulo">{titulo}</CardTitle>
         {nota ? <p className="tc-nota">{nota}</p> : null}
-      </CardHeader>
-      <CardContent className="tc-contenido">
+      </CardHeader>}
+      {abierto && <CardContent className="tc-contenido">
         <div className="tc-cuadricula" data-columnas={columnas}>{children}</div>
         {pie}
-      </CardContent>
+      </CardContent>}
     </Card>
   );
 }

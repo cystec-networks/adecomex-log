@@ -1,3 +1,4 @@
+import { AyudaCampo, CampoTarjeta, CandadoCampo, TarjetaCampos, ValorCalculado } from "@/components/tarjeta-campos";
 import { AvisoViajeSinFacturar } from "@/components/aviso-viaje-sin-facturar";
 import { TransporteCargosAdicionales } from "@/components/transporte-cargos-adicionales";
 import { TransporteTarifaResumen } from "@/components/transporte-tarifa-resumen";
@@ -781,67 +782,26 @@ export function TransporteForm({ mode, id, expedienteId, controlInicial, embedde
       {isTerrestre && (
         <>
           {/* Bloque A · Pago al Transportista */}
-          <Card className="border-primary/30">
-            <CardHeader className="pb-3 border-b">
-              <CardTitle className="text-sm font-semibold uppercase tracking-wide text-primary">
-                Pago al Transportista (Costo) · RD$
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-5 space-y-5">
-              {/* Servicio del tercero */}
-              <div>
-                <div className="text-[11px] uppercase tracking-wide text-muted-foreground mb-2">Servicio del tercero</div>
-                <div className="grid gap-4 md:grid-cols-3">
-                  <div className="grid gap-1.5">
-                    <Label>Costo del Viaje</Label>
-                    <MoneyDOP value={form.costo_viaje} onChange={(v) => set("costo_viaje", v)} />
-                  </div>
-                  <div className="grid gap-1.5">
-                    <Label>Descuento por CxC</Label>
-                    <MoneyDOP value={form.descuento_cxc} onChange={(v) => set("descuento_cxc", v)} />
-                    <p className="text-[11px] text-muted-foreground">Compensación por deudas del transportista. No afecta el margen.</p>
-                  </div>
-                  <div className="grid gap-1.5">
-                    <Label>Monto Neto a Pagar</Label>
-                    <div className="h-9 px-3 rounded-md border bg-muted/40 flex items-center justify-end text-sm font-semibold tabular-nums">
-                      {fmtDOP(totales.netoPagar)}
-                    </div>
-                    <p className="text-[11px] text-muted-foreground">Costo del Viaje − Descuento por CxC</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Gastos operativos */}
-              <div>
-                <div className="text-[11px] uppercase tracking-wide text-muted-foreground mb-2">Gastos operativos del viaje</div>
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                  <div className="grid gap-1.5"><Label>Combustible</Label><MoneyDOP value={form.costo_combustible} onChange={(v) => set("costo_combustible", v)} /></div>
-                  <div className="grid gap-1.5"><Label>Peajes</Label><MoneyDOP value={form.costo_peajes} onChange={(v) => set("costo_peajes", v)} /></div>
-                  <div className="grid gap-1.5"><Label>Chofer / Ayudante</Label><MoneyDOP value={form.costo_chofer} onChange={(v) => set("costo_chofer", v)} /></div>
-                  <div className="grid gap-1.5"><Label>Otros costos</Label><MoneyDOP value={form.costo_otros} onChange={(v) => set("costo_otros", v)} /></div>
-                </div>
-              </div>
-
-              {/* Datos del pago */}
-              <div>
-                <div className="text-[11px] uppercase tracking-wide text-muted-foreground mb-2">Datos del pago al transportista</div>
-                <div className="grid gap-4 md:grid-cols-3">
-                  <div className="grid gap-1.5">
-                    <Label>N° Ref. Pago (transf./cheque)</Label>
-                    <Input value={form.pago_referencia} onChange={(e) => set("pago_referencia", e.target.value)} placeholder="TRF-000123" />
-                  </div>
-                  <div className="grid gap-1.5">
-                    <Label>N° Factura de Costo</Label>
-                    <Input value={form.factura_costo_numero} onChange={(e) => set("factura_costo_numero", e.target.value)} placeholder="Factura del transportista" />
-                  </div>
-                  <div className="grid gap-1.5">
-                    <Label>Fecha Factura de Costo</Label>
-                    <Input type="date" value={form.factura_costo_fecha} onChange={(e) => set("factura_costo_fecha", e.target.value)} />
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <TarjetaCampos titulo="Pago al Transportista (Costo) · RD$" columnas={4} data-testid="pago-transportista-tarjeta">
+            <CampoTarjeta etiqueta="Costo del Viaje" numerico>
+              <MoneyDOP value={form.costo_viaje} onChange={(v) => set("costo_viaje", v)} />
+            </CampoTarjeta>
+            <CampoTarjeta etiqueta="Descuento por CxC" numerico iconos={<AyudaCampo nombre="Información del descuento por CxC">Compensación por deudas del transportista. No afecta el margen.</AyudaCampo>}>
+              <MoneyDOP value={form.descuento_cxc} onChange={(v) => set("descuento_cxc", v)} />
+            </CampoTarjeta>
+            <CampoTarjeta etiqueta="Combustible" numerico><MoneyDOP value={form.costo_combustible} onChange={(v) => set("costo_combustible", v)} /></CampoTarjeta>
+            <CampoTarjeta etiqueta="Peajes" numerico><MoneyDOP value={form.costo_peajes} onChange={(v) => set("costo_peajes", v)} /></CampoTarjeta>
+            <CampoTarjeta etiqueta="Chofer / Ayudante" numerico><MoneyDOP value={form.costo_chofer} onChange={(v) => set("costo_chofer", v)} /></CampoTarjeta>
+            <CampoTarjeta etiqueta="Otros costos" numerico><MoneyDOP value={form.costo_otros} onChange={(v) => set("costo_otros", v)} /></CampoTarjeta>
+            <CampoTarjeta etiqueta="N° Ref. Pago" iconos={<AyudaCampo nombre="Información de la referencia del pago">Transferencia o cheque.</AyudaCampo>}>
+              <Input value={form.pago_referencia} onChange={(e) => set("pago_referencia", e.target.value)} placeholder="TRF-000123" />
+            </CampoTarjeta>
+            <CampoTarjeta etiqueta="N° Factura de Costo"><Input value={form.factura_costo_numero} onChange={(e) => set("factura_costo_numero", e.target.value)} placeholder="Factura del transportista" /></CampoTarjeta>
+            <CampoTarjeta etiqueta="Fecha Factura de Costo"><Input type="date" value={form.factura_costo_fecha} onChange={(e) => set("factura_costo_fecha", e.target.value)} /></CampoTarjeta>
+            <CampoTarjeta etiqueta="Monto Neto a Pagar" numerico total iconos={<CandadoCampo texto="Costo del Viaje − Descuento por CxC" />}>
+              <ValorCalculado total>{fmtDOP(totales.netoPagar)}</ValorCalculado>
+            </CampoTarjeta>
+          </TarjetaCampos>
 
           {/* Bloque B · Facturación al Cliente */}
           {(() => {

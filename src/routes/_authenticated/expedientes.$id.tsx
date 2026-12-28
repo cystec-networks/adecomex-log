@@ -2233,7 +2233,7 @@ function Field({ label, labelExtra, value, onChange, type = "text", className = 
 }
 
 
-function Section({ title, subtitle, children, id, className, abiertoExterno, onAlternarExterno, inicialAbierto = false, compacto = false }: { title: React.ReactNode; subtitle?: string; children: React.ReactNode; id: string; className?: string; abiertoExterno?: boolean; onAlternarExterno?: () => void; inicialAbierto?: boolean; compacto?: boolean }) {
+function Section({ title, subtitle, children, id, className, abiertoExterno, onAlternarExterno, inicialAbierto = false, compacto = false, tarjetaCampos = false }: { title: React.ReactNode; subtitle?: string; children: React.ReactNode; id: string; className?: string; abiertoExterno?: boolean; onAlternarExterno?: () => void; inicialAbierto?: boolean; compacto?: boolean; tarjetaCampos?: boolean }) {
   const [abiertoInterno, setAbiertoInterno] = useState(() => {
     try {
       const guardado = localStorage.getItem(`exp-section-${id}`);
@@ -2263,6 +2263,14 @@ function Section({ title, subtitle, children, id, className, abiertoExterno, onA
     setAbiertoInterno(next);
     try { localStorage.setItem(`exp-section-${id}`, next ? "1" : "0"); } catch { /* ignore */ }
   };
+  if (tarjetaCampos) {
+    return <TarjetaCampos titulo={title} columnas={4} className={className} data-section-id={id} abierto={abierto || forzarAbierto}
+      encabezado={<CardHeader className="tc-encabezado border-b cursor-pointer select-none" onClick={toggle} aria-expanded={abierto}>
+        <CardTitle className="tc-titulo">{title}</CardTitle>
+        {subtitle && <span className="tc-nota">{subtitle}</span>}
+        <ChevronDown className={cn("h-4 w-4 text-muted-foreground", abierto && "rotate-180")} />
+      </CardHeader>}>{children}</TarjetaCampos>;
+  }
   return (
     <Card className={className} data-section-id={id}>
       <CardHeader className={cn("border-b cursor-pointer select-none", compacto ? "px-3 py-2" : "pb-3")} onClick={toggle} aria-expanded={abierto}>
@@ -3497,10 +3505,10 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
       </Section>
       {!isNuevo && <EndosoSection expedienteId={id} clienteOriginal={exp?.clientes ? { id: exp.cliente_id, nombre: exp.clientes.nombre } : null} editable={canEdit} solicitudApertura={solicitudEndoso} />}
 
-      <Section id="datos-importacion" title={esExportacion ? "2. Datos de la operación" : "2. Datos de importación"} subtitle={esExportacion ? "Origen de la mercancía y términos comerciales" : "Origen, proveedor y términos comerciales"}>
+      <Section tarjetaCampos id="datos-importacion" title={esExportacion ? "2. Datos de la operación" : "2. Datos de importación"} subtitle={esExportacion ? "Origen de la mercancía y términos comerciales" : "Origen, proveedor y términos comerciales"}>
         {!esExportacion && (
           <>
-            <div className={cn("grid gap-1.5", camposFaltantes.has("req-suplidor") && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-suplidor">
+            <div className={cn("tc-campo tc-campo-texto", camposFaltantes.has("req-suplidor") && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-suplidor">
               <div className="flex items-center justify-between gap-2">
                 <Label className="flex flex-wrap items-center"><ReqMark />Exportador / Suplidor{!isNuevo && <EtiquetaAutoOperativo exp={exp} campo="suplidor" valor={form.suplidor} />}</Label>
                 {editable && (
@@ -3509,55 +3517,55 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                   />
                 )}
               </div>
-              <Input value={form.suplidor} onChange={(e) => { set("suplidor", e.target.value); limpiarFaltante("req-suplidor"); }} placeholder="Nombre del exportador/suplidor" disabled={!editable} />
+              {!editable ? <ValorLectura>{form.suplidor || "—"}</ValorLectura> : <Input value={form.suplidor} onChange={(e) => { set("suplidor", e.target.value); limpiarFaltante("req-suplidor"); }} placeholder="Nombre del exportador/suplidor" disabled={!editable} />}
             </div>
-            <div className="grid gap-1.5">
+            <div className="tc-campo tc-campo-texto">
               <Label>TID del exportador/suplidor</Label>
-              <Input value={form.suplidor_rnc ?? ""} onChange={(e) => set("suplidor_rnc", e.target.value)} placeholder="TID del exportador/suplidor" disabled={!editable} />
+              {!editable ? <ValorLectura>{form.suplidor_rnc || "—"}</ValorLectura> : <Input value={form.suplidor_rnc ?? ""} onChange={(e) => set("suplidor_rnc", e.target.value)} placeholder="TID del exportador/suplidor" disabled={!editable} />}
             </div>
           </>
         )}
-        <div className="grid gap-1.5">
+        <div className="tc-campo tc-campo-texto">
           <Label className="flex flex-wrap items-center"><ReqMark />País de origen{!isNuevo && <EtiquetaAutoOperativo exp={exp} campo="pais_origen" valor={form.pais_origen} />}</Label>
-          <DgaCombobox
+          {!editable ? <ValorLectura>{form.pais_origen || "—"}</ValorLectura> : <DgaCombobox
             table="dga_paises"
             value={form.pais_origen}
             codigo={form.pais_origen_codigo}
             onChange={(nombre, codigo) => setForm((f) => ({ ...f, pais_origen: nombre, pais_origen_codigo: codigo }))}
             placeholder="Selecciona país (catálogo DGA)"
             disabled={!editable}
-          />
+          />}
           {form.pais_origen && !form.pais_origen_codigo && (
             <span className="text-[11px] text-amber-700">Sin código DGA: selecciona el país del catálogo para el XML.</span>
           )}
         </div>
-        <div className="grid gap-1.5">
+        <div className="tc-campo tc-campo-texto">
           <Label className="flex flex-wrap items-center">País de procedencia{!isNuevo && <EtiquetaAutoOperativo exp={exp} campo="pais_procedencia" valor={form.pais_procedencia} />}</Label>
-          <DgaCombobox
+          {!editable ? <ValorLectura>{form.pais_procedencia || "—"}</ValorLectura> : <DgaCombobox
             table="dga_paises"
             value={form.pais_procedencia}
             codigo={form.pais_procedencia_codigo}
             onChange={(nombre, codigo) => setForm((f) => ({ ...f, pais_procedencia: nombre, pais_procedencia_codigo: codigo }))}
             placeholder="Selecciona país (catálogo DGA)"
             disabled={!editable}
-          />
+          />}
           {form.pais_procedencia && !form.pais_procedencia_codigo && (
             <span className="text-[11px] text-amber-700">Sin código DGA: selecciona el país del catálogo para el XML.</span>
           )}
         </div>
 
-        <AutoField label="Factura comercial" labelExtra={!isNuevo ? <EtiquetaAutoOperativo exp={exp} campo="factura_comercial" valor={form.factura_comercial} /> : undefined} value={form.factura_comercial} onChange={(v) => { set("factura_comercial", v); limpiarFaltante("req-factura_comercial"); }} suggestion={sug.factura_comercial ?? []} disabled={!editable} req fieldId="req-factura_comercial" highlight={camposFaltantes.has("req-factura_comercial")} />
-        <AutoField label="Incoterm" labelExtra={!isNuevo ? <EtiquetaAutoOperativo exp={exp} campo="incoterm" valor={form.incoterm} /> : undefined} value={form.incoterm} onChange={(v) => set("incoterm", v)} suggestion={sug.incoterm ?? []} disabled={!editable} />
-        <div className="grid gap-1.5">
+        {!editable ? <CampoTarjeta id="req-factura_comercial" etiqueta={<><ReqMark />Factura comercial{!isNuevo && <EtiquetaAutoOperativo exp={exp} campo="factura_comercial" valor={form.factura_comercial} />}</>}><ValorLectura>{form.factura_comercial || "—"}</ValorLectura></CampoTarjeta> : <AutoField className="tc-campo tc-campo-texto" label="Factura comercial" labelExtra={!isNuevo ? <EtiquetaAutoOperativo exp={exp} campo="factura_comercial" valor={form.factura_comercial} /> : undefined} value={form.factura_comercial} onChange={(v) => { set("factura_comercial", v); limpiarFaltante("req-factura_comercial"); }} suggestion={sug.factura_comercial ?? []} disabled={!editable} req fieldId="req-factura_comercial" highlight={camposFaltantes.has("req-factura_comercial")} />}
+        {!editable ? <CampoTarjeta etiqueta={<>Incoterm{!isNuevo && <EtiquetaAutoOperativo exp={exp} campo="incoterm" valor={form.incoterm} />}</>}><ValorLectura>{form.incoterm || "—"}</ValorLectura></CampoTarjeta> : <AutoField className="tc-campo tc-campo-texto" label="Incoterm" labelExtra={!isNuevo ? <EtiquetaAutoOperativo exp={exp} campo="incoterm" valor={form.incoterm} /> : undefined} value={form.incoterm} onChange={(v) => set("incoterm", v)} suggestion={sug.incoterm ?? []} disabled={!editable} />}
+        <div className="tc-campo tc-campo-texto">
           <Label className="flex flex-wrap items-center">Puerto de salida{!isNuevo && <EtiquetaAutoOperativo exp={exp} campo="puerto_salida" valor={form.puerto_salida} />}</Label>
-          <DgaCombobox
+          {!editable ? <ValorLectura>{form.puerto_salida || "—"}</ValorLectura> : <DgaCombobox
             table="dga_puertos"
             value={form.puerto_salida}
             codigo={form.puerto_salida_codigo}
             onChange={(nombre, codigo) => setForm((f) => ({ ...f, puerto_salida: nombre, puerto_salida_codigo: codigo }))}
             placeholder="Selecciona puerto (catálogo DGA)"
             disabled={!editable}
-          />
+          />}
           {form.puerto_salida && !form.puerto_salida_codigo && (
             <span className="text-[11px] text-amber-700">Sin código DGA: selecciona el puerto del catálogo.</span>
           )}

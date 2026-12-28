@@ -1210,6 +1210,11 @@
 }
 .tc-campo { display: grid; grid-template-rows: 16px var(--tc-control); gap: 2px; min-width: 0; align-content: start; }
 .tc-campo[data-total="true"] { grid-column-end: -1; }
+.tc-campo-texto { grid-template-rows: auto var(--tc-control); }
+.tc-campo-texto > div > label { font-size: 12px; line-height: 16px; }
+.tc-campo-texto > label { white-space: normal; min-height: 16px; }
+.tc-campo-texto .tc-lectura { overflow-wrap: anywhere; height: auto; min-height: var(--tc-control); }
+.tarjeta-campos .tc-campo .relative > input { padding-left: 42px; }
 .tc-campo > label { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; font-size: 12px; line-height: 16px; }
 .tc-campo > label > span { flex-shrink: 0; }
 /* Números y dinero: etiqueta y valor a la derecha, en lectura y en edición. */

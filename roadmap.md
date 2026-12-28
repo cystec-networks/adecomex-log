@@ -353,4 +353,5 @@
 ## Estándar «Tarjeta de campos» (28/12)
 - [x] Pieza común `tarjeta-campos` extraída de Valores CIF y regla escrita; Valores CIF la usa con etiquetas numéricas a la derecha.
 - [x] Comprobación al 100/125 % en lectura y tres modos; inventario en solo lectura de siete módulos con capturas.
-- [ ] Piloto de dos cuadros: espera que Francisco elija cuáles; el resto por módulo con su aprobación por captura.
+- [x] Piloto: Pago al Transportista y Datos de importación; tarjeta común y regla >6 campos (4→2, fila de texto incompleta permitida, neto final realzado). Capturas 100/125 %, 13 pruebas, sin errores/escrituras/publicación. Límite: batería reanudada por localizadores; 2 columnas y otras cuentas no verificadas.
+- [ ] Resto del inventario: espera aprobación de Francisco por las capturas del piloto.
