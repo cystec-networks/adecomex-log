@@ -3516,7 +3516,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
         {!esExportacion && (
           <>
             <div className={cn("tc-campo tc-campo-texto", camposFaltantes.has("req-suplidor") && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-suplidor">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
                 <Label className="flex flex-wrap items-center"><ReqMark />Exportador / Suplidor{!isNuevo && <EtiquetaAutoOperativo exp={exp} campo="suplidor" valor={form.suplidor} />}</Label>
                 {editable && (
                   <TerceroExtranjeroPicker
@@ -4028,7 +4028,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                   </Select>}
                   </CampoTarjeta>
                   {modoVisible === "porcentaje" && (
-                    <CampoTarjeta etiqueta="Tasa (%)" data-cif-campo="seguro_tasa">
+                    <CampoTarjeta etiqueta="Tasa" data-cif-campo="seguro_tasa">
                       {!editable ? <ValorLectura className="justify-end tabular-nums" aria-label="Tasa del seguro (% del Total FOB)">{form.seguro_tasa === "" || form.seguro_tasa == null ? "—" : String(form.seguro_tasa)}</ValorLectura> : <Input
                         type="text" inputMode="decimal" aria-label="Tasa del seguro (% del Total FOB)" className="tabular-nums text-right"
                         value={form.seguro_tasa === "" || form.seguro_tasa == null ? "" : String(form.seguro_tasa)}

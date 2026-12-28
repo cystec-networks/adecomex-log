@@ -16,6 +16,7 @@ import { toast } from "@/lib/avisos";
 import { CatalogoAutocomplete } from "@/components/catalogo-autocomplete";
 import { TIPOS_MERCANCIA } from "@/lib/estados-cotizacion";
 import { useMyRoles } from "@/lib/auth-hooks";
+import { TarjetaCampos, CampoTarjeta, ValorLectura } from "@/components/tarjeta-campos";
 import { ProductosCard } from "@/components/productos-card";
 import { TerceroExtranjeroPicker } from "@/components/terceros-extranjeros";
 import { DocumentoPreviewButton } from "@/components/documento-preview-dialog";
@@ -145,7 +146,7 @@ function NuevaCotizacion() {
   };
 
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-6">
+    <div className="max-w-5xl mx-auto space-y-6">
       <MarcoEncabezado className="flex items-center gap-3 flex-wrap">
         <Button variant="ghost" size="sm" asChild><Link to="/cotizaciones"><ArrowLeft className="h-4 w-4 mr-1" />Volver</Link></Button>
         <div className="flex-1 min-w-40">
@@ -159,10 +160,9 @@ function NuevaCotizacion() {
       </MarcoEncabezado>
 
       <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="space-y-6">
-        <Card>
-          <CardHeader><CardTitle className="text-base">Cliente y responsable</CardTitle></CardHeader>
-          <CardContent className="grid gap-4 md:grid-cols-2">
-            <div className="grid gap-1.5"><Label>Cliente</Label>
+        <TarjetaCampos titulo="Identificación" columnas={3}>
+          <CampoTarjeta etiqueta="Estado" className="tc-campo-texto"><ValorLectura>Se asigna al crear</ValorLectura></CampoTarjeta>
+          <CampoTarjeta etiqueta="Cliente" className="tc-campo-texto">
               <Select value={form.cliente_id || undefined} onValueChange={(v) => {
                 const c = (clientes ?? []).find((cl: any) => cl.id === v);
                 setForm((f: any) => ({ ...f, cliente_id: v, contacto: (c?.contacto ?? "").toString().trim() }));
@@ -170,73 +170,62 @@ function NuevaCotizacion() {
                 <SelectTrigger><SelectValue placeholder="Selecciona cliente" /></SelectTrigger>
                 <SelectContent>{(clientes ?? []).map((c: any) => <SelectItem key={c.id} value={c.id}>{c.nombre}</SelectItem>)}</SelectContent>
               </Select>
-            </div>
-            <div className="grid gap-1.5"><Label>Gestor de Compra asignado</Label>
+            </CampoTarjeta>
+          <CampoTarjeta etiqueta="Gestor de Compra asignado" className="tc-campo-texto">
               <Select value={form.vendedor_id || undefined} onValueChange={(v) => set("vendedor_id", v)}>
                 <SelectTrigger><SelectValue placeholder="Selecciona vendedor" /></SelectTrigger>
                 <SelectContent>{(perfiles ?? []).map((p: any) => <SelectItem key={p.id} value={p.id}>{p.nombre}</SelectItem>)}</SelectContent>
               </Select>
-            </div>
-          </CardContent>
-        </Card>
+            </CampoTarjeta>
+        </TarjetaCampos>
 
-        <Card>
-          <CardHeader><CardTitle className="text-base">Datos de la cotización de compras</CardTitle></CardHeader>
-          <CardContent className="grid gap-4 md:grid-cols-2">
-            <div className="grid gap-1.5"><Label>Tipo de mercancía</Label>
+        <TarjetaCampos titulo="Datos de la cotización" columnas={4}>
+          <CampoTarjeta etiqueta="Tipo de mercancía" className="tc-campo-texto">
               <Select value={form.tipo_mercancia || undefined} onValueChange={(v) => set("tipo_mercancia", v)}>
                 <SelectTrigger><SelectValue placeholder="Selecciona tipo" /></SelectTrigger>
                 <SelectContent>{TIPOS_MERCANCIA.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
               </Select>
-            </div>
-            <div className="grid gap-1.5"><Label>Incoterm</Label>
+            </CampoTarjeta>
+          <CampoTarjeta etiqueta="Incoterm" className="tc-campo-texto">
               <CatalogoAutocomplete tabla="catalogo_incoterms" value={form.incoterm} onChange={(v) => set("incoterm", v)} />
-            </div>
-            <div className="grid gap-1.5"><Label>Origen</Label><Input value={form.origen} onChange={(e) => set("origen", e.target.value)} /></div>
-            <div className="grid gap-1.5"><Label>Destino</Label><Input value={form.destino} onChange={(e) => set("destino", e.target.value)} /></div>
-            <div className="grid gap-1.5"><Label>Peso estimado (kg)</Label><NumeroCompraInput label="Peso estimado (kg)" value={form.peso_kg} onValueChange={(v) => set("peso_kg", v)} /></div>
-            <div className="grid gap-1.5"><Label>Volumen estimado (m³)</Label><NumeroCompraInput label="Volumen estimado (m³)" value={form.volumen_m3} onValueChange={(v) => set("volumen_m3", v)} /></div>
-            <div className="grid gap-1.5"><Label>Tarifa propuesta</Label><ImporteCotizacionInput value={form.tarifa_propuesta} onValueChange={(v) => set("tarifa_propuesta", v)} /></div>
-            <div className="grid gap-1.5"><Label>Moneda</Label>
+            </CampoTarjeta>
+          <CampoTarjeta etiqueta="Origen" className="tc-campo-texto"><Input value={form.origen} onChange={(e) => set("origen", e.target.value)} /></CampoTarjeta>
+          <CampoTarjeta etiqueta="Destino" className="tc-campo-texto"><Input value={form.destino} onChange={(e) => set("destino", e.target.value)} /></CampoTarjeta>
+          <CampoTarjeta etiqueta="Fecha de emisión" className="tc-campo-texto"><Input type="date" value={form.fecha_emision} onChange={(e) => set("fecha_emision", e.target.value)} /></CampoTarjeta>
+          <CampoTarjeta etiqueta="Fecha de vencimiento" className="tc-campo-texto"><Input type="date" value={form.fecha_vigencia} onChange={(e) => set("fecha_vigencia", e.target.value)} /></CampoTarjeta>
+          <CampoTarjeta etiqueta="Peso est. (kg)" numerico><NumeroCompraInput label="Peso estimado (kg)" value={form.peso_kg} onValueChange={(v) => set("peso_kg", v)} /></CampoTarjeta>
+          <CampoTarjeta etiqueta="Volumen est. (m³)" numerico><NumeroCompraInput label="Volumen estimado (m³)" value={form.volumen_m3} onValueChange={(v) => set("volumen_m3", v)} /></CampoTarjeta>
+          <CampoTarjeta etiqueta="Tarifa propuesta" numerico total style={{ gridColumn: "span 2 / -1" }}><div className="tc-par"><ImporteCotizacionInput value={form.tarifa_propuesta} onValueChange={(v) => set("tarifa_propuesta", v)} />
               <Select value={form.moneda} onValueChange={(v) => set("moneda", v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>{["USD", "DOP", "EUR"].map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
               </Select>
-            </div>
-            <div className="grid gap-1.5"><Label>Fecha de emisión</Label><Input type="date" value={form.fecha_emision} onChange={(e) => set("fecha_emision", e.target.value)} /></div>
-            <div className="grid gap-1.5"><Label>Fecha de vigencia</Label><Input type="date" value={form.fecha_vigencia} onChange={(e) => set("fecha_vigencia", e.target.value)} /></div>
-          </CardContent>
-        </Card>
+            </div></CampoTarjeta>
+        </TarjetaCampos>
 
-        <Card>
-          <CardHeader><CardTitle className="text-base">Exportador / Suplidor y operación</CardTitle></CardHeader>
-          <CardContent className="grid gap-4 md:grid-cols-2">
-            <div className="grid gap-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <Label>Exportador / Suplidor</Label>
-                <TerceroExtranjeroPicker
-                  onSelect={(t) => setForm((f: any) => ({ ...f, suplidor: t.nombre, suplidor_rnc: t.tid }))}
-                />
-              </div>
+        <TarjetaCampos titulo="Exportador / Suplidor y operación" columnas={6}>
+          <CampoTarjeta etiqueta="Exportador / Suplidor" className="tc-campo-texto tc-doble">
+            <div className="tc-fila">
               <Input value={form.suplidor} onChange={(e) => set("suplidor", e.target.value)} placeholder="Nombre del exportador/suplidor" />
+              <TerceroExtranjeroPicker onSelect={(t) => setForm((f: any) => ({ ...f, suplidor: t.nombre, suplidor_rnc: t.tid }))} />
             </div>
-            <div className="grid gap-1.5"><Label>TID del exportador/suplidor</Label>
+          </CampoTarjeta>
+          <CampoTarjeta etiqueta="TID del exportador" className="tc-campo-texto">
               <Input value={form.suplidor_rnc} onChange={(e) => set("suplidor_rnc", e.target.value)} placeholder="TID del exportador/suplidor" />
-            </div>
-            <div className="grid gap-1.5"><Label>Tipo de operación</Label>
+            </CampoTarjeta>
+          <CampoTarjeta etiqueta="Tipo de operación" className="tc-campo-texto">
               <Select value={form.tipo_operacion || undefined} onValueChange={(v) => set("tipo_operacion", v)}>
                 <SelectTrigger><SelectValue placeholder="Selecciona…" /></SelectTrigger>
                 <SelectContent>{["Importación", "Exportación"].map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
               </Select>
-            </div>
-            <div className="grid gap-1.5"><Label>Tipo de carga</Label>
+            </CampoTarjeta>
+          <CampoTarjeta etiqueta="Tipo de carga" className="tc-campo-texto">
               <CatalogoAutocomplete tabla="catalogo_tipos_carga" value={form.tipo_carga} onChange={(v) => set("tipo_carga", v)} placeholder="Escribe o selecciona…" />
-            </div>
-            <div className="grid gap-1.5"><Label>Contacto</Label>
+            </CampoTarjeta>
+          <CampoTarjeta etiqueta="Contacto" className="tc-campo-texto">
               <Input value={form.contacto} onChange={(e) => set("contacto", e.target.value)} />
-            </div>
-          </CardContent>
-        </Card>
+            </CampoTarjeta>
+        </TarjetaCampos>
 
         <ProductosCard tabla="cotizacion_productos" items={productos} onItemsChange={setProductos} paisOrigen={form.origen} />
 
@@ -276,6 +265,7 @@ function NuevaCotizacion() {
         <div className="flex justify-end">
           <Button type="submit" disabled={create.isPending}>{create.isPending ? "Creando…" : "Crear cotización de compras"}</Button>
         </div>
+        <div className="h-[4.5rem]" aria-hidden="true" />
       </form>
     </div>
   );
