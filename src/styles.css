@@ -1187,40 +1187,53 @@
 .tabla-interior[data-desplazada-fin="true"] [data-tabla-acciones] { box-shadow: -8px 0 8px -8px color-mix(in oklab, var(--foreground) 28%, transparent); clip-path: inset(0 0 0 -12px); }
 @media (prefers-reduced-motion: reduce) { .tabla-interior [data-tabla-id], .tabla-interior [data-tabla-acciones] { transition: none; } }
 
-/* Valores CIF: tarjeta común y campos uniformes; los tamaños de interfaz fijan la altura. */
-.valores-cif { container: valores-cif / inline-size; grid-template-columns: minmax(0, 1fr); }
-.cif-cuadricula { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
-.valores-cif { --cif-control: var(--control-interfaz, 32px); }
-.valores-cif .cif-campo { display: grid; grid-template-rows: 16px var(--cif-control); gap: 2px; min-width: 0; align-content: start; }
-.cif-cuadricula > [data-cif-campo] { min-width: 0; width: 100%; }
+/* Tarjeta de campos (estándar, pieza `tarjeta-campos`): título con nota a la derecha y columnas
+   iguales de borde a borde; baja por divisores según el ancho de la propia tarjeta, no del zoom. */
+.tarjeta-campos { --tc-control: var(--control-interfaz, 32px); min-width: 0; }
+.tarjeta-campos > .tc-encabezado { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 4px 10px; min-height: 28px; }
+.tarjeta-campos > .tc-encabezado > * { margin: 0; }
+.tc-titulo { font-size: 14px; font-weight: 600; line-height: 20px; letter-spacing: 0.025em; text-transform: uppercase; color: var(--primary); }
+.tc-nota { margin: 0; font-size: 11px; line-height: 13px; color: var(--muted-foreground); }
+.tarjeta-campos > .tc-contenido { padding: 8px 10px; container: tarjeta-campos / inline-size; }
+.tc-cuadricula { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.tc-cuadricula[data-columnas="1"] { grid-template-columns: minmax(0, 1fr); }
+.tc-cuadricula > * { min-width: 0; width: 100%; }
+/* Umbrales = N celdas de 110 px + (N − 1) separaciones de 12 px. */
+@container tarjeta-campos (min-width: 354px) {
+  .tc-cuadricula[data-columnas="3"], .tc-cuadricula[data-columnas="6"] { grid-template-columns: repeat(3, minmax(110px, 1fr)); }
+}
+@container tarjeta-campos (min-width: 476px) {
+  .tc-cuadricula[data-columnas="4"] { grid-template-columns: repeat(4, minmax(110px, 1fr)); }
+}
+@container tarjeta-campos (min-width: 720px) {
+  .tc-cuadricula[data-columnas="6"] { grid-template-columns: repeat(6, minmax(110px, 1fr)); }
+}
+.tc-campo { display: grid; grid-template-rows: 16px var(--tc-control); gap: 2px; min-width: 0; align-content: start; }
+.tc-campo[data-total="true"] { grid-column-end: -1; }
+.tc-campo > label { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; font-size: 12px; line-height: 16px; }
+.tc-campo > label > span { flex-shrink: 0; }
+/* Números y dinero: etiqueta y valor a la derecha, en lectura y en edición. */
+.tc-campo[data-alineacion="derecha"] > label { justify-content: flex-end; }
+.tc-campo[data-alineacion="derecha"] input, .tc-campo[data-alineacion="derecha"] .tc-lectura, .tc-campo[data-alineacion="derecha"] .tc-calculado { justify-content: flex-end; text-align: right; font-variant-numeric: tabular-nums; }
+.tarjeta-campos .tc-campo input, .tarjeta-campos .tc-campo [data-slot="select-trigger"] { width: 100%; min-width: 0; height: var(--tc-control); min-height: var(--tc-control); padding: 0 6px; font-size: 13px; }
+/* Lectura: texto oscuro normal; el gris queda para calculados o bloqueados. */
+.tc-lectura { display: flex; align-items: center; min-width: 0; height: var(--tc-control); padding-inline: 6px; font-size: 13px; font-weight: 400; color: var(--foreground); }
+.tc-calculado { display: flex; align-items: center; min-width: 0; height: var(--tc-control); min-height: var(--tc-control); padding: 0 6px; border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px); background: color-mix(in srgb, var(--muted) 50%, transparent); font-size: 13px; font-weight: 400; color: var(--foreground); }
+.tc-calculado.tc-total { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--background)); color: var(--primary); font-size: 16px; font-weight: 600; }
+.tc-icono { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 14px; height: 14px; padding: 0; color: var(--muted-foreground); cursor: help; }
+.tc-icono:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 2px; }
+.tc-calculado .tc-icono { margin-right: 4px; }
+
+/* Valores CIF: usa la tarjeta de campos; aquí solo queda lo propio del cuadro. */
+.valores-cif { container: valores-cif / inline-size; grid-template-columns: minmax(0, 1fr); --cif-control: var(--control-interfaz, 32px); }
 .cif-modo-grupo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .cif-modo-grupo:has([data-cif-campo="seguro_tasa"]) { grid-template-columns: minmax(0, 1fr) 42px; gap: 4px; }
-/* Six 110px cells + five 12px gaps + the card's 22px horizontal inset. */
-@container valores-cif (min-width: 742px) {
-  .cif-cuadricula { grid-template-columns: repeat(6, minmax(110px, 1fr)); }
-}
-.cif-campo > label { white-space: nowrap; min-width: 0; gap: 4px; font-size: 12px; line-height: 16px; }
-.valores-cif [data-cif-tarjeta] > .cif-encabezado { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 4px 10px; min-height: 28px; }
-.valores-cif .cif-encabezado > * { margin: 0; }
-.valores-cif [data-cif-tarjeta] > .cif-contenido { padding: 8px 10px; }
-.cif-cuadricula .cif-campo > .cif-ayuda { display: none; }
-.cif-campo > label > span { flex-shrink: 0; }
-.valores-cif .cif-campo input, .valores-cif .cif-campo [data-slot="select-trigger"] { height: var(--cif-control); min-height: var(--cif-control); padding: 0 6px; font-size: 13px; }
 .valores-cif .cif-modo-grupo:has([data-cif-campo="seguro_tasa"]) [data-slot="select-trigger"] { padding-inline: 2px; gap: 2px; }
 .cif-modo-grupo:has([data-cif-campo="seguro_tasa"]) [data-slot="select-trigger"] > svg { width: 12px; height: 12px; }
-.valores-cif .cif-campo .cif-calculado { height: var(--cif-control); min-height: var(--cif-control); padding: 0 6px; }
-.cif-calculado { font-size: 13px; font-weight: 400; }
-.cif-ayuda { margin: 0; font-size: 11px; line-height: 13px; }
-.cif-candado { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 14px; height: 14px; color: var(--muted-foreground); cursor: help; }
-.cif-candado:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 2px; }
-.cif-calculado .cif-candado { margin-right: 4px; }
-.cif-cuadricula [data-slot="select-trigger"], .cif-cuadricula input, .cif-cuadricula [data-seguro-monto] { width: 100%; min-width: 0; }
-.cif-lectura { display: flex; align-items: center; justify-content: flex-end; height: var(--cif-control); padding-inline: 6px; font-size: 13px; color: var(--foreground); }
-.cif-modo-lectura { justify-content: flex-start; white-space: nowrap; }
 .servicio-aduanero-titulo > label { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--foreground); text-transform: none; }
-.cif-total { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--background)); color: var(--primary); font-size: 16px; font-weight: 600; }
 .valores-cif-extras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .valores-cif-extras:empty { display: none; }
+.valores-cif-extras .tc-campo { grid-template-rows: 16px var(--tc-control) auto; }
 .valores-cif > .servicio-aduanero-cif { grid-column: 1 / -1; min-width: 0; }
 .servicio-aduanero-cif > div:first-child { flex-wrap: wrap; }
 .servicio-aduanero-titulo { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-width: 0; }

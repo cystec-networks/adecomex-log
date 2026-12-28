@@ -8,6 +8,7 @@
  * `tipo_despacho` es el código de unidad del catálogo (contenedor20,
  * contenedor4045, kg, tm, vehiculo).
  */
+import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Label } from "@/components/ui/label";
@@ -140,11 +141,11 @@ export function ServicioAduaneroFields({
     onChange(rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
 
   return (
-    <Contenedor className="servicio-aduanero-cif grid gap-0 md:col-span-2 lg:col-span-3" {...(tarjeta ? { "data-cif-tarjeta": "servicio" } : {})}>
-      <Encabezado className={tarjeta ? "cif-encabezado border-b" : "flex items-center justify-between gap-2"}>
+    <Contenedor className={cn("servicio-aduanero-cif grid gap-0 md:col-span-2 lg:col-span-3", tarjeta && "tarjeta-campos")} {...(tarjeta ? { "data-cif-tarjeta": "servicio" } : {})}>
+      <Encabezado className={tarjeta ? "tc-encabezado border-b" : "flex items-center justify-between gap-2"}>
         <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="servicio-aduanero-titulo">
-          <Titulo className={tarjeta ? "text-sm font-semibold uppercase tracking-wide text-primary" : undefined}>Servicio Aduanero — tipos de despacho</Titulo>
+          <Titulo className={tarjeta ? "tc-titulo" : undefined}>Servicio Aduanero — tipos de despacho</Titulo>
         </div>
         {!disabled && (
           <div className="flex items-center gap-2">
@@ -161,7 +162,7 @@ export function ServicioAduaneroFields({
         )}
         </div>
       </Encabezado>
-      <Contenido className={tarjeta ? "cif-contenido grid gap-1" : "grid gap-1.5"}>
+      <Contenido className={tarjeta ? "tc-contenido grid gap-1" : "grid gap-1.5"}>
 
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">Sin tipos de despacho registrados.</p>

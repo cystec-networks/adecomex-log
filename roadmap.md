@@ -349,3 +349,8 @@
 - [x] Seis columnas iguales a todo el ancho, tres solo cuando no caben, Tasa dentro del Modo; sin cambiar cálculos.
 - [x] Servicio Aduanero y Fecha de la operación con texto oscuro en lectura.
 - [x] Comprobación al 100/125/150 %, tres modos y menú plegado/desplegado: seis columnas iguales y bordes sin hueco; lectura de Servicio y Fecha verificada, 11 pruebas aprobadas, sin guardar ni publicar. Se repitió tras corregir el cruce de etiquetas; el salto a tres no se alcanzó en esos anchos.
+
+## Estándar «Tarjeta de campos» (28/12)
+- [x] Pieza común `tarjeta-campos` extraída de Valores CIF y regla escrita; Valores CIF la usa con etiquetas numéricas a la derecha.
+- [x] Comprobación al 100/125 % en lectura y tres modos; inventario en solo lectura de siete módulos con capturas.
+- [ ] Piloto de dos cuadros: espera que Francisco elija cuáles; el resto por módulo con su aprobación por captura.
