@@ -702,82 +702,71 @@ export function TransporteForm({ mode, id, expedienteId, controlInicial, embedde
       </Dialog>
 
 
-      <Card>
-        <CardHeader className="pb-3 border-b">
-          <CardTitle className="text-sm font-semibold uppercase tracking-wide text-primary">Datos del Viaje</CardTitle>
-        </CardHeader>
-        <CardContent className="pt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <div className="grid gap-1.5">
-            <Label>N° Viaje / Ref.</Label>
+      <TarjetaCampos titulo="Datos del Viaje" columnas={4} data-testid="datos-viaje-tarjeta">
+        <CampoTarjeta className="tc-campo-texto" etiqueta="N° Viaje / Ref.">
+          <Input
+            value={form.numero_viaje}
+            onChange={(e) => set("numero_viaje", e.target.value)}
+            placeholder={mode === "new" ? "Auto (TR-000001) o escribe uno" : ""}
+          />
+        </CampoTarjeta>
+        <CampoTarjeta className="tc-campo-texto" etiqueta="Número de control de pago">
+          <div className="tc-fila">
             <Input
-              value={form.numero_viaje}
-              onChange={(e) => set("numero_viaje", e.target.value)}
-              placeholder={mode === "new" ? "Auto (TR-000001) o escribe uno" : ""}
+              value={form.numero_control_pago}
+              onChange={(e) => set("numero_control_pago", e.target.value)}
+              placeholder="TF-0000000"
             />
+            <Button type="button" variant="outline" size="sm" disabled={buscandoSpt} onClick={() => buscarSolicitudPago()}>
+              {buscandoSpt ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              Buscar
+            </Button>
           </div>
-          <div className="grid gap-1.5">
-            <Label>Número de control de pago</Label>
-            <div className="flex gap-2">
-              <Input
-                value={form.numero_control_pago}
-                onChange={(e) => set("numero_control_pago", e.target.value)}
-                placeholder="TF-0000000"
-              />
-              <Button type="button" variant="outline" disabled={buscandoSpt} onClick={() => buscarSolicitudPago()}>
-                {buscandoSpt ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                Buscar
-              </Button>
-            </div>
-          </div>
+        </CampoTarjeta>
+        <CampoTarjeta className="tc-campo-texto" etiqueta="Tipo de Transporte">
+          <Select value={form.tipo || undefined} onValueChange={(v) => set("tipo", v)}>
+            <SelectTrigger><SelectValue placeholder="Selecciona tipo" /></SelectTrigger>
+            <SelectContent>{TRANSPORTE_TIPOS.map((t) => <SelectItem key={t.v} value={t.v}>{t.l}</SelectItem>)}</SelectContent>
+          </Select>
+        </CampoTarjeta>
+        <CampoTarjeta className="tc-campo-texto" etiqueta="Transportista / Naviera / Aerolínea" title="Transportista / Naviera / Aerolínea"><Input value={form.transportista} onChange={(e) => set("transportista", e.target.value)} title={form.transportista} /></CampoTarjeta>
+        <CampoTarjeta className="tc-campo-texto" etiqueta="Placa / Unidad / Contenedor"><Input value={form.placa_contenedor} onChange={(e) => set("placa_contenedor", e.target.value)} /></CampoTarjeta>
+        <CampoTarjeta className="tc-campo-texto" etiqueta="Origen"><Input value={form.origen} onChange={(e) => set("origen", e.target.value)} title={form.origen} /></CampoTarjeta>
+        <CampoTarjeta className="tc-campo-texto" etiqueta="Destino"><Input value={form.destino} onChange={(e) => set("destino", e.target.value)} title={form.destino} /></CampoTarjeta>
+      </TarjetaCampos>
 
-          <div className="grid gap-1.5">
-            <Label>Tipo de Transporte</Label>
-            <Select value={form.tipo || undefined} onValueChange={(v) => set("tipo", v)}>
-              <SelectTrigger><SelectValue placeholder="Selecciona tipo" /></SelectTrigger>
-              <SelectContent>{TRANSPORTE_TIPOS.map((t) => <SelectItem key={t.v} value={t.v}>{t.l}</SelectItem>)}</SelectContent>
-            </Select>
+      <TarjetaCampos titulo="Fechas y flete" columnas={4} data-testid="fechas-flete-tarjeta" pie={
+        <div className="tc-pie">
+          <div className="grid gap-1">
+            <Label className="text-[12px] leading-4">Observaciones</Label>
+            <Textarea rows={3} value={form.observaciones} onChange={(e) => set("observaciones", e.target.value)} />
           </div>
-          <div className="grid gap-1.5"><Label>Transportista / Naviera / Aerolínea</Label><Input value={form.transportista} onChange={(e) => set("transportista", e.target.value)} /></div>
-          <div className="grid gap-1.5"><Label>Placa / Unidad / Contenedor</Label><Input value={form.placa_contenedor} onChange={(e) => set("placa_contenedor", e.target.value)} /></div>
-          <div className="grid gap-1.5"><Label>Origen</Label><Input value={form.origen} onChange={(e) => set("origen", e.target.value)} /></div>
-          <div className="grid gap-1.5"><Label>Destino</Label><Input value={form.destino} onChange={(e) => set("destino", e.target.value)} /></div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="pb-3 border-b">
-          <CardTitle className="text-sm font-semibold uppercase tracking-wide text-primary">Fechas y flete</CardTitle>
-        </CardHeader>
-        <CardContent className="pt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <div className="grid gap-1.5"><Label>Fecha de Salida</Label><Input type="date" value={form.fecha_salida} onChange={(e) => set("fecha_salida", e.target.value)} /></div>
-          <div className="grid gap-1.5"><Label>ETA</Label><Input type="date" value={form.eta} onChange={(e) => set("eta", e.target.value)} /></div>
-          <div className="grid gap-1.5">
-            <Label>Flete (monto)</Label>
+        </div>
+      }>
+        <CampoTarjeta etiqueta="Fecha de Salida"><Input type="date" value={form.fecha_salida} onChange={(e) => set("fecha_salida", e.target.value)} /></CampoTarjeta>
+        <CampoTarjeta etiqueta="ETA"><Input type="date" value={form.eta} onChange={(e) => set("eta", e.target.value)} /></CampoTarjeta>
+        <CampoTarjeta etiqueta="Estado">
+          <Select value={form.estado} onValueChange={(v) => set("estado", v)}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>{TRANSPORTE_ESTADOS.map((s) => <SelectItem key={s.v} value={s.v}>{s.l}</SelectItem>)}</SelectContent>
+          </Select>
+        </CampoTarjeta>
+        {/* Monto y moneda comparten celda (como Modo y Tasa en Valores CIF): el importe nunca queda solo en una fila. */}
+        <div className="tc-par">
+          <CampoTarjeta etiqueta="Flete (monto)" numerico>
             <Input type="text" inputMode="decimal" value={form.flete_monto} onChange={(e) => {
               const v = e.target.value.replace(",", ".");
               if (v === "" || /^\d*\.?\d*$/.test(v)) set("flete_monto", v);
             }} placeholder="0.00" />
-          </div>
-          <div className="grid gap-1.5">
-            <Label>Moneda</Label>
+          </CampoTarjeta>
+          <CampoTarjeta etiqueta="Moneda">
             <Select value={form.flete_moneda} onValueChange={(v) => set("flete_moneda", v)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>{MONEDAS.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
             </Select>
-          </div>
-          <div className="grid gap-1.5">
-            <Label>Estado</Label>
-            <Select value={form.estado} onValueChange={(v) => set("estado", v)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{TRANSPORTE_ESTADOS.map((s) => <SelectItem key={s.v} value={s.v}>{s.l}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-          <div className="grid gap-1.5 md:col-span-2 lg:col-span-4">
-            <Label>Observaciones</Label>
-            <Textarea rows={4} value={form.observaciones} onChange={(e) => set("observaciones", e.target.value)} />
-          </div>
-        </CardContent>
-      </Card>
+          </CampoTarjeta>
+        </div>
+      </TarjetaCampos>
 
       {isTerrestre && (
         <>
@@ -809,70 +798,23 @@ export function TransporteForm({ mode, id, expedienteId, controlInicial, embedde
             const vinoDeConversion = !!(form.numero_control_pago ?? "").trim();
             const pendiente = facturaVacia && vinoDeConversion;
             return (
-          <Card className={pendiente ? "border-amber-400 border-2" : "border-emerald-500/30"}>
-            <CardHeader className="pb-3 border-b">
-              <CardTitle className="text-sm font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
-                Facturación al Cliente (Venta) · RD$
-              </CardTitle>
-              {pendiente && (
-                <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
-                  Pendiente por completar: este transporte proviene de la solicitud de pago {form.numero_control_pago}.
-                </p>
-              )}
-            </CardHeader>
-            <CardContent className="pt-5 space-y-5">
-              <div className="grid gap-1.5">
-                <Label htmlFor="servicio-tarifa-venta">Tipo de servicio para tarifa de venta</Label>
-                <Select value={form.tipo_servicio_venta || "automatico"} onValueChange={(v) => set("tipo_servicio_venta", v === "automatico" ? "" : v)}><SelectTrigger id="servicio-tarifa-venta"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="automatico">Según observaciones (histórico sin cambios)</SelectItem>{SERVICIOS_TARIFA.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent></Select>
+          <TarjetaCampos titulo="Facturación al Cliente (Venta) · RD$" columnas={6} data-testid="facturacion-cliente-tarjeta"
+            className={pendiente ? "border-amber-400 border-2" : "border-emerald-500/30"}
+            nota={pendiente ? <span className="font-medium text-amber-700 dark:text-amber-400">Pendiente por completar: este transporte proviene de la solicitud de pago {form.numero_control_pago}.</span> : undefined}
+            pie={
+              <div className="tc-pie">
                 {id && <TransporteTarifaResumen id={id} />}
                 {id && <AvisoViajeSinFacturar transporteId={id} />}
-                <Label>
-                  Facturas e-CF (al menos una para estado "Facturado")
-                </Label>
-                <TransporteFacturasLista ids={idsFacturas} onChange={setFacturaIds} clienteId={form.cliente_id || null} transporteId={id} />
-                {idsFacturas.length > 0 && <p className="text-xs font-semibold">Total facturado ({idsFacturas.length}): {fmtDOP(totalVinculado ?? 0)}</p>}
-                {id && <TransporteCargosAdicionales transporteId={id} totalBase={montoEsperadoTransporte(existing ?? {})} />}
-              </div>
-
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <div className="grid gap-1.5">
-                  <Label>Ingreso facturado al cliente</Label>
-                  <MoneyDOP disabled={idsFacturas.length > 0} value={totalVinculado == null ? form.ingreso_facturado : String(totalVinculado)} onChange={(v) => set("ingreso_facturado", v)} />
+                  <Label className="text-[12px] leading-4">
+                    Facturas e-CF (al menos una para estado "Facturado")
+                  </Label>
+                  <TransporteFacturasLista ids={idsFacturas} onChange={setFacturaIds} clienteId={form.cliente_id || null} transporteId={id} />
+                  {idsFacturas.length > 0 && <p className="text-xs font-semibold">Total facturado ({idsFacturas.length}): {fmtDOP(totalVinculado ?? 0)}</p>}
+                  {id && <TransporteCargosAdicionales transporteId={id} totalBase={montoEsperadoTransporte(existing ?? {})} />}
                 </div>
-                <div className="grid gap-1.5">
-                  <Label>N° Factura (referencia)</Label>
-                  <Input value={form.factura_numero} onChange={(e) => set("factura_numero", e.target.value)} placeholder="Se autocompleta del e-CF" />
-                </div>
-                <div className="grid gap-1.5">
-                  <Label>Fecha de factura</Label>
-                  <Input type="date" value={form.factura_fecha} onChange={(e) => set("factura_fecha", e.target.value)} />
-                </div>
-                <div className="grid gap-1.5">
-                  <Label>Estado de pago</Label>
-                  <Select value={form.pago_estado} onValueChange={(v) => set("pago_estado", v)}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{PAGO_ESTADOS.map((p) => <SelectItem key={p.v} value={p.v}>{p.l}</SelectItem>)}</SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="grid gap-4 md:grid-cols-4">
-                <div className="grid gap-1.5">
-                  <Label>Cant. Contenedores a Facturar</Label>
-                  <Input
-                    type="text"
-                    inputMode="numeric"
-                    value={form.contenedores_cantidad}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      if (v === "" || /^\d+$/.test(v)) set("contenedores_cantidad", v);
-                    }}
-                    placeholder="0"
-                    className="text-right tabular-nums"
-                  />
-                </div>
-                <div className="grid gap-1.5 md:col-span-3">
-                  <Label>Detalle de Contenedores</Label>
+                <div className="grid gap-1">
+                  <Label className="text-[12px] leading-4">Detalle de Contenedores</Label>
                   <Textarea
                     rows={2}
                     value={form.contenedores_detalle}
@@ -881,8 +823,41 @@ export function TransporteForm({ mode, id, expedienteId, controlInicial, embedde
                   />
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            }>
+            <CampoTarjeta etiqueta={<span id="servicio-tarifa-venta-etiqueta">Servicio (tarifa de venta)</span>}>
+              <Select value={form.tipo_servicio_venta || "automatico"} onValueChange={(v) => set("tipo_servicio_venta", v === "automatico" ? "" : v)}>
+                <SelectTrigger id="servicio-tarifa-venta" aria-labelledby="servicio-tarifa-venta-etiqueta" title="Tipo de servicio para tarifa de venta"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="automatico">Según observaciones (histórico sin cambios)</SelectItem>{SERVICIOS_TARIFA.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
+              </Select>
+            </CampoTarjeta>
+            <CampoTarjeta etiqueta="N° Factura (referencia)">
+              <Input value={form.factura_numero} onChange={(e) => set("factura_numero", e.target.value)} placeholder="Se autocompleta del e-CF" />
+            </CampoTarjeta>
+            <CampoTarjeta etiqueta="Fecha de factura">
+              <Input type="date" value={form.factura_fecha} onChange={(e) => set("factura_fecha", e.target.value)} />
+            </CampoTarjeta>
+            <CampoTarjeta etiqueta="Estado de pago">
+              <Select value={form.pago_estado} onValueChange={(v) => set("pago_estado", v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{PAGO_ESTADOS.map((p) => <SelectItem key={p.v} value={p.v}>{p.l}</SelectItem>)}</SelectContent>
+              </Select>
+            </CampoTarjeta>
+            <CampoTarjeta etiqueta="Contenedores a facturar" numerico title="Cant. Contenedores a Facturar">
+              <Input
+                type="text"
+                inputMode="numeric"
+                value={form.contenedores_cantidad}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (v === "" || /^\d+$/.test(v)) set("contenedores_cantidad", v);
+                }}
+                placeholder="0"
+              />
+            </CampoTarjeta>
+            <CampoTarjeta etiqueta="Ingreso facturado" numerico total title="Ingreso facturado al cliente" iconos={idsFacturas.length > 0 ? <CandadoCampo texto="Suma de las facturas e-CF vinculadas" /> : undefined}>
+              <MoneyDOP disabled={idsFacturas.length > 0} value={totalVinculado == null ? form.ingreso_facturado : String(totalVinculado)} onChange={(v) => set("ingreso_facturado", v)} />
+            </CampoTarjeta>
+          </TarjetaCampos>
             );
           })()}
 

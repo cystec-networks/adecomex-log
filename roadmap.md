@@ -354,4 +354,5 @@
 - [x] Pieza común `tarjeta-campos` extraída de Valores CIF y regla escrita; Valores CIF la usa con etiquetas numéricas a la derecha.
 - [x] Comprobación al 100/125 % en lectura y tres modos; inventario en solo lectura de siete módulos con capturas.
 - [x] Piloto: Pago al Transportista y Datos de importación; tarjeta común y regla >6 campos (4→2, fila de texto incompleta permitida, neto final realzado). Capturas 100/125 %, 13 pruebas, sin errores/escrituras/publicación. Límite: batería reanudada por localizadores; 2 columnas y otras cuentas no verificadas.
-- [ ] Resto del inventario: espera aprobación de Francisco por las capturas del piloto.
+- [x] Piloto aprobado. Bloque 2: Expediente (Información general con Datos SIGA, Declaración, Solicitud original, Resultado oficial DGA) y Transporte (Datos del Viaje, Fechas y flete, Facturación al Cliente) con la tarjeta común; lectura en texto oscuro. Comprobado a 100/125/150/200 % y 430 px: 2 columnas sin importes huérfanos ni desbordes, 0 errores, 0 escrituras de negocio; sin publicar.
+- [ ] Cotización, Orden, Permiso, Cliente y Facturación: esperan la aprobación de Francisco por las capturas del bloque 2.

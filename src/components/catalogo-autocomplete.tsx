@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AutocompleteInput } from "@/components/autocomplete-input";
 import { Label } from "@/components/ui/label";
+import { CLASE_CAMPO_TEXTO, useTarjetaCampos } from "@/components/tarjeta-campos";
 
 type Props = {
   tabla: string;
@@ -13,6 +14,7 @@ type Props = {
 };
 
 export function CatalogoAutocomplete({ tabla, value, onChange, label, placeholder, id }: Props) {
+  const enTarjeta = useTarjetaCampos() !== null;
   const qc = useQueryClient();
 
   const { data: sugerencias = [] } = useQuery({
@@ -44,7 +46,7 @@ export function CatalogoAutocomplete({ tabla, value, onChange, label, placeholde
   };
 
   return (
-    <div className="grid gap-1.5">
+    <div className={enTarjeta && label ? CLASE_CAMPO_TEXTO : "grid gap-1.5"}>
       {label && <Label htmlFor={id}>{label}</Label>}
       <div onBlur={handleBlur}>
         <AutocompleteInput

@@ -34,7 +34,7 @@ import { autoguardaProductoCorrecto, cambioProductoCorrecto } from "@/lib/produc
 import { mensajeDuplicadoExpediente } from "@/lib/expediente-duplicados";
 import { AVISO_NUMERO_RESPALDO, esFalloNumeracionAutomatica, sugerirNumeroExpediente } from "@/lib/numero-expediente-respaldo";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AyudaCampo, CampoTarjeta, CandadoCampo, TarjetaCampos, ValorCalculado, ValorLectura } from "@/components/tarjeta-campos";
+import { AyudaCampo, CampoTarjeta, CandadoCampo, CLASE_CAMPO_TEXTO, TarjetaCampos, ValorCalculado, ValorLectura, fechaLectura, useTarjetaCampos } from "@/components/tarjeta-campos";
 import { GestorHonorariosSelect } from "@/components/gestor-honorarios-select";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -483,6 +483,13 @@ const CONCEPTOS_FACTURA = [
 const ESTADOS_FACTURA = ["pendiente","cobrada","anulada"];
 
 function ReadOnlyField({ label, value }: { label: string; value?: string | null }) {
+  const tarjeta = useTarjetaCampos();
+  // Referencia no editable: texto normal en lectura; gris con candado mientras se edita.
+  if (tarjeta) return (
+    <CampoTarjeta etiqueta={label} className="tc-campo-texto" iconos={tarjeta.lectura ? undefined : <CandadoCampo texto="Referencia conservada; no editable" />}>
+      {tarjeta.lectura ? <ValorLectura>{value || "—"}</ValorLectura> : <ValorCalculado>{value || "—"}</ValorCalculado>}
+    </CampoTarjeta>
+  );
   return (
     <div className="grid gap-1.5">
       <Label className="text-muted-foreground">{label}</Label>
@@ -2224,16 +2231,19 @@ function ReqMark() {
 }
 
 function Field({ label, labelExtra, value, onChange, type = "text", className = "", disabled = false, req = false, fieldId, highlight = false }: { label: string; labelExtra?: React.ReactNode; value: any; onChange: (v: string) => void; type?: string; className?: string; disabled?: boolean; req?: boolean; fieldId?: string; highlight?: boolean }) {
+  const tarjeta = useTarjetaCampos();
   return (
-    <div className={cn("grid gap-1.5", highlight && "ring-2 ring-destructive rounded-md p-2 -m-2", className)} id={fieldId}>
+    <div className={cn(tarjeta ? CLASE_CAMPO_TEXTO : "grid gap-1.5", highlight && "ring-2 ring-destructive rounded-md p-2 -m-2", className)} id={fieldId}>
       <Label className={labelExtra ? "flex flex-wrap items-center" : undefined}>{req && <ReqMark />}{label}{labelExtra}</Label>
-      <Input type={type} value={value ?? ""} onChange={(e) => onChange(e.target.value)} disabled={disabled} />
+      {tarjeta?.lectura && disabled
+        ? <ValorLectura>{type === "date" ? fechaLectura(value) : (value || "—")}</ValorLectura>
+        : <Input type={type} value={value ?? ""} onChange={(e) => onChange(e.target.value)} disabled={disabled} />}
     </div>
   );
 }
 
 
-function Section({ title, subtitle, children, id, className, abiertoExterno, onAlternarExterno, inicialAbierto = false, compacto = false, tarjetaCampos = false }: { title: React.ReactNode; subtitle?: string; children: React.ReactNode; id: string; className?: string; abiertoExterno?: boolean; onAlternarExterno?: () => void; inicialAbierto?: boolean; compacto?: boolean; tarjetaCampos?: boolean }) {
+function Section({ title, subtitle, children, id, className, abiertoExterno, onAlternarExterno, inicialAbierto = false, compacto = false, tarjetaCampos = false, columnas = 4, lectura = false }: { title: React.ReactNode; subtitle?: string; children: React.ReactNode; id: string; className?: string; abiertoExterno?: boolean; onAlternarExterno?: () => void; inicialAbierto?: boolean; compacto?: boolean; tarjetaCampos?: boolean; columnas?: 4 | 6; lectura?: boolean }) {
   const [abiertoInterno, setAbiertoInterno] = useState(() => {
     try {
       const guardado = localStorage.getItem(`exp-section-${id}`);
@@ -2264,10 +2274,10 @@ function Section({ title, subtitle, children, id, className, abiertoExterno, onA
     try { localStorage.setItem(`exp-section-${id}`, next ? "1" : "0"); } catch { /* ignore */ }
   };
   if (tarjetaCampos) {
-    return <TarjetaCampos titulo={title} columnas={4} className={className} data-section-id={id} abierto={abierto || forzarAbierto}
+    return <TarjetaCampos titulo={title} columnas={columnas} lectura={lectura} className={className} data-section-id={id} abierto={abierto || forzarAbierto}
       encabezado={<CardHeader className="tc-encabezado border-b cursor-pointer select-none" onClick={toggle} aria-expanded={abierto}>
         <CardTitle className="tc-titulo">{title}</CardTitle>
-        {subtitle && <span className="tc-nota">{subtitle}</span>}
+        {subtitle && abierto && <span className="tc-nota">{subtitle}</span>}
         <ChevronDown className={cn("h-4 w-4 text-muted-foreground", abierto && "rotate-180")} />
       </CardHeader>}>{children}</TarjetaCampos>;
   }
@@ -3395,7 +3405,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
       )}
 
       {hasSolicitud && (
-        <Section id="datos-solicitud-original" className="bg-muted/30 border-dashed" compacto={compacto} abiertoExterno={solicitudOriginalAbierta} onAlternarExterno={onAlternarSolicitudOriginal} title={
+        <Section tarjetaCampos columnas={6} lectura={!editable} id="datos-solicitud-original" className="bg-muted/30 border-dashed" compacto={compacto} abiertoExterno={solicitudOriginalAbierta} onAlternarExterno={onAlternarSolicitudOriginal} title={
           <span className="flex items-center justify-between gap-3">
             <span>Datos de la Solicitud Original</span>
             {exp.solicitudes?.numero && exp.solicitud_id && (
@@ -3411,20 +3421,20 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
               : <CatalogoAutocomplete tabla="catalogo_tipos_carga" label="Tipo de carga" value={form.tipo_carga} onChange={(v) => set("tipo_carga", v)} placeholder="Escribe o selecciona…" />}
             <ReadOnlyField label="Origen" value={exp.pais_origen} />
             <ReadOnlyField label="Incoterm" value={exp.incoterm} />
-            <AutoField label="Contacto" value={form.contacto_solicitud} onChange={(v) => set("contacto_solicitud", v)} suggestion={(exp as any)?.clientes?.contacto ? [(exp as any).clientes.contacto] : []} disabled={!editable} />
+            <AutoField className="tc-doble" label="Contacto" value={form.contacto_solicitud} onChange={(v) => set("contacto_solicitud", v)} suggestion={(exp as any)?.clientes?.contacto ? [(exp as any).clientes.contacto] : []} disabled={!editable} />
         </Section>
       )}
 
-      <Section id="informacion-general" title="1. Información general" subtitle="Identificación y logística base del expediente" compacto={compacto} inicialAbierto={compacto} abiertoExterno={compacto ? informacionGeneralAbierta : undefined} onAlternarExterno={compacto ? onAlternarInformacionGeneral : undefined}>
+      <Section tarjetaCampos lectura={!editable} id="informacion-general" title="1. Información general" subtitle="Identificación y logística base del expediente" compacto={compacto} inicialAbierto={compacto} abiertoExterno={compacto ? informacionGeneralAbierta : undefined} onAlternarExterno={compacto ? onAlternarInformacionGeneral : undefined}>
         {isNuevo ? (
           <>
             {numeroRespaldo && (
-              <div className="grid content-start gap-1">
+              <div className="tc-celda">
                 <Field label="Número de Expediente" value={form.numero} onChange={(v) => { set("numero", v); limpiarFaltante("req-numero"); }} req fieldId="req-numero" highlight={camposFaltantes.has("req-numero")} className="[&_input]:text-brand-red [&_input]:font-bold" />
                 <p className="text-[11px] leading-tight text-muted-foreground">No se pudo asignar el número automático. Revisa el número sugerido y pulsa Crear; si ya existe, se te avisará.</p>
               </div>
             )}
-            <div className={cn("grid gap-1.5", camposFaltantes.has("req-cliente_id") && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-cliente_id">
+            <div className={cn("tc-campo tc-campo-texto", camposFaltantes.has("req-cliente_id") && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-cliente_id">
               <Label><ReqMark />Cliente</Label>
               <Select value={form.cliente_id || undefined} onValueChange={(v) => { set("cliente_id", v); if (v) setClienteExtraidoSinMatch(null); limpiarFaltante("req-cliente_id"); }}>
                 <SelectTrigger><SelectValue placeholder="Selecciona cliente" /></SelectTrigger>
@@ -3460,7 +3470,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                 </div>
               )}
             </div>
-            <div className="grid content-start gap-1.5">
+            <div className="tc-campo tc-campo-texto">
               <Label className="flex min-h-4 items-center"><ReqMark />Tipo de operación</Label>
               <Select value={form.tipo_operacion || "Importación"} onValueChange={(v) => set("tipo_operacion", v)} disabled={!editable}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
@@ -3471,7 +3481,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                 </SelectContent>
               </Select>
             </div>
-            <div className={cn("grid content-start gap-1.5", camposFaltantes.has("req-tipo_carga") && "ring-2 ring-destructive rounded-md p-2 -m-2", tipoCargaSugerido && "ring-2 ring-warning rounded-md p-2 -m-2")} id="req-tipo_carga">
+            <div className={cn("tc-campo tc-campo-texto", camposFaltantes.has("req-tipo_carga") && "ring-2 ring-destructive rounded-md p-2 -m-2", tipoCargaSugerido && "ring-2 ring-warning rounded-md p-2 -m-2")} id="req-tipo_carga">
               <Label className="flex min-h-4 items-center gap-1.5"><span><ReqMark />Tipo de carga</span>
                 {tipoCargaSugerido && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-warning bg-warning/10 px-1.5 py-0 text-[10px] font-medium text-warning-foreground" title="Valor inferido por la IA a partir del documento — confírmalo antes de guardar">
@@ -3484,28 +3494,25 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
             <AutoField label="Contacto" value={form.contacto_solicitud} onChange={(v) => set("contacto_solicitud", v)} suggestion={sugContactoCliente} />
           </>
         ) : (
-          <Field label="Número / ID" value={form.numero} onChange={(v) => set("numero", v)} disabled={!editable} className="[&_input]:text-brand-red [&_input]:font-bold [&_input:disabled]:opacity-100" />
+          <Field label="Número / ID" value={form.numero} onChange={(v) => set("numero", v)} disabled={!editable} className="[&_input]:text-brand-red [&_input]:font-bold [&_input:disabled]:opacity-100 tc-id" />
         )}
         <Field label="BL / AWB / Guía" labelExtra={!isNuevo ? <EtiquetaAutoOperativo exp={exp} campo="bl_awb" valor={form.bl_awb} /> : undefined} value={form.bl_awb} onChange={(v) => { set("bl_awb", v); limpiarFaltante("req-bl_awb"); }} disabled={!editable} req fieldId="req-bl_awb" highlight={camposFaltantes.has("req-bl_awb")} />
         <AutoField label="Medio de transporte" labelExtra={!isNuevo ? <EtiquetaAutoOperativo exp={exp} campo="medio_transporte" valor={form.medio_transporte} /> : undefined} value={form.medio_transporte} onChange={(v) => set("medio_transporte", v)} suggestion={sug.medio_transporte ?? []} disabled={!editable} />
         <AutoField label="Naviera" labelExtra={!isNuevo ? <EtiquetaAutoOperativo exp={exp} campo="naviera" valor={form.naviera} /> : undefined} value={form.naviera} onChange={(v) => set("naviera", v)} suggestion={sug.naviera ?? []} disabled={!editable} />
         <Field label="Fecha de Cargado" labelExtra={!isNuevo ? <EtiquetaAutoOperativo exp={exp} campo="fecha_cargado" valor={form.fecha_cargado} /> : undefined} value={form.fecha_cargado} onChange={(v) => set("fecha_cargado", v)} type="date" disabled={!editable} />
         <Field label="Fecha Estimada de Llegada (ETA)" value={form.fecha_compromiso} onChange={(v) => set("fecha_compromiso", v)} type="date" disabled={!editable} />
-        <div className="grid gap-1">
-          <Field label="Fecha de Llegada Real" value={form.fecha_llegada_real} onChange={(v) => set("fecha_llegada_real", v)} type="date" disabled={!editable} req />
+        <div className="tc-celda">
+          <Field label="Fecha de Llegada Real" value={form.fecha_llegada_real} onChange={(v) => set("fecha_llegada_real", v)} type="date" disabled={!editable} req labelExtra={<AyudaCampo nombre="Información de la fecha de llegada real">Se llena cuando el embarque ya arribó de verdad — a partir de esta fecha corre el plazo legal de presentación (5 días hábiles).</AyudaCampo>} />
           {!isNuevo && <EtiquetaAutoSiga exp={exp} campo="fecha_llegada_real" valor={form.fecha_llegada_real} />}
           {!isNuevo && exp?.siga_fecha_llegada && String(form.fecha_llegada_real ?? "") === new Date(exp.siga_fecha_llegada).toLocaleDateString("en-CA", { timeZone: "America/Santo_Domingo" }) && (
             <p className="text-[11px] leading-tight text-muted-foreground">Hora según SIGA: {new Date(exp.siga_fecha_llegada).toLocaleTimeString("es-DO", { timeZone: "America/Santo_Domingo", hour: "2-digit", minute: "2-digit" })}</p>
           )}
-          <p className="text-[11px] leading-tight text-muted-foreground">
-            Se llena cuando el embarque ya arribó de verdad — a partir de esta fecha corre el plazo legal de presentación (5 días hábiles).
-          </p>
         </div>
         {!isNuevo && <DatosSigaBlock form={form} set={(k, v) => set(k as any, v)} exp={exp} disabled={!editable} />}
       </Section>
       {!isNuevo && <EndosoSection expedienteId={id} clienteOriginal={exp?.clientes ? { id: exp.cliente_id, nombre: exp.clientes.nombre } : null} editable={canEdit} solicitudApertura={solicitudEndoso} />}
 
-      <Section tarjetaCampos id="datos-importacion" title={esExportacion ? "2. Datos de la operación" : "2. Datos de importación"} subtitle={esExportacion ? "Origen de la mercancía y términos comerciales" : "Origen, proveedor y términos comerciales"}>
+      <Section tarjetaCampos lectura={!editable} id="datos-importacion" title={esExportacion ? "2. Datos de la operación" : "2. Datos de importación"} subtitle={esExportacion ? "Origen de la mercancía y términos comerciales" : "Origen, proveedor y términos comerciales"}>
         {!esExportacion && (
           <>
             <div className={cn("tc-campo tc-campo-texto", camposFaltantes.has("req-suplidor") && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-suplidor">
@@ -3602,10 +3609,10 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
         </Section>
       )}
 
-      <Section id="declaracion" title="3. Declaración" subtitle="Documentos oficiales ante DGA y VUCE">
-          <div className={cn("grid gap-1.5", camposFaltantes.has("req-puerto_arribo") && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-puerto_arribo">
+      <Section tarjetaCampos lectura={!editable} id="declaracion" title="3. Declaración" subtitle="Documentos oficiales ante DGA y VUCE">
+          <div className={cn("tc-campo tc-campo-texto", camposFaltantes.has("req-puerto_arribo") && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-puerto_arribo">
             <Label className="flex flex-wrap items-center"><ReqMark />Puerto de arribo{!isNuevo && <EtiquetaAutoOperativo exp={exp} campo="puerto_arribo" valor={form.puerto_arribo} />}</Label>
-            <DgaCombobox
+            {!editable ? <ValorLectura>{form.puerto_arribo || "—"}</ValorLectura> : <DgaCombobox
               table="dga_puertos"
               value={form.puerto_arribo}
               codigo={form.puerto_arribo_codigo}
@@ -3617,37 +3624,37 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
               }}
               placeholder="Buscar puerto (catálogo DGA)"
               disabled={!editable}
-            />
+            />}
             {form.puerto_arribo && !form.puerto_arribo_codigo && (
               <span className="text-[11px] text-amber-700">Sin código DGA: selecciona el puerto del catálogo para el XML.</span>
             )}
           </div>
-          <div className={cn("grid gap-1.5", camposFaltantes.has("req-area_aduanera") && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-area_aduanera">
+          <div className={cn("tc-campo tc-campo-texto", camposFaltantes.has("req-area_aduanera") && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-area_aduanera">
             <Label className="flex flex-wrap items-center"><ReqMark />Área / Administración aduanera{!isNuevo && <EtiquetaAutoSiga exp={exp} campo="area_aduanera" valor={form.area_aduanera} />}</Label>
-            <DgaCombobox
+            {!editable ? <ValorLectura>{form.area_aduanera || "—"}</ValorLectura> : <DgaCombobox
               table="dga_areas"
               value={form.area_aduanera}
               codigo={form.area_aduanera_codigo}
               onChange={(nombre, codigo) => { setForm((f) => ({ ...f, area_aduanera: nombre, area_aduanera_codigo: codigo })); limpiarFaltante("req-area_aduanera"); }}
               placeholder="Buscar área (catálogo DGA)"
               disabled={!editable}
-            />
+            />}
           </div>
           {form.tipo_carga.trim().toUpperCase() !== "FCL" && (
-            <div className="grid gap-1.5">
+            <div className="tc-campo tc-campo-texto">
               <Label>Depósito de Destino</Label>
-              <DepositoDestinoField
+              {!editable ? <ValorLectura>{form.deposito_destino || "—"}</ValorLectura> : <DepositoDestinoField
                 areaCodigo={form.area_aduanera_codigo}
                 value={form.deposito_destino}
                 codigo={form.deposito_destino_codigo}
                 onChange={(nombre, codigo) => setForm((f) => ({ ...f, deposito_destino: nombre, deposito_destino_codigo: codigo }))}
                 disabled={!editable}
-              />
+              />}
             </div>
           )}
-          <div className={cn("grid gap-1.5", camposFaltantes.has("req-regimen_aduanero") && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-regimen_aduanero">
+          <div className={cn("tc-campo tc-campo-texto", camposFaltantes.has("req-regimen_aduanero") && "ring-2 ring-destructive rounded-md p-2 -m-2")} id="req-regimen_aduanero">
             <Label><ReqMark />Régimen Aduanero</Label>
-            <Select value={form.regimen_aduanero || undefined} onValueChange={(v) => { set("regimen_aduanero", v); limpiarFaltante("req-regimen_aduanero"); }} disabled={!editable}>
+            {!editable ? <ValorLectura>{form.regimen_aduanero || "—"}</ValorLectura> : <Select value={form.regimen_aduanero || undefined} onValueChange={(v) => { set("regimen_aduanero", v); limpiarFaltante("req-regimen_aduanero"); }} disabled={!editable}>
               <SelectTrigger><SelectValue placeholder="Selecciona régimen" /></SelectTrigger>
               <SelectContent>
                 {[
@@ -3663,12 +3670,12 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                   "Zonas Francas Industrial y Especiales",
                 ].map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
               </SelectContent>
-            </Select>
+            </Select>}
           </div>
           <AutoField label="Declaración DUA" labelExtra={!isNuevo ? <><EtiquetaAutoDua exp={exp} valor={form.numero_dua} /><EtiquetaAutoSiga exp={exp} campo="numero_dua" valor={form.numero_dua} /></> : undefined} value={form.numero_dua} onChange={(v) => set("numero_dua", v)} suggestion={sug.numero_dua ?? []} disabled={!editable} req />
-          <div className="grid gap-1.5"><Label>N° de Manifiesto</Label><div className="min-h-9 flex items-center text-sm break-all" aria-label="N° de Manifiesto">{exp?.liq_dga_manifiesto || "—"}</div></div>
-          <div className="grid gap-1.5"><Label>N° Resultado de Inspección</Label><div className="min-h-9 flex items-center text-sm break-all" aria-label="N° Resultado de Inspección">{exp?.liq_dga_resultado_inspeccion || "—"}</div></div>
-          <div className="grid gap-1.5">
+          <CampoTarjeta etiqueta="N° de Manifiesto" className="tc-campo-texto" iconos={editable ? <CandadoCampo texto="Referencia de la Liquidación DGA; no editable" /> : undefined}>{editable ? <ValorCalculado aria-label="N° de Manifiesto">{exp?.liq_dga_manifiesto || "—"}</ValorCalculado> : <ValorLectura aria-label="N° de Manifiesto">{exp?.liq_dga_manifiesto || "—"}</ValorLectura>}</CampoTarjeta>
+          <CampoTarjeta etiqueta="N° Resultado de Inspección" className="tc-campo-texto" iconos={editable ? <CandadoCampo texto="Referencia de la Liquidación DGA; no editable" /> : undefined}>{editable ? <ValorCalculado aria-label="N° Resultado de Inspección">{exp?.liq_dga_resultado_inspeccion || "—"}</ValorCalculado> : <ValorLectura aria-label="N° Resultado de Inspección">{exp?.liq_dga_resultado_inspeccion || "—"}</ValorLectura>}</CampoTarjeta>
+          <div className="tc-campo tc-campo-texto">
             <Label className="flex items-center gap-1">
               Fecha de Presentación
               {!form.fecha_presentacion_real && estadoIndex(exp?.estado) >= estadoIndex("presentar") && (
@@ -3679,8 +3686,8 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
               )}
             </Label>
             {/* El campo nunca se rellena solo: la fecha se escribe al teclearla o al pulsar «Usar hoy». */}
-            <Input type="date" value={form.fecha_presentacion_real ?? ""} disabled={!editable}
-              onChange={(e) => set("fecha_presentacion_real", e.target.value)} />
+            {!editable ? <ValorLectura>{fechaLectura(form.fecha_presentacion_real)}</ValorLectura> : <Input type="date" value={form.fecha_presentacion_real ?? ""} disabled={!editable}
+              onChange={(e) => set("fecha_presentacion_real", e.target.value)} />}
             {editable && !form.fecha_presentacion_real && (
               <button type="button" className="justify-self-start text-[11px] text-primary underline-offset-2 hover:underline focus-visible:underline"
                 onClick={() => set("fecha_presentacion_real", hoyRDISO())}>
@@ -3691,21 +3698,21 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
           <AutoField label="Número de despacho" labelExtra={!isNuevo ? <EtiquetaAutoSiga exp={exp} campo="numero_igra" valor={form.numero_igra} /> : undefined} value={form.numero_igra} onChange={(v) => set("numero_igra", v)} suggestion={sug.numero_igra ?? []} disabled={!editable} req />
           <Field label="Fecha de Aprobación" value={form.fecha_aprobacion_despacho} onChange={(v) => set("fecha_aprobacion_despacho", v)} type="date" disabled={!editable} />
           <AutoField label="Número de permiso" value={form.numero_vuce} onChange={(v) => set("numero_vuce", v)} suggestion={sug.numero_vuce ?? []} disabled={!editable} />
-          <div className="grid gap-1.5">
+          <div className="tc-campo tc-campo-texto">
             <Label>Rectificación técnica</Label>
-            <div className="h-9 flex items-center gap-3">
+            {!editable ? <ValorLectura>{form.rectificacion_tecnica ? "Sí" : "No"}</ValorLectura> : <div className="tc-fila">
               <Switch
                 checked={form.rectificacion_tecnica}
                 onCheckedChange={(v) => set("rectificacion_tecnica", v)}
                 disabled={!editable}
               />
-              <span className="text-sm text-muted-foreground">
+              <span className="text-[13px] text-muted-foreground">
                 {form.rectificacion_tecnica ? "Sí" : "No"}
               </span>
-            </div>
+            </div>}
           </div>
           {form.rectificacion_tecnica && (
-            <div className="grid gap-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
+            <div className="tc-campo tc-campo-texto animate-in fade-in slide-in-from-top-1 duration-200">
               <Label>N° de Trámite</Label>
               <Input
                 value={form.numero_tramite_rectificacion}
@@ -3716,7 +3723,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
             </div>
           )}
           {form.rectificacion_tecnica && (
-            <div className="grid gap-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
+            <div className="tc-campo tc-campo-texto animate-in fade-in slide-in-from-top-1 duration-200">
               <Label className="flex items-center gap-2" htmlFor="producto-correcto-rectificacion">
                 Producto correcto
                 {autoguardaProducto && estadoProducto === "guardando" && <span className="text-[11px] font-normal text-muted-foreground" role="status">Guardando…</span>}
@@ -3740,9 +3747,9 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
               />
             </div>
           )}
-          <div className="grid gap-1.5">
+          <div className="tc-campo tc-campo-texto">
             <Label>Acuerdo Comercial</Label>
-            <Select
+            {!editable ? <ValorLectura>{form.acuerdo_codigo ? `${form.acuerdo_codigo} - ${form.acuerdo_comercial || ""}` : "Sin acuerdo"}</ValorLectura> : <Select
               value={form.acuerdo_codigo || "__none__"}
               onValueChange={(v) => {
                 // Única fuente editable; la Preferencia comercial interna se deriva del nombre del catálogo.
@@ -3762,14 +3769,14 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                   <SelectItem key={a.codigo} value={a.codigo}>{a.codigo} - {a.nombre}</SelectItem>
                 ))}
               </SelectContent>
-            </Select>
+            </Select>}
           </div>
           {(() => {
             const showCert = !!(form.acuerdo_codigo || "").trim();
             return showCert ? (
-              <div className="grid gap-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
+              <div className="tc-campo tc-campo-texto animate-in fade-in slide-in-from-top-1 duration-200">
                 <Label>N° Certificado de Origen</Label>
-                <div className="flex items-center gap-2">
+                <div className="tc-fila">
                   <Input
                     value={form.numero_certificado_origen}
                     onChange={(e) => set("numero_certificado_origen", e.target.value)}
@@ -3789,9 +3796,9 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
 
             ) : null;
           })()}
-          <div className="grid gap-1.5">
+          <div className="tc-campo tc-campo-texto">
             <Label>Tipo de Inspección</Label>
-            <TipoInspeccionSelector value={form.canal_riesgo} onChange={(v) => set("canal_riesgo", v)} disabled={!editable} />
+            {!editable ? <ValorLectura>{form.canal_riesgo || "—"}</ValorLectura> : <TipoInspeccionSelector value={form.canal_riesgo} onChange={(v) => set("canal_riesgo", v)} disabled={!editable} />}
           </div>
       </Section>
 
@@ -7208,30 +7215,96 @@ function ResultadoOficialBlock({ exp, form, set, servicioAduaneroUsd = 0, disabl
   const fmt = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return (
-    <div data-resultado-oficial-dga className="rounded-lg border p-4 bg-muted/20">
-      <div className="flex items-center gap-2 mb-3">
-        <FileCheck className="h-4 w-4 text-primary" />
-        <div className="font-semibold text-sm">Resultado oficial DGA</div>
-        <Badge variant="outline" className="text-[10px] ml-auto">Opcional · al recibir la liquidación</Badge>
+    <TarjetaCampos data-resultado-oficial-dga titulo={<span className="inline-flex items-center gap-2"><FileCheck className="h-4 w-4" aria-hidden="true" />Resultado oficial DGA</span>} nota="Opcional · al recibir la liquidación" columnas={4} lectura={disabled}
+      previo={<div className="tc-previo"><AvisoRegimenSuspensivo expedienteId={exp?.id} /></div>}
+      pie={<div className="tc-pie">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      {/* Cotejo de envío de valores */}
+      <div className="flex items-center gap-3">
+        {disabled ? <span className="text-[13px]">Valores enviados: <span className="font-medium">{form.valores_enviados ? "Sí" : "No"}</span></span> : <><Switch
+          id="valores-enviados"
+          checked={!!form.valores_enviados}
+          disabled={disabled}
+          onCheckedChange={(v) => {
+            set("valores_enviados", v);
+            set("valores_enviados_at", v ? new Date().toISOString() : null);
+          }}
+        />
+        <Label htmlFor="valores-enviados" className="cursor-pointer">Valores enviados</Label></>}
+        {form.valores_enviados && form.valores_enviados_at && (
+          <span className="text-xs text-muted-foreground">
+            {new Date(form.valores_enviados_at).toLocaleString("es-DO", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+          </span>
+        )}
       </div>
-      <div className="mb-3"><AvisoRegimenSuspensivo expedienteId={exp?.id} /></div>
-      <div className="grid gap-3 md:grid-cols-3">
-        <div className="grid gap-1.5">
-          <Label>N.º Liquidación SIGA</Label>
-          <Input value={form.liq_siga_numero || ""} onChange={(e) => { set("liq_siga_numero", e.target.value); if (!form.liq_siga_estado) set("liq_siga_estado", "Registrada"); }} placeholder="LIQ-2026-000123" disabled={disabled} />
+      <div className="flex-1 min-w-[280px]"><PinesDesdeCostos expedienteId={exp?.id} /></div>
+      </div>
+      <div className="grid gap-1 text-xs text-muted-foreground">
+        {estimadoRd != null && (
+          <>
+            <div>Estimado (RD$): <span className="font-mono tabular-nums text-foreground">{fmt(estimadoRd)}</span></div>
+            <div>Incluye Servicio Aduanero: <span className="font-mono tabular-nums text-foreground">RD$ {fmt(servicioUsd * (tc.tasa ?? 0))}</span> y Formulario DUA (RD$258.26 fijo).</div>
+          </>
+        )}
+        {dif != null && (
+          <div>
+            Diferencia vs. estimado:{" "}
+            <span className={`font-semibold tabular-nums ${dif >= 0 ? "text-destructive" : "text-emerald-700"}`}>
+              {dif >= 0 ? "+" : "−"} RD$ {fmt(Math.abs(dif))}
+            </span>
+          </div>
+        )}
+        {tc.congelado && (
+          <div className="inline-flex items-center gap-1 text-emerald-700">
+            <ShieldCheck className="h-3 w-3" /> Tasa RD$ {tc.tasa?.toFixed(4)} congelada para trazabilidad histórica.
+          </div>
+        )}
+      </div>
+      </div>}>
+      <div className={CLASE_CAMPO_TEXTO}>
+        <Label>N.º Liquidación SIGA</Label>
+        {disabled ? <ValorLectura>{form.liq_siga_numero || "—"}</ValorLectura> : <Input value={form.liq_siga_numero || ""} onChange={(e) => { set("liq_siga_numero", e.target.value); if (!form.liq_siga_estado) set("liq_siga_estado", "Registrada"); }} placeholder="LIQ-2026-000123" disabled={disabled} />}
+      </div>
+      <div className={CLASE_CAMPO_TEXTO}>
+        <Label>Estado</Label>
+        {disabled ? <ValorLectura>{form.liq_siga_estado || "—"}</ValorLectura> : <Select value={form.liq_siga_estado || undefined} onValueChange={(v) => set("liq_siga_estado", v)} disabled={disabled}>
+          <SelectTrigger><SelectValue placeholder="Selecciona estado" /></SelectTrigger>
+          <SelectContent>
+            {Array.from(new Set(["Registrada", "Registrado/Aceptado", "Inspeccionada", "Pagada", "Liberada", "Con observación", "Rectificada", ...(form.liq_siga_estado ? [form.liq_siga_estado] : [])])).map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+          </SelectContent>
+        </Select>}
+      </div>
+      <div className={CLASE_CAMPO_TEXTO}>
+        <Label>PIN pago DGA</Label>
+        {disabled ? <ValorLectura>{form.liq_siga_pin_pago || "—"}</ValorLectura> : <Input value={form.liq_siga_pin_pago || ""} onChange={(e) => set("liq_siga_pin_pago", e.target.value)} placeholder="PIN de pago" disabled={disabled} />}
+      </div>
+      <div className={CLASE_CAMPO_TEXTO}>
+        <Label>Fecha de registro</Label>
+        {disabled ? <ValorLectura>{fechaLectura(form.liq_siga_registro_at)}</ValorLectura> : <Input
+          type="datetime-local"
+          value={form.liq_siga_registro_at || ""}
+          onChange={(e) => {
+            const v = e.target.value;
+            set("liq_siga_registro_at", v);
+            // Autocompleta la vigencia (registro + 96 h) solo si está vacía.
+            if (v && !form.liq_siga_termino_at) set("liq_siga_termino_at", terminoPin(v));
+          }}
+          disabled={disabled}
+        />}
+      </div>
+      <div className={CLASE_CAMPO_TEXTO}>
+        <Label>Fecha de Término<AyudaCampo nombre="Información de la fecha de término">Vigencia del PIN: 96 horas exactas desde la fecha de registro. Editable.</AyudaCampo></Label>
+        {disabled ? <ValorLectura>{fechaLectura(form.liq_siga_termino_at)}</ValorLectura> : <Input type="datetime-local" value={form.liq_siga_termino_at || ""} onChange={(e) => set("liq_siga_termino_at", e.target.value)} disabled={disabled} />}
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground empty:hidden">
+          <BadgeVigenciaPinDga terminoAt={localInputToIso(form.liq_siga_termino_at)} fechaPago={form.liq_siga_fecha_pago || null} />
         </div>
-        <div className="grid gap-1.5">
-          <Label>Estado</Label>
-          <Select value={form.liq_siga_estado || undefined} onValueChange={(v) => set("liq_siga_estado", v)} disabled={disabled}>
-            <SelectTrigger><SelectValue placeholder="Selecciona estado" /></SelectTrigger>
-            <SelectContent>
-              {Array.from(new Set(["Registrada", "Registrado/Aceptado", "Inspeccionada", "Pagada", "Liberada", "Con observación", "Rectificada", ...(form.liq_siga_estado ? [form.liq_siga_estado] : [])])).map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="grid gap-1.5">
-          <Label>Total oficial (RD$)</Label>
-          <Input type="text" inputMode="decimal" value={form.liq_oficial_total ?? ""}
+      </div>
+      <div className={CLASE_CAMPO_TEXTO}>
+        <Label>Fecha de pago</Label>
+        {disabled ? <ValorLectura>{fechaLectura(form.liq_siga_fecha_pago)}</ValorLectura> : <Input type="date" value={form.liq_siga_fecha_pago || ""} onChange={(e) => set("liq_siga_fecha_pago", e.target.value)} disabled={disabled} />}
+      </div>
+      <CampoTarjeta etiqueta="Total oficial (RD$)" numerico total>
+        {disabled ? <ValorLectura className="font-semibold">{oficialRd != null ? fmt(oficialRd) : "—"}</ValorLectura> : <Input type="text" inputMode="decimal" value={form.liq_oficial_total ?? ""}
             onChange={(e) => {
               if (disabled) return;
               // Limpia cualquier valor pegado (ej. "RD$ 38,532.98" o "2,169,442.46" desde SIGA)
@@ -7259,86 +7332,9 @@ function ResultadoOficialBlock({ exp, form, set, servicioAduaneroUsd = 0, disabl
               if (dot !== -1) v = v.slice(0, dot) + "." + v.slice(dot + 1).replace(/\./g, "").slice(0, 2);
               if (v === "" || /^\d*\.?\d{0,2}$/.test(v)) set("liq_oficial_total", v);
             }}
-            placeholder="0.00" className="tabular-nums" disabled={disabled} />
-        </div>
-      </div>
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1fr_1.25fr_1.25fr_0.9fr] mt-3 items-start">
-        <div className="grid gap-1.5">
-          <Label>PIN pago DGA</Label>
-          <Input value={form.liq_siga_pin_pago || ""} onChange={(e) => set("liq_siga_pin_pago", e.target.value)} placeholder="PIN de pago" disabled={disabled} />
-        </div>
-        <div className="grid gap-1.5">
-          <Label>Fecha de registro</Label>
-          <Input
-            type="datetime-local"
-            value={form.liq_siga_registro_at || ""}
-            onChange={(e) => {
-              const v = e.target.value;
-              set("liq_siga_registro_at", v);
-              // Autocompleta la vigencia (registro + 96 h) solo si está vacía.
-              if (v && !form.liq_siga_termino_at) set("liq_siga_termino_at", terminoPin(v));
-            }}
-            disabled={disabled}
-          />
-        </div>
-        <div className="grid gap-1.5">
-          <Label title="Vigencia del PIN: 96 horas exactas desde la fecha de registro. Editable.">Fecha de Término</Label>
-          <Input type="datetime-local" value={form.liq_siga_termino_at || ""} onChange={(e) => set("liq_siga_termino_at", e.target.value)} disabled={disabled} />
-          <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-            <BadgeVigenciaPinDga terminoAt={localInputToIso(form.liq_siga_termino_at)} fechaPago={form.liq_siga_fecha_pago || null} />
-            <span>Vigencia: registro + 96 h. Editable.</span>
-          </div>
-        </div>
-        <div className="grid gap-1.5">
-          <Label>Fecha de pago</Label>
-          <Input type="date" value={form.liq_siga_fecha_pago || ""} onChange={(e) => set("liq_siga_fecha_pago", e.target.value)} disabled={disabled} />
-        </div>
-      </div>
-
-      {/* PIN pago Almacenaje / Contenedor: solo lectura desde Costo de mercancía (columnas pin_* se conservan, ya no se editan aquí). */}
-      <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
-      {/* Cotejo de envío de valores */}
-      <div className="flex items-center gap-3">
-        <Switch
-          id="valores-enviados"
-          checked={!!form.valores_enviados}
-          disabled={disabled}
-          onCheckedChange={(v) => {
-            set("valores_enviados", v);
-            set("valores_enviados_at", v ? new Date().toISOString() : null);
-          }}
-        />
-        <Label htmlFor="valores-enviados" className="cursor-pointer">Valores enviados</Label>
-        {form.valores_enviados && form.valores_enviados_at && (
-          <span className="text-xs text-muted-foreground">
-            {new Date(form.valores_enviados_at).toLocaleString("es-DO", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}
-          </span>
-        )}
-      </div>
-      <div className="flex-1 min-w-[280px]"><PinesDesdeCostos expedienteId={exp?.id} /></div>
-      </div>
-      <div className="mt-3 grid gap-1 text-xs text-muted-foreground">
-        {estimadoRd != null && (
-          <>
-            <div>Estimado (RD$): <span className="font-mono tabular-nums text-foreground">{fmt(estimadoRd)}</span></div>
-            <div>Incluye Servicio Aduanero: <span className="font-mono tabular-nums text-foreground">RD$ {fmt(servicioUsd * (tc.tasa ?? 0))}</span> y Formulario DUA (RD$258.26 fijo).</div>
-          </>
-        )}
-        {dif != null && (
-          <div>
-            Diferencia vs. estimado:{" "}
-            <span className={`font-semibold tabular-nums ${dif >= 0 ? "text-destructive" : "text-emerald-700"}`}>
-              {dif >= 0 ? "+" : "−"} RD$ {fmt(Math.abs(dif))}
-            </span>
-          </div>
-        )}
-        {tc.congelado && (
-          <div className="inline-flex items-center gap-1 text-emerald-700">
-            <ShieldCheck className="h-3 w-3" /> Tasa RD$ {tc.tasa?.toFixed(4)} congelada para trazabilidad histórica.
-          </div>
-        )}
-      </div>
-    </div>
+            placeholder="0.00" className="tabular-nums" disabled={disabled} />}
+      </CampoTarjeta>
+    </TarjetaCampos>
   );
 }
 

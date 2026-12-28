@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CLASE_CAMPO_TEXTO, SubgrupoTarjeta, ValorLectura, useTarjetaCampos } from "@/components/tarjeta-campos";
 import { useLiquidacionDga } from "@/components/liquidacion-dga-context";
 import { leerSeguimientoSigaDocumento } from "@/lib/seguimiento-siga.functions";
 import { aplicarSeguimientoSiga, evaluarSeguimientoSiga, lecturaParaGuardar, type EvaluacionSiga } from "@/lib/seguimiento-siga-evaluar";
@@ -409,6 +410,21 @@ export function AvisosSeguimientoSiga({ exp, onAvanzarManifestado }: { exp: Reco
 
 /** Bloque «Datos SIGA» de Información General: editable; la etiqueta indica lo que vino de SIGA. */
 export function DatosSigaBlock({ form, set, exp, disabled }: { form: Record<string, any>; set: (k: string, v: string) => void; exp: Record<string, unknown> | null | undefined; disabled: boolean }) {
+  const tarjeta = useTarjetaCampos();
+  if (tarjeta) {
+    return (
+      <SubgrupoTarjeta titulo="Datos SIGA" nota="se completan desde el Seguimiento SIGA solo cuando están vacíos" columnas={4}>
+        {Object.entries(CAMPOS_SIGA).map(([campo, def]) => (
+          <div key={campo} className={CLASE_CAMPO_TEXTO}>
+            <Label className="flex flex-wrap items-center" title={campo === "siga_bandera" ? "No se completa sola: SIGA trae la bandera poco confiable." : undefined}>{def.label}<EtiquetaAutoSiga exp={exp} campo={campo} valor={form[campo]} /></Label>
+            {tarjeta.lectura && disabled
+              ? <ValorLectura>{form[campo] || "—"}</ValorLectura>
+              : <Input value={form[campo] ?? ""} onChange={(e) => set(campo, e.target.value)} disabled={disabled} title={form[campo] ?? ""} />}
+          </div>
+        ))}
+      </SubgrupoTarjeta>
+    );
+  }
   return (
     <div className="md:col-span-2 lg:col-span-3 grid gap-3 rounded-md border p-3">
       <div className="text-[13px] font-semibold">Datos SIGA <span className="font-normal text-[11px] text-muted-foreground">· se completan desde el Seguimiento SIGA solo cuando están vacíos</span></div>
