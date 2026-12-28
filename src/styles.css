@@ -1189,21 +1189,27 @@
 
 /* Valores CIF: tarjeta común y campos uniformes; los tamaños de interfaz fijan la altura. */
 .valores-cif { container: valores-cif / inline-size; grid-template-columns: minmax(0, 1fr); }
-.cif-cuadricula { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
-.valores-cif .cif-campo { display: grid; grid-template-rows: 18px var(--control-interfaz, 2rem) minmax(26px, auto); gap: 2px; min-width: 0; align-content: start; }
-.cif-seguro-config { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
-.cif-seguro-config:has([data-cif-campo="seguro_tasa"]) { grid-template-columns: minmax(0, 1fr) 76px; }
-.cif-campo > label { white-space: nowrap; min-width: 0; gap: 4px; font-size: 13px; line-height: 18px; }
+.cif-cuadricula { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: flex-start; }
+.valores-cif { --cif-control: clamp(26px, calc(var(--control-interfaz, 32px) - 4px), 30px); }
+.valores-cif .cif-campo { display: grid; grid-template-rows: 16px var(--cif-control); gap: 2px; min-width: 0; align-content: start; }
+.cif-cuadricula > .cif-campo { flex: 0 0 148px; width: 148px; }
+.cif-cuadricula > [data-cif-campo="seguro_modo"] { flex-basis: 130px; width: 130px; }
+.cif-cuadricula > [data-cif-campo="seguro_tasa"] { flex-basis: 70px; width: 70px; }
+.cif-campo > label { white-space: nowrap; min-width: 0; gap: 4px; font-size: 12px; line-height: 16px; }
+.valores-cif [data-cif-tarjeta] > .cif-encabezado { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 4px 10px; min-height: 28px; }
+.valores-cif .cif-encabezado > * { margin: 0; }
+.valores-cif [data-cif-tarjeta] > .cif-contenido { padding: 8px 10px; }
+.cif-cuadricula .cif-campo > .cif-ayuda { display: none; }
 .cif-campo > label > span { flex-shrink: 0; }
-.valores-cif .cif-campo input, .valores-cif .cif-campo [data-slot="select-trigger"] { height: var(--control-interfaz, 2rem); min-height: var(--control-interfaz, 2rem); font-size: 13px; }
-.valores-cif .cif-campo .cif-calculado { height: var(--control-interfaz, 2rem); min-height: var(--control-interfaz, 2rem); padding-block: 0; }
+.valores-cif .cif-campo input, .valores-cif .cif-campo [data-slot="select-trigger"] { height: var(--cif-control); min-height: var(--cif-control); padding: 0 6px; font-size: 13px; }
+.valores-cif .cif-campo .cif-calculado { height: var(--cif-control); min-height: var(--cif-control); padding: 0 6px; }
 .cif-calculado { font-size: 13px; font-weight: 400; }
 .cif-ayuda { margin: 0; font-size: 11px; line-height: 13px; }
 .cif-candado { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 14px; height: 14px; color: var(--muted-foreground); cursor: help; }
 .cif-candado:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 2px; }
 .cif-calculado .cif-candado { margin-right: 4px; }
 .cif-cuadricula [data-slot="select-trigger"], .cif-cuadricula input, .cif-cuadricula [data-seguro-monto] { width: 100%; min-width: 0; }
-.cif-lectura { display: flex; align-items: center; justify-content: flex-end; height: var(--control-interfaz, 2rem); padding-inline: 6px; font-size: 13px; color: var(--foreground); }
+.cif-lectura { display: flex; align-items: center; justify-content: flex-end; height: var(--cif-control); padding-inline: 6px; font-size: 13px; color: var(--foreground); }
 .cif-modo-lectura { justify-content: flex-start; white-space: nowrap; }
 .servicio-aduanero-titulo > label { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--foreground); text-transform: none; }
 .cif-total { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--background)); color: var(--primary); font-size: 16px; font-weight: 600; }
@@ -1214,6 +1220,13 @@
 .servicio-aduanero-titulo { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .servicio-aduanero-cif input, .servicio-aduanero-cif [data-slot="select-trigger"] { height: var(--control-interfaz, 2rem); min-height: var(--control-interfaz, 2rem); font-size: 13px; }
 @container valores-cif (min-width: 900px) {
-  .cif-cuadricula { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .valores-cif-extras { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* Compact only the customs-service card, keeping other instances unchanged. */
+.valores-cif .servicio-aduanero-cif { gap: 0; }
+.valores-cif .servicio-aduanero-cif th, .valores-cif .servicio-aduanero-cif td { padding: 2px 6px; font-size: 12px; }
+.valores-cif .servicio-aduanero-cif input, .valores-cif .servicio-aduanero-cif [data-slot="select-trigger"] { height: var(--cif-control); min-height: var(--cif-control); padding: 0 6px; font-size: 12px; }
+.valores-cif .servicio-aduanero-cif button { min-height: 26px; height: 26px; }
+.valores-cif .servicio-aduanero-cif td button { width: 30px; }
+.valores-cif-extras:not(:empty) { margin-top: 8px; }
