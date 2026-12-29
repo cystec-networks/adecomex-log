@@ -1,5 +1,6 @@
 import { ACCION_CLIENTE_CORREGIDO, describirClienteCorregido } from "./corregir-cliente";
 import { LABEL_CAMPO_SIGA } from "./seguimiento-siga";
+import { ACCION_ORDEN_VINCULADA, describirOrdenVinculada } from "./expediente-numero-orden";
 import { ACCION_SEGURO_CAMBIADO, describirCambioSeguro } from "./seguro-expediente";
 /**
  * Versiones de documentos del Expediente: el trigger `documentos_versionar_archivo`
@@ -70,6 +71,7 @@ export function describirAuditoria(a: FilaAuditoria): string {
   }
   if (a.accion === ACCION_CLIENTE_CORREGIDO) return describirClienteCorregido(c);
   if (a.accion === ACCION_SEGURO_CAMBIADO) return describirCambioSeguro(c);
+  if (a.accion === ACCION_ORDEN_VINCULADA) return describirOrdenVinculada(c);
   const archivo = typeof c.archivo === "string" && c.archivo ? ` «${c.archivo}»` : "";
   const motivo = typeof c.motivo === "string" && c.motivo ? ` · Motivo: ${c.motivo}` : "";
   if (a.accion === "documento_enviado_papelera") return `Documento enviado a la Papelera: ${doc || "documento"}${archivo}${motivo}`;

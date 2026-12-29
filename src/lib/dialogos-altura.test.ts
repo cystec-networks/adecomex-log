@@ -82,6 +82,7 @@ const AVISOS: Array<[archivo: string, marca: string, motivo: string]> = [
   ["routes/_authenticated/cotizaciones.index.tsx", "Mover a la papelera", `${CONFIRMACION} mover una cotización a la papelera.`],
   ["routes/_authenticated/expedientes.$id.tsx", "¿Agregar estos productos a la mercancía ya cargada?", `${CONFIRMACION} agregar productos leídos.`],
   ["routes/_authenticated/expedientes.$id.tsx", "¿Cambiar la tasa fija?", `${CONFIRMACION} cambio de tasa fija.`],
+  ["routes/_authenticated/expedientes.$id.tsx", "Número de una Orden de Compras", `${CONFIRMACION} vincular el Expediente con la Orden del mismo número.`],
   ["routes/_authenticated/expedientes.index.tsx", "Mover a la papelera", `${CONFIRMACION} mover un Expediente a la papelera.`],
   ["routes/_authenticated/legal.documentos.index.tsx", "Eliminar documento", `${CONFIRMACION} eliminar un documento legal.`],
   ["routes/_authenticated/logistica.index.tsx", "Mover a la papelera", `${CONFIRMACION} mover una operación a la papelera.`],

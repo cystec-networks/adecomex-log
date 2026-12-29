@@ -31,7 +31,9 @@ import { TablaInterior } from "@/components/tabla-interior";
 import { supabase } from "@/integrations/supabase/client";
 import { etiquetaTransporteVia, notasTransporteCompartido, puedeVerRentabilidad, transportesCompartidos, transportesVia } from "@/lib/rentabilidad-transporte";
 import { autoguardaProductoCorrecto, cambioProductoCorrecto } from "@/lib/producto-correcto-rectificacion";
-import { mensajeDuplicadoExpediente } from "@/lib/expediente-duplicados";
+import { causaGuardadoExpediente, mensajeDuplicadoExpediente } from "@/lib/expediente-duplicados";
+import { ordenEstadoLabel } from "@/lib/estados-orden";
+import { decidirNumeroDeOrden, VINCULO_ORDEN_CANCELADO, type DecisionNumeroOrden } from "@/lib/expediente-numero-orden";
 import { AVISO_NUMERO_RESPALDO, esFalloNumeracionAutomatica, sugerirNumeroExpediente } from "@/lib/numero-expediente-respaldo";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AyudaCampo, CampoTarjeta, CandadoCampo, CLASE_CAMPO_TEXTO, TarjetaCampos, ValorCalculado, ValorLectura, fechaLectura, useTarjetaCampos } from "@/components/tarjeta-campos";
@@ -199,6 +201,12 @@ async function avisoDuplicadoExpediente(error: unknown, valores: Record<string, 
     if (excluirId) consulta = consulta.neq("id", excluirId);
     const { data, error: errorConsulta } = await consulta.limit(1).maybeSingle();
     return errorConsulta ? null : data?.numero ?? null;
+  }, async (numero) => {
+    // lectura-acotada: una sola fila por módulo, solo para nombrar a quién pertenece el número.
+    const { data: orden } = await supabase.from("ordenes").select("numero, estado").eq("numero", numero).limit(1).maybeSingle();
+    if (orden) return `la Orden ${orden.numero} (${ordenEstadoLabel(orden.estado).toLowerCase()})`;
+    const { data: cot } = await supabase.from("cotizaciones").select("numero").eq("numero", numero).limit(1).maybeSingle();
+    return cot ? `la Cotización de Compra ${cot.numero}` : null;
   });
 }
 const SUG_NAVIERA = ["Maersk", "MSC", "CMA CGM", "Hapag-Lloyd", "Evergreen", "ONE", "Cosco", "Seaboard Marine", "King Ocean", "ZIM", "Copa Cargo", "DHL", "FedEx", "UPS"];
@@ -2854,6 +2862,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
     }
   };
 
+  const [vinculoOrden, setVinculoOrden] = useState<{ decision: Extract<DecisionNumeroOrden, { tipo: "vincular" }>; resolver: (aceptado: boolean) => void } | null>(null);
   const save = useMutation({
     mutationFn: async () => {
       const payload: any = { ...form };
@@ -2930,6 +2939,24 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
           throw new Error(`El número de permiso "${form.numero_vuce}" ya fue utilizado en el Expediente ${conflicto.numero}.`);
         }
       }
+      // Número de una Orden: vincular (con confirmación) o bloquear diciendo cuál Expediente la tiene.
+      const numeroEscrito = String(payload.numero ?? "").trim();
+      if (numeroEscrito && numeroEscrito !== exp.numero && !(exp as any).orden_id) {
+        // lectura-acotada: una Orden por número y, como mucho, su Expediente vinculado.
+        const { data: orden } = await supabase.from("ordenes").select("id, numero, estado, cliente_id").eq("numero", numeroEscrito).limit(1).maybeSingle();
+        const { data: vinculado } = orden
+          ? await supabase.from("expedientes").select("id, numero").eq("orden_id", orden.id).neq("id", exp.id).limit(1).maybeSingle()
+          : { data: null };
+        const decision = decidirNumeroDeOrden(orden ? { ...orden, numero: orden.numero ?? numeroEscrito } : null, vinculado ?? null, { id: exp.id, cliente_id: exp.cliente_id });
+        if (decision.tipo === "bloqueado") throw new Error(decision.mensaje);
+        if (decision.tipo === "vincular") {
+          const aceptado = await new Promise<boolean>((resolver) => setVinculoOrden({ decision, resolver }));
+          setVinculoOrden(null);
+          if (!aceptado) throw new Error(VINCULO_ORDEN_CANCELADO);
+          payload.orden_id = decision.orden.id;
+          payload.numero = decision.orden.numero;
+        }
+      }
       aplicarObservaciones(payload, payload.numero || exp.numero);
       const envio = exp.estado === "completado" ? payloadGuardadoCompletado(exp as any, payload) : payload;
       const { error } = await supabase.from("expedientes").update(envio).eq("id", exp.id);
@@ -2977,7 +3004,9 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
     },
     onError: async (e: any) => {
       if (e?.message === "Tasa Oficial DGA requerida") return; // ya se notificó con scroll al campo
-      toast.error(await avisoDuplicadoExpediente(e, form, exp.id) ?? e.message, { critico: true });
+      if (e?.message === VINCULO_ORDEN_CANCELADO) return; // el usuario canceló: nada se guardó ni falló
+      // Un solo aviso, con la causa real cuando se conoce.
+      toast.error(await avisoDuplicadoExpediente(e, form, exp.id) ?? causaGuardadoExpediente(e), { critico: true });
     },
   });
 
@@ -3106,9 +3135,9 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
       return () => clearTimeout(t);
     }
     if (save.isError) {
+      // El aviso con la causa lo muestra `onError`; cancelar la vinculación no es un fallo.
+      if (String((save.error as any)?.message ?? "") === VINCULO_ORDEN_CANCELADO) return;
       setEstadoGuardado("error");
-      const msg = String((save.error as any)?.message ?? "");
-      toast.error(msg.startsWith("Expediente Completado") ? msg : "✗ No se pudo guardar, intenta de nuevo", { critico: true });
       const t = setTimeout(() => setEstadoGuardado(null), 6000);
       return () => clearTimeout(t);
     }
@@ -3399,6 +3428,22 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
   return (
     <div className={compacto ? "space-y-3" : "space-y-5"}>
       <BotonesAccion />
+      <AlertDialog open={!!vinculoOrden} onOpenChange={(abierto) => { if (!abierto) vinculoOrden?.resolver(false); }}>
+        <AlertDialogContent data-vinculo-orden>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Número de una Orden de Compras</AlertDialogTitle>
+            <AlertDialogDescription>
+              {vinculoOrden?.decision.pregunta}
+              {vinculoOrden?.decision.avisoCliente ? <span className="mt-1 block font-medium text-destructive">{vinculoOrden.decision.avisoCliente}</span> : null}
+              <span className="mt-1 block">Al vincular, el Expediente toma el número de la Orden y queda anotado en Auditoría.</span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => vinculoOrden?.resolver(false)}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => vinculoOrden?.resolver(true)}>Vincular</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {inspeccionHost && createPortal(
         <TipoInspeccionSelector header value={form.canal_riesgo} onChange={(v) => set("canal_riesgo", v)} disabled={!editable} />,
         inspeccionHost,
