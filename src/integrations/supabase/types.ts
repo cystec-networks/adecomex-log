@@ -8009,6 +8009,7 @@ export type Database = {
           notas: string | null
           numero: string | null
           origen: string | null
+          pedido_cliente: string | null
           peso_kg: number | null
           solicitud_id: string | null
           tarifa_propuesta: number | null
@@ -8049,6 +8050,7 @@ export type Database = {
           notas?: string | null
           numero?: string | null
           origen?: string | null
+          pedido_cliente?: string | null
           peso_kg?: number | null
           solicitud_id?: string | null
           tarifa_propuesta?: number | null
@@ -8088,6 +8090,7 @@ export type Database = {
           notas?: string | null
           numero?: string | null
           origen?: string | null
+          pedido_cliente?: string | null
           peso_kg?: number | null
           solicitud_id?: string | null
           tarifa_propuesta?: number | null

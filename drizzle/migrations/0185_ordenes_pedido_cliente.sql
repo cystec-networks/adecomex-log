@@ -1,0 +1,2 @@
+ALTER TABLE public.ordenes ADD COLUMN IF NOT EXISTS pedido_cliente text;
+COMMENT ON COLUMN public.ordenes.pedido_cliente IS 'Número de pedido / PO del cliente (opcional); primera opción para «PED.» en Observaciones de embarques consolidados.';

@@ -23,7 +23,7 @@ export function useFacturasComerciales(expedienteId: string | null | undefined) 
     queryFn: async (): Promise<FacturaComercial[]> => {
       const { data, error } = await supabase
         .from("documentos")
-        .select("id,tipo,storage_path,referencia,emitido_por,orden_id,created_at,ordenes(numero)")
+        .select("id,tipo,storage_path,referencia,emitido_por,orden_id,created_at,ordenes(numero,pedido_cliente)")
         .eq("expediente_id", expedienteId!)
         .eq("tipo", TIPO_FACTURA_COMERCIAL)
         .order("created_at", { ascending: true });

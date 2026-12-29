@@ -183,13 +183,14 @@ function DetalleOrden() {
   const [form, setForm] = useState<any>(null);
 
   useEffect(() => {
-    if (o && !form) setForm({ numero: o.numero ?? "", estado: o.estado ?? "abierta", notas: o.notas ?? "", ...datosOperativosOrden(o) });
+    if (o && !form) setForm({ numero: o.numero ?? "", estado: o.estado ?? "abierta", notas: o.notas ?? "", pedido_cliente: (o as any).pedido_cliente ?? "", ...datosOperativosOrden(o) });
   }, [o]);
 
   const save = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from("ordenes").update({
         numero: form.numero, estado: form.estado, notas: form.notas,
+        pedido_cliente: String(form.pedido_cliente ?? "").trim() || null,
         ...guardarOperativosOrden(form),
       }).eq("id", id).select("id").single();
       if (error) {
@@ -247,7 +248,7 @@ function DetalleOrden() {
               ? <AccionBarra nombre={convertirExpediente.isPending ? "Convirtiendo…" : "Convertir a Expediente"} icono={FolderPlus} onClick={() => convertirExpediente.mutate()} disabled={convertirExpediente.isPending} />
               : <AccionBarra nombre="Convertir a Expediente" icono={FolderPlus} disabled ayuda="Cambia el estado a 'En Tránsito' para poder convertir a Expediente" />
           ) : null}
-          frecuentes={<PortadaOrdenButton ordenId={id} soloIcono disabled={save.isPending || form.numero !== (o.numero ?? "") || form.estado !== o.estado || form.notas !== (o.notas ?? "") || !operativosOrdenSinCambios(form, o)} />}
+          frecuentes={<PortadaOrdenButton ordenId={id} soloIcono disabled={save.isPending || form.numero !== (o.numero ?? "") || form.estado !== o.estado || form.notas !== (o.notas ?? "") || form.pedido_cliente !== ((o as any).pedido_cliente ?? "") || !operativosOrdenSinCambios(form, o)} />}
           mas={solicitudVinculada ? <>
             <DropdownMenuLabel>Relacionados</DropdownMenuLabel>
             <DropdownMenuItem asChild><Link to="/solicitudes/$id" params={{ id: solicitudVinculada.id }}><FolderOpen className="mr-2 size-4" />Ver Solicitud {solicitudVinculada.numero} ↗</Link></DropdownMenuItem>
@@ -412,6 +413,10 @@ function DetalleOrden() {
                 Cambia el estado a "En Tránsito" para poder convertir a Expediente.
               </span>
             )}
+          </div>
+          <div className="grid gap-1.5 md:max-w-xs"><Label htmlFor="orden-pedido-cliente">Pedido / PO del cliente (opcional)</Label>
+            <Input id="orden-pedido-cliente" value={form.pedido_cliente ?? ""} maxLength={80} readOnly={!canEdit} onChange={(e) => setForm({ ...form, pedido_cliente: e.target.value })} />
+            <span className="text-[11px] text-muted-foreground">Se usa en «PED.» de las Observaciones del Expediente; si falta, va el número de la Orden.</span>
           </div>
           <div className="grid gap-1.5"><Label>Notas</Label>
             <Textarea rows={4} value={form.notas} readOnly={!canEdit} onChange={(e) => setForm({ ...form, notas: e.target.value })} />

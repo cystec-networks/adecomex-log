@@ -24,6 +24,14 @@ describe("facturas comerciales de un Expediente consolidado", () => {
     expect(textoPedidosSuplidores(tres, "factura")).toBe("PED. A-100-B-200-C-300, Suplidor Uno LLC, Suplidor Dos SA, Suplidor Tres BV");
     expect(textoPedidosSuplidores([])).toBe("");
   });
+  it("PED.: primero el PO del cliente de la Orden, luego el número de la Orden y por último la factura", () => {
+    const f = [
+      { ...F("A-100", "Uno"), orden_numero: null, ordenes: { numero: "202612I401", pedido_cliente: "PO-7781" } },
+      { ...F("B-200", "Dos"), orden_numero: null, ordenes: { numero: "202612I402", pedido_cliente: " " } },
+      F("C-300", "Tres"),
+    ];
+    expect(textoPedidosSuplidores(f)).toBe("PED. PO-7781-202612I402-C-300, Uno, Dos, Tres");
+  });
   it("el texto de pedidos reemplaza a EMB. y FACTURA; sin él, el texto de siempre", () => {
     const e = { tipo_carga: "FCL", contenedores: "1X40", descripcion: "500 cajas", embarcador: "Suplidor Uno LLC" };
     expect(normalizarRemarkSiga(construirObservaciones({ ...e, pedidos_suplidores: "PED. a-b-c, Suplidor 1, Suplidor 2" }, "A-100", "E1")))

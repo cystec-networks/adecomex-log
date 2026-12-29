@@ -18,7 +18,9 @@ export type FacturaComercial = {
   created_at?: string | null;
   /** Número de la Orden vinculada, cuando se leyó junto al documento. */
   orden_numero?: string | null;
-  ordenes?: { numero?: string | null } | null;
+  /** Pedido / PO del cliente de la Orden vinculada. */
+  orden_pedido?: string | null;
+  ordenes?: { numero?: string | null; pedido_cliente?: string | null } | null;
 };
 
 const limpio = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim();
@@ -70,11 +72,12 @@ export function documentosFacturaXml(facturas: readonly FacturaComercial[]): Arr
 
 export type ModoPedido = "orden_o_factura" | "factura" | "orden";
 
-/** Texto editable para Observaciones: «PED. a-b-c, SUPLIDOR 1, SUPLIDOR 2». */
+/** Texto editable para Observaciones: «PED. a-b-c, SUPLIDOR 1, SUPLIDOR 2». Por factura: PO del cliente de la Orden, número de la Orden o N.º de factura. */
 export function textoPedidosSuplidores(facturas: readonly FacturaComercial[], modo: ModoPedido = "orden_o_factura"): string {
   const pedidos: string[] = [];
   for (const f of facturas) {
-    const orden = limpio(f.orden_numero ?? f.ordenes?.numero);
+    // Pedido/PO del cliente de la Orden; si falta, el número de la Orden.
+    const orden = limpio(f.orden_pedido ?? f.ordenes?.pedido_cliente) || limpio(f.orden_numero ?? f.ordenes?.numero);
     const factura = limpio(f.referencia);
     const p = modo === "factura" ? factura : modo === "orden" ? orden : orden || factura;
     if (p && !pedidos.some((x) => clave(x) === clave(p))) pedidos.push(p);
