@@ -3399,6 +3399,7 @@ export type Database = {
           codigo_siga: string | null
           creado_por: string | null
           created_at: string
+          emitido_por: string | null
           enviado_en: string | null
           enviado_por: string | null
           estado: Database["public"]["Enums"]["doc_estado"]
@@ -3412,7 +3413,9 @@ export type Database = {
           lectura_recibo: Json | null
           lectura_siga: Json | null
           observaciones: string | null
+          orden_id: string | null
           origen_cambio: string | null
+          referencia: string | null
           responsable_id: string | null
           storage_path: string | null
           tipo: string
@@ -3426,6 +3429,7 @@ export type Database = {
           codigo_siga?: string | null
           creado_por?: string | null
           created_at?: string
+          emitido_por?: string | null
           enviado_en?: string | null
           enviado_por?: string | null
           estado?: Database["public"]["Enums"]["doc_estado"]
@@ -3439,7 +3443,9 @@ export type Database = {
           lectura_recibo?: Json | null
           lectura_siga?: Json | null
           observaciones?: string | null
+          orden_id?: string | null
           origen_cambio?: string | null
+          referencia?: string | null
           responsable_id?: string | null
           storage_path?: string | null
           tipo: string
@@ -3452,6 +3458,7 @@ export type Database = {
           codigo_siga?: string | null
           creado_por?: string | null
           created_at?: string
+          emitido_por?: string | null
           enviado_en?: string | null
           enviado_por?: string | null
           estado?: Database["public"]["Enums"]["doc_estado"]
@@ -3465,7 +3472,9 @@ export type Database = {
           lectura_recibo?: Json | null
           lectura_siga?: Json | null
           observaciones?: string | null
+          orden_id?: string | null
           origen_cambio?: string | null
+          referencia?: string | null
           responsable_id?: string | null
           storage_path?: string | null
           tipo?: string
@@ -3513,6 +3522,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_rentabilidad_expediente_transporte"
             referencedColumns: ["expediente_id"]
+          },
+          {
+            foreignKeyName: "documentos_orden_id_fkey"
+            columns: ["orden_id"]
+            isOneToOne: false
+            referencedRelation: "ordenes"
+            referencedColumns: ["id"]
           },
         ]
       }

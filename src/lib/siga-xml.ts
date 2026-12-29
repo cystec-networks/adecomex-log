@@ -1,3 +1,4 @@
+import { documentosFacturaXml } from "./facturas-comerciales";
 import { normalizarRemarkSiga } from "./observaciones-expediente";
 import { modoSeguro, seguroEfectivo } from "./seguro-expediente";
 // Generador de XML SIGA (ImportDUA) para la DGA - República Dominicana
@@ -388,7 +389,13 @@ ${T("Remark", desc, "   ")}
       issuer: nombreNaviera || nombreSuplidor || cli.nombre || broker.brokerName,
     });
   }
-  if (exp.factura_comercial) {
+  // Una factura comercial por documento, como en SIGA; sin datos por factura, el documento único de siempre.
+  const facturasXml = documentosFacturaXml(exp.facturasComerciales ?? []);
+  if (facturasXml.length) {
+    for (const f of facturasXml) {
+      docs.push({ code: RDOC.FACTURA_COMERCIAL, num: f.num, issuer: f.issuer || nombreSuplidor || cli.nombre || broker.brokerName });
+    }
+  } else if (exp.factura_comercial) {
     docs.push({
       code: RDOC.FACTURA_COMERCIAL,
       num: exp.factura_comercial,
@@ -529,7 +536,13 @@ ${T("Remark", it.detalle_producto, "   ")}
       issuer: nombreNaviera || nombreSuplidor || cli.nombre || broker.brokerName,
     });
   }
-  if (exp.factura_comercial) {
+  // Una factura comercial por documento, como en SIGA; sin datos por factura, el documento único de siempre.
+  const facturasXml = documentosFacturaXml(exp.facturasComerciales ?? []);
+  if (facturasXml.length) {
+    for (const f of facturasXml) {
+      docs.push({ code: RDOC.FACTURA_COMERCIAL, num: f.num, issuer: f.issuer || nombreSuplidor || cli.nombre || broker.brokerName });
+    }
+  } else if (exp.factura_comercial) {
     docs.push({
       code: RDOC.FACTURA_COMERCIAL,
       num: exp.factura_comercial,

@@ -1,3 +1,5 @@
+import { admiteVariosDocumentos } from "./facturas-comerciales";
+
 /**
  * Relación de un correo entrante con un Expediente existente: número de Expediente
  * (AAAAMM + I/E + secuencia) en asunto o cuerpo, BL normalizado como respaldo,
@@ -238,6 +240,8 @@ export function ubicarDocumentosExpediente(
   return documentos.map((d) => {
     if (d.hash && hashes.has(d.hash)) return { accion: "duplicado", documento_id: hashes.get(d.hash) ?? null };
     if (d.hash) hashes.set(d.hash, null);
+    // La Factura comercial admite varias (embarque consolidado): cada PDF distinto se adjunta.
+    if (admiteVariosDocumentos(d.tipo)) return { accion: "insertar" };
     if (ocupadas.has(d.tipo)) return { accion: "conflicto", documento_id: ocupadas.get(d.tipo) ?? null };
     ocupadas.set(d.tipo, null);
     return { accion: "insertar" };

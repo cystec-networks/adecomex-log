@@ -4,6 +4,8 @@ export type ObservacionesEstructura = {
   contenedores?: string;
   descripcion?: string;
   embarcador?: string;
+  /** Embarque consolidado: «PED. a-b-c, SUPLIDOR 1, SUPLIDOR 2» (editable). Reemplaza a EMB. y FACTURA. */
+  pedidos_suplidores?: string;
 };
 
 export const TIPOS_CARGA_OBS = ["FCL", "LCL", "Carga suelta", "Granel", "Consolidado", "Aérea"];
@@ -76,17 +78,19 @@ export function construirObservaciones(
   const desc = limpio(e.descripcion);
   const cabeza = [tipo, cont].filter(Boolean).join(" ");
   const primera = [cabeza, desc ? `STC: ${desc}` : ""].filter(Boolean).join(" ");
+  const consolidado = limpio(e.pedidos_suplidores).replace(/[.,\s]+$/, "");
   const partes = [
     primera,
-    limpio(e.embarcador) ? `EMB.: ${limpio(e.embarcador)}` : "",
-    limpio(factura) ? `FACTURA ${limpio(factura)}` : "",
+    ...(consolidado
+      ? [consolidado]
+      : [limpio(e.embarcador) ? `EMB.: ${limpio(e.embarcador)}` : "", limpio(factura) ? `FACTURA ${limpio(factura)}` : ""]),
     limpio(expediente) ? `EXP.: ${limpio(expediente)}` : "",
   ].filter(Boolean);
   return partes.length ? `${partes.join(", ").replace(/[.,\s]+$/, "")}.` : "";
 }
 
 export function estructuraVacia(e?: ObservacionesEstructura | null): boolean {
-  return !e || !(limpio(e.tipo_carga) || limpio(e.contenedores) || limpio(e.descripcion) || limpio(e.embarcador));
+  return !e || !(limpio(e.tipo_carga) || limpio(e.contenedores) || limpio(e.descripcion) || limpio(e.embarcador) || limpio(e.pedidos_suplidores));
 }
 
 /** Solo un cambio del texto generado reemplaza el ajuste manual de Descripción. */

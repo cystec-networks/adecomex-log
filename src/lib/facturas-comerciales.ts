@@ -1,0 +1,93 @@
+// Facturas comerciales de un Expediente (embarques consolidados: un BL, varias facturas de
+// varios suplidores). Reglas puras compartidas por Documentos, el encabezado, Observaciones,
+// el XML de la DGA y la recepción por correo. No enlaza líneas de mercancía con facturas.
+export const TIPO_FACTURA_COMERCIAL = "Factura comercial";
+
+/** Tipos del Checklist que admiten varios documentos a la vez (no son «casilla única»). */
+export function admiteVariosDocumentos(tipo: string | null | undefined): boolean {
+  return tipo === TIPO_FACTURA_COMERCIAL;
+}
+
+export type FacturaComercial = {
+  id?: string | null;
+  tipo?: string | null;
+  storage_path?: string | null;
+  referencia?: string | null;
+  emitido_por?: string | null;
+  orden_id?: string | null;
+  created_at?: string | null;
+  /** Número de la Orden vinculada, cuando se leyó junto al documento. */
+  orden_numero?: string | null;
+  ordenes?: { numero?: string | null } | null;
+};
+
+const limpio = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim();
+const clave = (v: unknown) => limpio(v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+
+/** Facturas comerciales del Expediente, de la más antigua a la más reciente. */
+export function facturasComerciales<T extends FacturaComercial>(documentos: readonly T[] | null | undefined): T[] {
+  return (documentos ?? [])
+    .filter((d) => d.tipo === TIPO_FACTURA_COMERCIAL && (limpio(d.storage_path) || limpio(d.referencia) || limpio(d.emitido_por)))
+    .slice()
+    .sort((a, b) => String(a.created_at ?? "").localeCompare(String(b.created_at ?? "")));
+}
+
+/** Suplidores distintos («emitido por») de las facturas, sin repetir por tildes o mayúsculas. */
+export function suplidoresFacturas(facturas: readonly FacturaComercial[]): string[] {
+  const vistos = new Map<string, string>();
+  for (const f of facturas) {
+    const nombre = limpio(f.emitido_por);
+    if (nombre && !vistos.has(clave(nombre))) vistos.set(clave(nombre), nombre);
+  }
+  return [...vistos.values()];
+}
+
+/** Suplidor a mostrar: «Varios (N)» cuando las facturas son de más de un suplidor. */
+export function etiquetaSuplidor(suplidorGuardado: string | null | undefined, facturas: readonly FacturaComercial[]): { texto: string; varios: string[] } {
+  const suplidores = suplidoresFacturas(facturas);
+  if (suplidores.length > 1) return { texto: `Varios (${suplidores.length})`, varios: suplidores };
+  return { texto: limpio(suplidorGuardado), varios: [] };
+}
+
+/**
+ * Documentos «Factura comercial» para el XML de la DGA: uno por factura con número. Sin ninguna
+ * factura con número registrado devuelve vacío y el XML conserva su único documento de siempre.
+ */
+export function documentosFacturaXml(facturas: readonly FacturaComercial[]): Array<{ num: string; issuer: string }> {
+  const vistos = new Set<string>();
+  const salida: Array<{ num: string; issuer: string }> = [];
+  for (const f of facturas) {
+    const num = limpio(f.referencia);
+    if (!num) continue;
+    const issuer = limpio(f.emitido_por);
+    const k = `${clave(num)}|${clave(issuer)}`;
+    if (vistos.has(k)) continue;
+    vistos.add(k);
+    salida.push({ num, issuer });
+  }
+  return salida;
+}
+
+export type ModoPedido = "orden_o_factura" | "factura" | "orden";
+
+/** Texto editable para Observaciones: «PED. a-b-c, SUPLIDOR 1, SUPLIDOR 2». */
+export function textoPedidosSuplidores(facturas: readonly FacturaComercial[], modo: ModoPedido = "orden_o_factura"): string {
+  const pedidos: string[] = [];
+  for (const f of facturas) {
+    const orden = limpio(f.orden_numero ?? f.ordenes?.numero);
+    const factura = limpio(f.referencia);
+    const p = modo === "factura" ? factura : modo === "orden" ? orden : orden || factura;
+    if (p && !pedidos.some((x) => clave(x) === clave(p))) pedidos.push(p);
+  }
+  const partes = [pedidos.length ? `PED. ${pedidos.join("-")}` : "", ...suplidoresFacturas(facturas)].filter(Boolean);
+  return partes.join(", ");
+}
+
+/** N.º de factura y suplidor leídos de una factura (lectura automática), sin inventar valores. */
+export function datosFacturaDesdeLectura(datos: Record<string, unknown> | null | undefined): { referencia: string | null; emitido_por: string | null } {
+  const d = datos ?? {};
+  return {
+    referencia: limpio(d["factura_comercial"] ?? d["numero_documento"]).slice(0, 120) || null,
+    emitido_por: limpio(d["suplidor"]).slice(0, 200) || null,
+  };
+}

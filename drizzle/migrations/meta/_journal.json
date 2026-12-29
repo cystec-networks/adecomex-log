@@ -1289,6 +1289,13 @@
       "when": 1798581871675,
       "tag": "0183_permitir_desvincular_orden_sin_cambiar_numero",
       "breakpoints": true
+    },
+    {
+      "idx": 184,
+      "version": "7",
+      "when": 1798584049520,
+      "tag": "0184_documentos_factura_referencia_emisor_orden",
+      "breakpoints": true
     }
   ]
 }

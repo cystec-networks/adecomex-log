@@ -10,6 +10,7 @@ import { evaluarAutocompletadoOperativo, lecturaOperativaParaGuardar } from "./a
 import { z } from "zod";
 import { aislarMensajeReciente, avisoFechaLlegada, combinarDatos, extraerPorEtiquetas, fusionarAsunto, fusionarAdjuntos } from "@/lib/correo-solicitud";
 import { adjuntoCorreoSchema, normalizarAdjuntosCorreo, mimeAdjuntoCorreo, deduplicarAdjuntosCorreo } from "@/lib/correo-adjuntos";
+import { datosFacturaDesdeLectura, TIPO_FACTURA_COMERCIAL } from "@/lib/facturas-comerciales";
 import { decidirCorreo, DESCARTE_BREVE, esDocumentoImportacion, esPdfAdjunto, extraerNumeroVuce, normalizarBl, numerosExpedienteCorreo, pdfsFaltantes, propuestasParaExpediente, remitenteIgnorado, sha256Bytes, ubicarDocumentosExpediente, type CategoriaDescarte, type ConflictoDocumento } from "@/lib/correo-expediente";
 import { TIPOS_ADJUNTO_CORREO, TIPOS_SOLO_EXPEDIENTE_CORREO } from "@/lib/correo-solicitud";
 import { contextoExpediente, expedientesPorBl, expedientesPorNumero, expedientesPorVuce, verificarRemitente, type ExpedienteCorreo } from "@/lib/correo-recepcion.server";
@@ -339,6 +340,8 @@ export async function procesarCorreo(db: any, normal: Record<string, unknown> | 
       expediente_id: exp.id, tipo: a.tipo, storage_path: a.storage_path, estado: "recibido", fecha_recepcion: hoy,
       file_hash: hashes[sueltos.indexOf(a)] ?? null,
       observaciones: `Adjunto de correo: ${a.nombre}${notaRemitente}`.slice(0, 500),
+      // Factura comercial: N.º de factura y suplidor leídos, para el documento propio en el XML de la DGA.
+      ...(a.tipo === TIPO_FACTURA_COMERCIAL ? datosFacturaDesdeLectura({ ...(a.datos ?? {}), factura_comercial: a.factura_comercial ?? null }) : {}),
     }));
     let insertados: Array<{ id: string; tipo: string; storage_path: string | null }> = [];
     if (filas.length) {

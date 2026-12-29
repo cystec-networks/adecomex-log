@@ -6,6 +6,7 @@ import {
 import { tipoAdjuntoCorreo } from "@/lib/correo-solicitud";
 import { bytesABase64, clasificarPaginaEscaneada, leerArchivoCorreo, PAGINA_CERTIFICADO_REGISTRO, type AdjuntoProcesado } from "@/lib/correo-adjunto-lectura.server";
 import { prefijoSiga, nombreDocumentoSiga } from "@/lib/codigo-siga";
+import { admiteVariosDocumentos } from "@/lib/facturas-comerciales";
 
 import { nombreArchivoStorage } from "./nombre-archivo-storage";
 /** Cuenta páginas sin IA; null si no se puede abrir. */
@@ -135,7 +136,7 @@ async function aplicarAExpediente(db: Db, expedienteId: string, job: Job, segmen
     if (ya.has(obs)) continue;
     if (registroId) {
       if (!s.tipo || s.tipo === "Otro" || s.error) continue;
-      if (ocupadas.has(s.tipo)) {
+      if (ocupadas.has(s.tipo) && !admiteVariosDocumentos(s.tipo)) {
         conflictos.push({ nombre: s.nombre, tipo: s.tipo, storage_path: s.storage_path, bytes: s.bytes.length, file_hash: null, estado: "pendiente" });
         continue;
       }

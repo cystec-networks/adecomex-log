@@ -47,6 +47,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { BadgeAeropuerto } from "@/components/badge-aeropuerto";
 import { EndosoSection, useEndosoActivo } from "@/components/expediente-endoso";
+import { CamposFacturaComercial, DetalleFacturaComercial, PedidosSuplidoresObservaciones, SuplidorLectura, useFacturasComerciales, type DatosFacturaFormulario } from "@/components/facturas-comerciales";
+import { admiteVariosDocumentos, TIPO_FACTURA_COMERCIAL } from "@/lib/facturas-comerciales";
 import { CorregirClienteDialog } from "@/components/expediente-corregir-cliente";
 import { VincularOrdenExpedienteDialog, VincularOrdenExpedienteMenuItem, useOrdenVinculableExpediente } from "@/components/vincular-orden-expediente";
 import { puedeCorregirCliente } from "@/lib/corregir-cliente";
@@ -2159,7 +2161,7 @@ function aplicarObservaciones(payload: any, numero?: string | null) {
   return payload;
 }
 
-function ObservacionesEstructuradas({ form, numero, onChange, disabled, contenedores = [], productos = [] }: { form: any; numero: string; onChange: (v: ObservacionesEstructura) => void; disabled: boolean; contenedores?: Array<{ numero?: string; tipo?: string }>; productos?: any[] }) {
+function ObservacionesEstructuradas({ form, numero, expedienteId, onChange, disabled, contenedores = [], productos = [] }: { form: any; numero: string; expedienteId?: string | null; onChange: (v: ObservacionesEstructura) => void; disabled: boolean; contenedores?: Array<{ numero?: string; tipo?: string }>; productos?: any[] }) {
   const guardada = form.observaciones_estructura as ObservacionesEstructura | null;
   const conts = contenedores.filter((c) => (c.numero ?? "").trim() || (c.tipo ?? "").trim());
   const sug: ObservacionesEstructura = {
@@ -2173,6 +2175,7 @@ function ObservacionesEstructuradas({ form, numero, onChange, disabled, contened
     contenedores: guardada?.contenedores ?? sug.contenedores,
     descripcion: guardada?.descripcion ?? sug.descripcion,
     embarcador: guardada?.embarcador ?? sug.embarcador,
+    ...(guardada?.pedidos_suplidores ? { pedidos_suplidores: guardada.pedidos_suplidores } : {}),
   };
   // Valores sugeridos: se persisten al editar y se siguen actualizando hasta que el usuario modifique algo.
   const autoRef = useRef<string | null>(null);
@@ -2186,7 +2189,10 @@ function ObservacionesEstructuradas({ form, numero, onChange, disabled, contened
     onChange(JSON.parse(sugJson));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [disabled, guardadaJson, sugJson]);
-  const upd = (k: keyof ObservacionesEstructura, v: string) => onChange({ ...e, [k]: v });
+  const upd = (k: keyof ObservacionesEstructura, v: string) => {
+    const { pedidos_suplidores, ...resto } = { ...e, [k]: v };
+    onChange(pedidos_suplidores ? { ...resto, pedidos_suplidores } : resto);
+  };
   const contOk = contenedoresValidos(e.contenedores);
   const legado = estructuraVacia(guardada) && String(form.observaciones ?? "").trim();
   const texto = construirObservaciones(e, form.factura_comercial, numero);
@@ -2229,6 +2235,7 @@ function ObservacionesEstructuradas({ form, numero, onChange, disabled, contened
           <Input value={numero || "Se asigna al crear"} readOnly disabled />
         </div>
       </div>
+      <PedidosSuplidoresObservaciones expedienteId={expedienteId} valor={e.pedidos_suplidores ?? ""} onChange={(v) => upd("pedidos_suplidores", v)} disabled={disabled} />
       <div className="grid gap-1">
         <span className="text-[11px] text-muted-foreground">Texto generado (se envía a SIGA en mayúsculas y sin tildes)</span>
         <p className="text-[12px] rounded-md bg-muted/50 px-2 py-1.5 min-h-8">{texto || "—"}</p>
@@ -3573,7 +3580,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                   />
                 )}
               </div>
-              {!editable ? <ValorLectura>{form.suplidor || "—"}</ValorLectura> : <Input value={form.suplidor} onChange={(e) => { set("suplidor", e.target.value); limpiarFaltante("req-suplidor"); }} placeholder="Nombre del exportador/suplidor" disabled={!editable} />}
+              {!editable ? <SuplidorLectura expedienteId={isNuevo ? null : id} suplidor={form.suplidor} /> : <Input value={form.suplidor} onChange={(e) => { set("suplidor", e.target.value); limpiarFaltante("req-suplidor"); }} placeholder="Nombre del exportador/suplidor" disabled={!editable} />}
             </div>
             <div className="tc-campo tc-campo-texto">
               <Label>TID del exportador/suplidor</Label>
@@ -4236,6 +4243,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
           <ObservacionesEstructuradas
             form={form}
             numero={numeroObservaciones}
+            expedienteId={isNuevo ? null : id}
             onChange={(v) => set("observaciones_estructura", v)}
             disabled={!editable}
             contenedores={contenedores}
@@ -4260,6 +4268,9 @@ function TabDocumentos({ expedienteId, cargaDesdePaquete }: { expedienteId: stri
   const [tipo, setTipo] = useState(TIPOS_DOC[0]);
   const [venc, setVenc] = useState("");
   const [obs, setObs] = useState("");
+  const FACTURA_VACIA: DatosFacturaFormulario = { referencia: "", emitido_por: "", orden_id: null };
+  const [datosFactura, setDatosFactura] = useState<DatosFacturaFormulario>(FACTURA_VACIA);
+  const { data: facturasConOrden } = useFacturasComerciales(expedienteId);
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [documentoGuardado, setDocumentoGuardado] = useState(0);
@@ -4279,7 +4290,7 @@ function TabDocumentos({ expedienteId, cargaDesdePaquete }: { expedienteId: stri
   });
   const nombres = useNombresUsuarios((docs ?? []).map((d: any) => d.actualizado_por));
 
-  const resetForm = () => { setEditId(null); setEditPath(null); setTipo(TIPOS_DOC[0]); setVenc(""); setObs(""); setFile(null); };
+  const resetForm = () => { setEditId(null); setEditPath(null); setTipo(TIPOS_DOC[0]); setVenc(""); setObs(""); setDatosFactura(FACTURA_VACIA); setFile(null); };
 
   const openNuevo = (tipoPre?: string) => { resetForm(); if (tipoPre) setTipo(tipoPre); setOpen(true); };
   useEffect(() => {
@@ -4300,6 +4311,7 @@ function TabDocumentos({ expedienteId, cargaDesdePaquete }: { expedienteId: stri
     setTipo(d.tipo ?? TIPOS_DOC[0]);
     setVenc(d.fecha_vencimiento ?? "");
     setObs(d.tipo === TIPO_CERTIFICADO_DGA ? (d.observaciones ?? "").replace(/\[Constancia de Origen DGA\][\s\S]*?\[Fin Constancia de Origen DGA\]/g, "").trim() : d.observaciones ?? "");
+    setDatosFactura({ referencia: d.referencia ?? "", emitido_por: d.emitido_por ?? "", orden_id: d.orden_id ?? null });
     setFile(null);
     setOpen(true);
   };
@@ -4394,6 +4406,10 @@ function TabDocumentos({ expedienteId, cargaDesdePaquete }: { expedienteId: stri
       let docGuardadoId: string | null = editId;
       let pathGuardado: string | null = null;
       const docActual: any = editId ? (docs ?? []).find((d: any) => d.id === editId) : null;
+      // Datos propios de la factura comercial; en otros tipos no se envían (quedan como estaban).
+      const camposFactura = tipo === TIPO_FACTURA_COMERCIAL
+        ? { referencia: datosFactura.referencia.trim() || null, emitido_por: datosFactura.emitido_por.trim() || null, orden_id: datosFactura.orden_id }
+        : {};
       const codigo = file
         ? (docActual?.codigo_siga && prefijoSiga(docActual.tipo) === prefijoSiga(tipo)
             ? docActual.codigo_siga
@@ -4412,6 +4428,7 @@ function TabDocumentos({ expedienteId, cargaDesdePaquete }: { expedienteId: stri
           tipo, storage_path: path,
           ...(file ? { file_hash: fileHash, codigo_siga: codigo, estado: "recibido" as const, fecha_recepcion: docActual?.fecha_recepcion ?? new Date().toISOString().slice(0, 10) } : {}),
           fecha_vencimiento: venc || null, observaciones: observacionesDoc || null,
+          ...camposFactura,
         }).eq("id", editId);
         if (e2) throw e2;
         pathGuardado = path;
@@ -4429,6 +4446,7 @@ function TabDocumentos({ expedienteId, cargaDesdePaquete }: { expedienteId: stri
           fecha_recepcion: file ? new Date().toISOString().slice(0, 10) : null,
           fecha_vencimiento: venc || null, observaciones: observacionesDoc || null,
           file_hash: fileHash, codigo_siga: codigo,
+          ...camposFactura,
         }).select("id").single();
         if (e2) throw e2;
         docGuardadoId = insertado?.id ?? null;
@@ -4585,7 +4603,7 @@ function TabDocumentos({ expedienteId, cargaDesdePaquete }: { expedienteId: stri
     }
   };
 
-  useBorradorExpediente([tipo, venc, obs, file?.name, file?.lastModified], open, uploading, async () => {
+  useBorradorExpediente([tipo, venc, obs, datosFactura.referencia, datosFactura.emitido_por, datosFactura.orden_id, file?.name, file?.lastModified], open, uploading, async () => {
     const ok = await upload(); if (!ok) throw new Error("Documento pendiente");
   }, documentoGuardado, () => { setOpen(false); resetForm(); });
 
@@ -4646,31 +4664,54 @@ function TabDocumentos({ expedienteId, cargaDesdePaquete }: { expedienteId: stri
   }).length;
   const pct = Math.round((recibidos / CHECKLIST_DOCUMENTOS_BASE.length) * 100);
 
-  const casillasUnicas = new Set<string>([...BLOQUE_DECLARACION, ...BLOQUE_LIQUIDACION].map((b) => b.tipo));
+  const casillasUnicas = new Set<string>([...BLOQUE_DECLARACION, ...BLOQUE_LIQUIDACION].map((b) => b.tipo).filter((t) => !admiteVariosDocumentos(t)));
   const tiposConDocumento = new Set<string>(latestByTipo.keys());
   const etiquetasTipo: Record<string, string> = Object.fromEntries([...BLOQUE_DECLARACION, ...BLOQUE_LIQUIDACION].filter((b) => b.label !== b.tipo).map((b) => [b.tipo, b.label]));
   // Documento unido desde un correo: acceso a sus piezas y al PDF original, junto a lo que ya mostraba la casilla.
   const conPartes = (d: any, extra?: ReactNode) => d && esDocumentoUnidoCorreo(d.observaciones)
     ? <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5"><VerPartesDocumento expedienteId={expedienteId} doc={d} />{extra}</div>
     : extra;
-  const filaBloque = (item: { tipo: string; label: string; obligatorio?: boolean }) => (
+  const filaDoc = (item: { tipo: string; label: string; obligatorio?: boolean }, doc: any, clave: string, label: string, detalle?: ReactNode) => (
     <FilaDocumento
-      key={item.tipo}
-      label={item.label}
+      key={clave}
+      label={label}
       obligatorio={item.obligatorio}
-      doc={latestByTipo.get(item.tipo)}
+      doc={doc}
       nombres={nombres}
-      onUpload={() => { const d = latestByTipo.get(item.tipo); if (d) openEdit(d); else openNuevo(item.tipo); }}
-      onMarcarRecibido={() => marcarRecibido(item.tipo, latestByTipo.get(item.tipo))}
-      onEstado={(v) => { const d = latestByTipo.get(item.tipo); if (d) cambiarEstado(d.id, v); }}
-      onEliminar={() => { const d = latestByTipo.get(item.tipo); if (d) eliminar(d); }}
-      onCambiarTipo={() => { const d = latestByTipo.get(item.tipo); if (d) setAMover(d); }}
-      extra={conPartes(latestByTipo.get(item.tipo), esTipoLecturaDua(item.tipo) && latestByTipo.get(item.tipo) ? <LecturaDuaDocumento expedienteId={expedienteId} doc={latestByTipo.get(item.tipo)} />
-        : item.tipo === TIPO_SEGUIMIENTO_SIGA && latestByTipo.get(item.tipo) ? <LecturaSigaDocumento expedienteId={expedienteId} doc={latestByTipo.get(item.tipo)} />
-          : item.tipo === TIPO_RECIBO_DGA && latestByTipo.get(item.tipo) ? <LecturaReciboDocumento expedienteId={expedienteId} doc={latestByTipo.get(item.tipo)} />
-            : tipoOperativo(item.tipo) && latestByTipo.get(item.tipo) ? <LecturaOperativaDocumento doc={latestByTipo.get(item.tipo)} onRevisar={setRevisionOperativo} /> : undefined)}
+      onUpload={() => { if (doc) openEdit(doc); else openNuevo(item.tipo); }}
+      onMarcarRecibido={() => marcarRecibido(item.tipo, doc)}
+      onEstado={(v) => { if (doc) cambiarEstado(doc.id, v); }}
+      onEliminar={() => { if (doc) eliminar(doc); }}
+      onCambiarTipo={() => { if (doc) setAMover(doc); }}
+      extra={detalle ? <div className="grid gap-0.5">{detalle}{conPartes(doc, esTipoLecturaDua(item.tipo) && doc ? <LecturaDuaDocumento expedienteId={expedienteId} doc={doc} />
+        : item.tipo === TIPO_SEGUIMIENTO_SIGA && doc ? <LecturaSigaDocumento expedienteId={expedienteId} doc={doc} />
+          : item.tipo === TIPO_RECIBO_DGA && doc ? <LecturaReciboDocumento expedienteId={expedienteId} doc={doc} />
+            : tipoOperativo(item.tipo) && doc ? <LecturaOperativaDocumento doc={doc} onRevisar={setRevisionOperativo} /> : undefined)}</div> : conPartes(doc, esTipoLecturaDua(item.tipo) && doc ? <LecturaDuaDocumento expedienteId={expedienteId} doc={doc} />
+        : item.tipo === TIPO_SEGUIMIENTO_SIGA && doc ? <LecturaSigaDocumento expedienteId={expedienteId} doc={doc} />
+          : item.tipo === TIPO_RECIBO_DGA && doc ? <LecturaReciboDocumento expedienteId={expedienteId} doc={doc} />
+            : tipoOperativo(item.tipo) && doc ? <LecturaOperativaDocumento doc={doc} onRevisar={setRevisionOperativo} /> : undefined)}
     />
   );
+
+  // Factura comercial: una fila por factura (embarque consolidado) y acceso para agregar otra.
+  const facturasDocs = ((docs ?? []) as any[]).filter((d) => d.tipo === TIPO_FACTURA_COMERCIAL)
+    .slice().sort((a, b) => String(a.created_at ?? "").localeCompare(String(b.created_at ?? "")));
+  const ordenDeFactura = new Map((facturasConOrden ?? []).map((f) => [f.id, f.ordenes?.numero ?? null]));
+  const filaBloque = (item: { tipo: string; label: string; obligatorio?: boolean }) => {
+    if (!admiteVariosDocumentos(item.tipo) || !facturasDocs.length) return filaDoc(item, latestByTipo.get(item.tipo), item.tipo, item.label);
+    const varias = facturasDocs.length > 1;
+    return (
+      <Fragment key={item.tipo}>
+        {facturasDocs.map((d, n) => filaDoc(item, d, d.id, varias ? `${item.label} ${n + 1} de ${facturasDocs.length}` : item.label,
+          varias || d.referencia || d.emitido_por || d.orden_id ? <DetalleFacturaComercial doc={d} ordenNumero={ordenDeFactura.get(d.id)} /> : undefined))}
+        <div className="border-b border-border/40 py-[3px] pl-4 sm:pl-[14.5rem]">
+          <Button variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" onClick={() => openNuevo(TIPO_FACTURA_COMERCIAL)}>
+            <Plus className="mr-0.5 h-3 w-3" />Agregar otra factura comercial
+          </Button>
+        </div>
+      </Fragment>
+    );
+  };
 
   return (
     <div className="space-y-3">
@@ -4708,6 +4749,7 @@ function TabDocumentos({ expedienteId, cargaDesdePaquete }: { expedienteId: stri
                 </Select>
               </div>
               <div className="grid gap-1.5"><Label>{editId ? "Reemplazar archivo (opcional)" : "Archivo"}{(tipo === TIPO_CARTA_RUTA || tipo === TIPO_SOLICITUD_DESPACHO || tipo === TIPO_CERTIFICADO_DGA || tipo === TIPO_SEGUIMIENTO_SIGA || CHECKLIST_DOCUMENTOS_BASE.includes(tipo) || esDocumentoResultadoDga(tipo) || TIPO_DOCUMENTO_PAGO[tipo]) && <span className="text-xs text-muted-foreground ml-1">(solo PDF)</span>}</Label><Input type="file" accept={(tipo === TIPO_CARTA_RUTA || tipo === TIPO_SOLICITUD_DESPACHO || tipo === TIPO_CERTIFICADO_DGA || tipo === TIPO_SEGUIMIENTO_SIGA || CHECKLIST_DOCUMENTOS_BASE.includes(tipo) || esDocumentoResultadoDga(tipo) || TIPO_DOCUMENTO_PAGO[tipo]) ? "application/pdf,.pdf" : undefined} onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={uploading} /></div>
+              {tipo === TIPO_FACTURA_COMERCIAL && <CamposFacturaComercial expedienteId={expedienteId} valor={datosFactura} onChange={setDatosFactura} />}
               <div className="grid gap-1.5"><Label>Fecha vencimiento</Label><Input type="date" value={venc} onChange={(e) => setVenc(e.target.value)} /></div>
               <div className="grid gap-1.5"><Label>Observaciones</Label><Textarea rows={2} value={obs} onChange={(e) => setObs(e.target.value)} /></div>
               {tipo === TIPO_CERTIFICADO_DGA && editId && leerReferenciaCertificado((docs ?? []).find((d) => d.id === editId)?.observaciones) && <div className="text-xs whitespace-pre-wrap break-words max-h-56 overflow-y-auto text-muted-foreground">{leerReferenciaCertificado((docs ?? []).find((d) => d.id === editId)?.observaciones)}</div>}

@@ -12,6 +12,7 @@ import { toast } from "@/lib/avisos";
 import { useGeneracionExpedienteGuardada } from "@/components/generacion-expediente-guardada";
 import { DgaCombobox } from "@/components/dga-combobox";
 import { CatalogCombobox } from "@/components/catalog-combobox";
+import { facturasComerciales, TIPO_FACTURA_COMERCIAL } from "@/lib/facturas-comerciales";
 import {
   buildImportDUAXml,
   downloadXml,
@@ -40,8 +41,13 @@ export function GenerarXmlSigaButton({ expedienteId }: { expedienteId: string })
     enabled: open,
     queryFn: async () =>
     {
-      const e: any = (await supabase.from("expedientes").select("*, clientes(*)").eq("id", expedienteId).maybeSingle()).data;
-      if (!e) return e;
+      const base: any = (await supabase.from("expedientes").select("*, clientes(*)").eq("id", expedienteId).maybeSingle()).data;
+      if (!base) return base;
+      // Facturas comerciales del Expediente: cada una con número sale como documento propio (consolidados).
+      const { data: docsFactura, error: errorFacturas } = await supabase.from("documentos")
+        .select("id,tipo,storage_path,referencia,emitido_por,created_at").eq("expediente_id", expedienteId).eq("tipo", TIPO_FACTURA_COMERCIAL);
+      if (errorFacturas) throw errorFacturas;
+      const e: any = { ...base, facturasComerciales: facturasComerciales(docsFactura ?? []) };
       // Consignatario efectivo: con endoso activo, el Importador es el endosado
       // y el Remark lleva la nota de trazabilidad del consignatario original.
       const ef = await conConsignatarioEfectivo(e);

@@ -184,7 +184,7 @@ describe("descartes breves y casillas del Expediente", () => {
     expect(r[0].accion).toBe("duplicado");
   });
   it("dos PDF del mismo tipo en un correo: el segundo espera decisión", () => {
-    const r = ubicarDocumentosExpediente([{ tipo: "Factura comercial", hash: "a" }, { tipo: "Factura comercial", hash: "b" }], []);
+    const r = ubicarDocumentosExpediente([{ tipo: "Lista de empaque", hash: "a" }, { tipo: "Lista de empaque", hash: "b" }], []);
     expect(r.map((x) => x.accion)).toEqual(["insertar", "conflicto"]);
   });
   it("una fila sin archivo no ocupa la casilla", () => {
