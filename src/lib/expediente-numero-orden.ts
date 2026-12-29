@@ -11,6 +11,14 @@ export const VINCULO_ORDEN_CANCELADO = "__vinculo_orden_cancelado__";
 
 export type OrdenPorNumero = { id: string; numero: string; estado: string | null; cliente_id?: string | null };
 export type ExpedienteDeOrden = { id: string; numero: string };
+/** «Vincular a Orden» del menú Más: acción de Administrador para un Expediente aún sin Orden. */
+export function puedeVincularOrdenExistente(
+  roles: readonly string[] | null | undefined,
+  expediente: { id?: string | null; orden_id?: string | null } | null | undefined,
+): boolean {
+  return !!roles?.includes("admin") && !!expediente?.id && !expediente.orden_id;
+}
+
 export type DecisionNumeroOrden =
   | { tipo: "libre" }
   | { tipo: "vincular"; orden: OrdenPorNumero; pregunta: string; avisoCliente: string | null }

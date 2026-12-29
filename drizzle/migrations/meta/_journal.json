@@ -1275,6 +1275,20 @@
       "when": 1798580557515,
       "tag": "0181_vincular_expediente_orden_por_numero",
       "breakpoints": true
+    },
+    {
+      "idx": 182,
+      "version": "7",
+      "when": 1798581685060,
+      "tag": "0182_validar_vinculo_orden_mismo_numero",
+      "breakpoints": true
+    },
+    {
+      "idx": 183,
+      "version": "7",
+      "when": 1798581871675,
+      "tag": "0183_permitir_desvincular_orden_sin_cambiar_numero",
+      "breakpoints": true
     }
   ]
 }

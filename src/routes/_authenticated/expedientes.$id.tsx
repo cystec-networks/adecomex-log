@@ -48,6 +48,7 @@ import { Badge } from "@/components/ui/badge";
 import { BadgeAeropuerto } from "@/components/badge-aeropuerto";
 import { EndosoSection, useEndosoActivo } from "@/components/expediente-endoso";
 import { CorregirClienteDialog } from "@/components/expediente-corregir-cliente";
+import { VincularOrdenExpedienteDialog, VincularOrdenExpedienteMenuItem, useOrdenVinculableExpediente } from "@/components/vincular-orden-expediente";
 import { puedeCorregirCliente } from "@/lib/corregir-cliente";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -897,6 +898,7 @@ function DetalleExpediente() {
   const [inspeccionHost, setInspeccionHost] = useState<HTMLDivElement | null>(null);
   const [solicitudEndoso, setSolicitudEndoso] = useState(0);
   const [corregirClienteAbierto, setCorregirClienteAbierto] = useState(false);
+  const [vincularOrdenExistenteAbierto, setVincularOrdenExistenteAbierto] = useState(false);
   const [despachoDialog, setDespachoDialog] = useState<{ faltantes: string[]; puedeForzar: boolean; titulo?: string } | null>(null);
   const [justificacionDespacho, setJustificacionDespacho] = useState("");
   const resolverDespacho = useRef<((motivo: string | null) => void) | null>(null);
@@ -1385,6 +1387,8 @@ function DetalleExpediente() {
   const clienteEfectivoHeader = endosoHeader?.endosado ?? null;
   // Borrador de la pestaña Liquidación, compartido con la pestaña Costos (Resumen de Importación).
   const [liqDraft, setLiqDraft] = useState<Record<string, Record<string, string>>>({});
+
+  const { data: ordenVinculable } = useOrdenVinculableExpediente(isNuevo ? null : exp, roles);
 
   if (!isNuevo && !exp) return <div className="p-8 text-center text-muted-foreground">Cargando…</div>;
 
@@ -1927,10 +1931,9 @@ function DetalleExpediente() {
                 <DropdownMenuItem disabled={duplicarMut.isPending} onSelect={() => duplicarMut.mutate()}><Copy className="h-4 w-4" />{duplicarMut.isPending ? "Duplicando…" : "Duplicar"}</DropdownMenuItem>
                 <ActualizarDatosItem expedienteId={id} />
                 {canEditExpediente && <DropdownMenuItem onSelect={abrirEndoso}><Repeat2 className="h-4 w-4" />Agregar endoso</DropdownMenuItem>}
-                {puedeCorregirCliente(roles) && <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => setCorregirClienteAbierto(true)}><UserCog className="h-4 w-4" />Corregir cliente…</DropdownMenuItem>
-                </>}
+                {(puedeCorregirCliente(roles) || !!ordenVinculable) && <DropdownMenuSeparator />}
+                <VincularOrdenExpedienteMenuItem orden={ordenVinculable ?? null} onAbrir={() => setVincularOrdenExistenteAbierto(true)} />
+                {puedeCorregirCliente(roles) && <DropdownMenuItem onSelect={() => setCorregirClienteAbierto(true)}><UserCog className="h-4 w-4" />Corregir cliente…</DropdownMenuItem>}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>}
@@ -2042,6 +2045,7 @@ function DetalleExpediente() {
       </div>
       <div className="px-6">
         {!isNuevo && puedeCorregirCliente(roles) && <CorregirClienteDialog expedienteId={id} numero={expData.numero} clienteActual={expData.clientes ? { id: expData.cliente_id ?? null, nombre: expData.clientes.nombre, rnc: expData.clientes.rnc } : null} open={corregirClienteAbierto} onOpenChange={setCorregirClienteAbierto} />}
+        {!isNuevo && <VincularOrdenExpedienteDialog expediente={expData} orden={ordenVinculable ?? null} open={vincularOrdenExistenteAbierto} onOpenChange={setVincularOrdenExistenteAbierto} />}
         {!isNuevo && <div className="pt-2"><RequisitosCierrePanel exp={expData} onIrFicha={activarFicha} accionHost={barraPrevia ? accionEtapaHost : null} accionesEnBarra={barraPrevia} onListoChange={setListoCierre} solicitudReabrir={solicitudReabrir} solicitudCompletar={solicitudCompletar} /></div>}
         <TabsContent value="info" forceMount={fichasVisitadas.includes("info") ? true : undefined} className="data-[state=inactive]:hidden">
           {panelDos && <section className="panel-dos-bloque mb-2 space-y-0.5 border-b pb-1.5 text-[13px] print:hidden" aria-label="Resumen del expediente">

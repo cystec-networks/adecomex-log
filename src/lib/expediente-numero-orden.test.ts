@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decidirNumeroDeOrden, describirOrdenVinculada } from "./expediente-numero-orden";
+import { decidirNumeroDeOrden, describirOrdenVinculada, puedeVincularOrdenExistente } from "./expediente-numero-orden";
 import { causaGuardadoExpediente, mensajeDuplicadoExpediente, GUARDADO_SIN_CAUSA } from "./expediente-duplicados";
 
 const orden = { id: "o1", numero: "202612I461", estado: "abierta", cliente_id: "c1" };
@@ -26,6 +26,15 @@ describe("número de Expediente que coincide con una Orden", () => {
   it("describe la línea de Auditoría", () => {
     expect(describirOrdenVinculada({ orden_numero: "202612I461", numero_anterior: "202612I477", numero: "202612I461" }))
       .toBe("Expediente vinculado a la Orden 202612I461 · número 202612I477 → 202612I461");
+  });
+});
+
+describe("Vincular a Orden desde el menú Más", () => {
+  it("solo Administrador y solo con un Expediente que aún no tiene Orden", () => {
+    expect(puedeVincularOrdenExistente(["admin"], { id: "e1", orden_id: null })).toBe(true);
+    expect(puedeVincularOrdenExistente(["operaciones"], { id: "e1", orden_id: null })).toBe(false);
+    expect(puedeVincularOrdenExistente(["admin"], { id: "e1", orden_id: "o1" })).toBe(false);
+    expect(puedeVincularOrdenExistente(["admin"], null)).toBe(false);
   });
 });
 
