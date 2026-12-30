@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { iniciarTareaLarga } from "@/lib/sesion-inactividad";
-import { CheckCircle2, Info, Loader2, RotateCw, Save, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronUp, Info, Loader2, Maximize, Minimize, RotateCw, Save, XCircle } from "lucide-react";
 import { toast } from "@/lib/avisos";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -95,6 +95,12 @@ export function PaqueteVistaPreviaDialog({ estado, titulo, expedienteId, onReint
   accionesFaltantes?: (nombre: string) => React.ReactNode;
 }) {
   const { abierto, generando, progreso, paquete, error, cerrar, leerBytes } = estado;
+  const [resumenAbierto, setResumenAbierto] = useState(false);
+  const [pantallaCompleta, setPantallaCompleta] = useState(false);
+  useEffect(() => {
+    setResumenAbierto(Boolean(paquete?.faltantes.length));
+  }, [paquete]);
+  useEffect(() => { if (!abierto) setPantallaCompleta(false); }, [abierto]);
   const [guardando, setGuardando] = useState(false);
   const [cargandoFaltante, setCargandoFaltante] = useState(false);
   useEffect(() => {
@@ -127,12 +133,21 @@ export function PaqueteVistaPreviaDialog({ estado, titulo, expedienteId, onReint
 
   return (
     <Dialog open={abierto} modal={!cargandoFaltante} onOpenChange={(o) => { if (!o && !guardando && !cargandoFaltante) cerrar(); }}>
-      <DialogContent className={cargandoFaltante ? "hidden" : "flex h-[92vh] w-[95vw] max-w-5xl flex-col gap-0 p-0"} onInteractOutside={(e) => { if (cargandoFaltante) e.preventDefault(); }} aria-describedby={undefined}>
-        <DialogHeader className="shrink-0 border-b px-5 py-3 pr-10">
-          <DialogTitle className="break-words text-[14px]">{paquete?.titulo ?? `${titulo} · ${estado.numero}`}</DialogTitle>
+      <DialogContent data-paquete-visor className={cargandoFaltante ? "hidden" : `flex h-[92dvh] w-[92vw] max-w-none flex-col gap-0 overflow-hidden p-0 ${pantallaCompleta ? "h-[100dvh] w-[100vw] rounded-none" : ""}`} onInteractOutside={(e) => { if (cargandoFaltante) e.preventDefault(); }} aria-describedby={undefined}>
+        <DialogHeader className="shrink-0 border-b px-5 py-2 pr-12">
+          <div className="flex min-w-0 items-center gap-2">
+            <DialogTitle className="min-w-0 flex-1 break-words text-[14px]">{paquete?.titulo ?? `${titulo} · ${estado.numero}`}</DialogTitle>
+            <Button type="button" size="icon-sm" variant="ghost" aria-label={pantallaCompleta ? "Restaurar tamaño" : "Pantalla completa"} onClick={() => setPantallaCompleta((v) => !v)}>{pantallaCompleta ? <Minimize /> : <Maximize />}</Button>
+          </div>
         </DialogHeader>
         {paquete && (
-          <div className="max-h-[30vh] shrink-0 overflow-y-auto border-b bg-muted/40 px-5 py-2.5 text-[12px]" role="status">
+          <div className={`max-h-[30dvh] shrink-0 overflow-y-auto border-b px-5 py-1 text-[12px] ${paquete.faltantes.length ? "border-amber-500 bg-amber-50 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100" : "bg-muted/40"}`} role="status">
+            <button type="button" className="flex w-full items-center gap-2 py-1 text-left font-medium" aria-expanded={resumenAbierto} onClick={() => setResumenAbierto((v) => !v)}>
+              {resumenAbierto ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              {paquete.incluidos.length} incluidos · {paquete.faltantes.length} faltan
+              {!!paquete.avisos?.length && <Info className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />}
+            </button>
+            {resumenAbierto && <>
             {paquete.bloqueo && <p className="mb-1.5 font-medium text-destructive">{paquete.bloqueo}</p>}
             <div className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
               <div className="min-w-0">
@@ -148,6 +163,7 @@ export function PaqueteVistaPreviaDialog({ estado, titulo, expedienteId, onReint
             </div>
             {!!paquete.noAplica?.length && <p className="mt-1 text-muted-foreground">No aplica: {paquete.noAplica.join(" · ")}</p>}
             {paquete.avisos?.map((a) => <p key={a} className="mt-1.5 flex items-start gap-1.5 text-muted-foreground"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{a}</p>)}
+            </>}
           </div>
         )}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-muted/30">
@@ -175,6 +191,7 @@ export function PaqueteVistaPreviaDialog({ estado, titulo, expedienteId, onReint
               titulo={paquete.titulo}
               obtenerBytes={async () => { const b = leerBytes(); if (!b) throw new Error("El paquete ya no está en memoria; vuelve a generarlo."); return copiarBytesPdf(b); }}
               visorInterno
+              barraUnica
               expedienteId={expedienteId}
             />
           )}

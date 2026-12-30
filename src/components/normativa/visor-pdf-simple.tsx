@@ -3,11 +3,13 @@ import { pdfjs, prepararPdfjs, recursosPdfjs } from "@/lib/pdfjs-navegador";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { pedirArchivoVistaPrevia, mensajeErrorPdf, type FaseVisorPdf } from "@/lib/documento-vista-previa";
 import type { MotorPdfApi } from "./visor-pdf-motor";
+import { dimensionesLienzoPdf } from "@/lib/pdf-render-nitido";
 import { imprimirDocumentoPdf } from "./visor-pdf-impresion";
 
 export type MotorPdfSimpleProps = {
   obtenerUrl: (renovar: boolean) => Promise<string>;
   obtenerBytes?: () => Promise<Uint8Array>;
+  onZoom?: (escala: number | "ancho") => void;
   onPaginas: (total: number) => void;
   onPagina: (n: number) => void;
   onError: (mensaje: string) => void;
@@ -21,7 +23,7 @@ export const MotorPdfSimple = forwardRef<MotorPdfApi, MotorPdfSimpleProps>(funct
   const canvas = useRef<HTMLCanvasElement>(null);
   const pdf = useRef<PDFDocumentProxy | null>(null);
   const renderizar = useRef<((pagina: number) => Promise<void>) | null>(null);
-  const escala = useRef(1);
+  const escala = useRef<number | "ancho">("ancho");
   const actual = useRef(1);
   const cb = useRef(props);
   cb.current = props;
@@ -31,9 +33,10 @@ export const MotorPdfSimple = forwardRef<MotorPdfApi, MotorPdfSimpleProps>(funct
     irAPagina: (n) => { void renderizar.current?.(n); },
     buscar: () => cb.current.onError("La búsqueda no está disponible en el modo simplificado. Reintenta con el visor completo."),
     limpiarBusqueda: () => undefined,
+    establecerZoom: (n) => { escala.current = Math.min(4, Math.max(0.4, n)); void renderizar.current?.(actual.current); },
     zoom: (accion) => {
-      if (accion === "ancho") escala.current = 1;
-      else escala.current = Math.min(4, Math.max(0.4, escala.current * (accion === "mas" ? 1.2 : 1 / 1.2)));
+      if (accion === "ancho") escala.current = "ancho";
+      else escala.current = Math.min(4, Math.max(0.4, (typeof escala.current === "number" ? escala.current : 1) * (accion === "mas" ? 1.2 : 1 / 1.2)));
       void renderizar.current?.(actual.current);
     },
     imprimir: async (progreso) => {
@@ -71,20 +74,22 @@ export const MotorPdfSimple = forwardRef<MotorPdfApi, MotorPdfSimpleProps>(funct
             const pagina = await documentoActual.getPage(destino);
             const base = pagina.getViewport({ scale: 1 });
             const anchoDisponible = Math.max(280, (contenedor.current?.clientWidth ?? 800) - 32);
-            const factor = escala.current * Math.min(2, Math.max(0.4, anchoDisponible / base.width));
+            const factor = escala.current === "ancho" ? anchoDisponible / base.width : escala.current * 96 / 72;
             const viewport = pagina.getViewport({ scale: factor });
             const lienzo = canvas.current;
             const contexto = lienzo?.getContext("2d", { alpha: false });
             if (!lienzo || !contexto) throw new Error("No se pudo preparar el área de dibujo de la página.");
-            lienzo.width = Math.ceil(viewport.width);
-            lienzo.height = Math.ceil(viewport.height);
+            const dibujo = dimensionesLienzoPdf(viewport.width, viewport.height, window.devicePixelRatio);
+            lienzo.width = dibujo.ancho;
+            lienzo.height = dibujo.alto;
             lienzo.style.width = `${Math.ceil(viewport.width)}px`;
             lienzo.style.height = `${Math.ceil(viewport.height)}px`;
             contexto.fillStyle = "#ffffff";
             contexto.fillRect(0, 0, lienzo.width, lienzo.height);
-            await pagina.render({ canvas: lienzo, canvasContext: contexto, viewport }).promise;
+            await pagina.render({ canvas: lienzo, canvasContext: contexto, viewport, transform: [dibujo.densidad, 0, 0, dibujo.densidad, 0, 0] }).promise;
             if (cancelado || miSecuencia !== secuencia) return;
             actual.current = destino;
+            cb.current.onZoom?.(escala.current);
             cb.current.onPagina(destino);
             setCargando(false);
             cb.current.onListo();

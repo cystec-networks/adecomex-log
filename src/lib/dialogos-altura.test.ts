@@ -126,9 +126,15 @@ describe("altura de los cuadros de diálogo", () => {
 
   it("ningún cuadro anula el tope ni fija una altura mayor que la ventana", () => {
     expect(cuadros.length).toBeGreaterThan(100);
-    const malos = cuadros.filter(({ etiqueta }) => {
+    const malos = cuadros.filter(({ etiqueta, ruta }) => {
       const alturas = [...etiqueta.matchAll(/(?:^|[\s"'`])(?:max-)?h-\[(\d+)(?:d|s|l)?vh\]/g)].map((m) => Number(m[1]));
-      return /max-h-none|\bh-screen\b|overflow-visible|overflow-y-visible/.test(etiqueta) || alturas.some((a) => a > 95);
+      // Única excepción: visor de paquetes al pulsar Pantalla completa (100dvh,
+      // no más). El tamaño inicial sigue en 92dvh; título y pie permanecen fijos.
+      const pantallaCompletaPaquete = ["components/paquete-vista-previa.tsx", "components/documento-preview-dialog.tsx"].includes(ruta)
+        && etiqueta.includes("data-paquete-visor")
+        && etiqueta.includes('pantallaCompleta ? "h-[100dvh]');
+      return /max-h-none|\bh-screen\b|overflow-visible|overflow-y-visible/.test(etiqueta)
+        || alturas.some((a) => a > 95 && !(pantallaCompletaPaquete && a === 100));
     });
     expect(malos.map(nombre)).toEqual([]);
   });

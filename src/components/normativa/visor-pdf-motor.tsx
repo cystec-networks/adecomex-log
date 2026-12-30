@@ -17,6 +17,7 @@ import {
 import { imprimirDocumentoPdf } from "./visor-pdf-impresion";
 import { importarModuloConReintento } from "@/lib/modulos-dinamicos";
 import { abrirCachePdf, claveCachePdf, guardarPdfCache, leerPdfCache, puedeUsarCachePdf, versionArchivoPdf } from "@/lib/pdf-cache-navegador";
+import { LIMITES_LIENZO_PDF } from "@/lib/pdf-render-nitido";
 import { supabase } from "@/integrations/supabase/client";
 
 type ViewerMod = ModuloVisorPdfjs;
@@ -41,6 +42,7 @@ export type MotorPdfApi = {
   irAPagina: (n: number) => void;
   buscar: (texto: string, opciones?: { anterior?: boolean; repetir?: boolean }) => void;
   limpiarBusqueda: () => void;
+  establecerZoom: (escala: number) => void;
   zoom: (accion: "mas" | "menos" | "ancho") => void;
   imprimir: (progreso?: (actual: number, total: number) => void) => Promise<void>;
 };
@@ -54,6 +56,7 @@ export type MotorPdfProps = {
   forzarRangos?: boolean;
   umbralCargaPorPartes?: number;
   paginaInicial?: number | null;
+  onZoom?: (escala: number | "ancho") => void;
   onPaginas: (total: number) => void;
   onPagina: (n: number) => void;
   onBusqueda: (estado: EstadoBusqueda, actual: number, total: number) => void;
@@ -128,6 +131,10 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
       consulta.current = "";
       busRef.current?.dispatch("findbarclose", { source: null });
     },
+    establecerZoom: (escala) => {
+      const v = viewerRef.current;
+      if (v) v.currentScale = Math.min(4, Math.max(0.4, escala));
+    },
     zoom: (accion) => {
       const v = viewerRef.current;
       if (!v) return;
@@ -143,6 +150,7 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
   useEffect(() => {
     let cancelado = false;
     const abortar = new AbortController();
+    let observarTamano: ResizeObserver | null = null;
     let tarea: ReturnType<typeof pdfjs.getDocument> | null = null;
     let faseActual: FaseVisorPdf | "preparacion" = "preparacion";
     let inicioFase = performance.now();
@@ -182,11 +190,23 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
           linkService,
           findController,
           textLayerMode: 1,
+          // El límite dependiente del área de pantalla activaba un lienzo reducido
+          // a la mitad al ampliar. Render completo a DPR, acotado por píxeles.
+          ...LIMITES_LIENZO_PDF,
+          capCanvasAreaFactor: -1,
+          enableDetailCanvas: false,
         });
         linkService.setViewer(viewer);
         viewerRef.current = viewer;
         busRef.current = bus;
 
+        bus.on("scalechanging", (e: { scale: number; presetValue?: string }) => {
+          cb.current.onZoom?.(e.presetValue === "page-width" ? "ancho" : e.scale);
+        });
+        observarTamano = new ResizeObserver(() => {
+          if (viewer.pagesCount && viewer.currentScaleValue === "page-width") viewer.currentScaleValue = "page-width";
+        });
+        observarTamano.observe(contenedor.current);
         bus.on("pagesinit", () => {
           viewer.currentScaleValue = "page-width";
           const p = cb.current.paginaInicial;
@@ -350,6 +370,7 @@ export const MotorPdf = forwardRef<MotorPdfApi, MotorPdfProps>(function MotorPdf
     return () => {
       cancelado = true;
       abortar.abort();
+      observarTamano?.disconnect();
       void tarea?.destroy();
       pdfRef.current = null;
       viewerRef.current?.cleanup?.();

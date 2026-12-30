@@ -31,6 +31,7 @@ type Props = {
   visorGuardado?: { bucket: string; path: string };
   expedienteId?: string;
   enPagina?: boolean;
+  barraUnica?: boolean;
 };
 
 class ErrorVisorLocal extends Component<{ children: ReactNode; onError: (error: unknown) => void }, { fallo: boolean }> {
@@ -43,7 +44,7 @@ class ErrorVisorLocal extends Component<{ children: ReactNode; onError: (error: 
 /** Mounted only while a preview is open; never writes documents or backend storage. */
 export function DocumentoVistaPrevia({
   obtenerUrl, obtenerBytes, nombre, titulo, tipo, restringido = false, generado = false,
-  visorInterno = false, visorGuardado, expedienteId, enPagina = false,
+  visorInterno = false, visorGuardado, expedienteId, enPagina = false, barraUnica = /^paquete\b/i.test(titulo || nombre),
 }: Props) {
   const router = useRouter();
   const [url, setUrl] = useState<string | null>(null);
@@ -292,7 +293,9 @@ export function DocumentoVistaPrevia({
       onListo={marcarListo}
       onError={procesarErrorVisor}
       className="min-w-0 flex-1"
-      extraPie={acciones}
+      barraUnica={barraUnica}
+      {...(barraUnica && permisos.abrir && !enPagina ? { onAbrir: () => void abrir() } : {})}
+      extraPie={barraUnica ? undefined : acciones}
       {...(!restringido ? { onDescargar: () => void descargar(), descargando } : {})}
     /></ErrorVisorLocal>
   </div>;
@@ -307,13 +310,14 @@ export function DocumentoVistaPrevia({
   </div>;
 }
 
-export function DocumentoGeneradoVistaPrevia({ url, nombre, titulo, obtenerBytes, visorInterno = false, expedienteId }: {
+export function DocumentoGeneradoVistaPrevia({ url, nombre, titulo, obtenerBytes, visorInterno = false, expedienteId, barraUnica = false }: {
   url?: string;
   nombre: string;
   titulo?: string;
   obtenerBytes?: () => Promise<Uint8Array>;
   visorInterno?: boolean;
   expedienteId?: string;
+  barraUnica?: boolean;
 }) {
   const obtenerUrl = useCallback(async () => {
     if (!url) throw new Error("Este documento se lee directamente desde sus bytes; no tiene enlace temporal.");
@@ -326,6 +330,7 @@ export function DocumentoGeneradoVistaPrevia({ url, nombre, titulo, obtenerBytes
     {...(titulo ? { titulo } : {})}
     tipo="pdf"
     generado
+    barraUnica={barraUnica}
     visorInterno={visorInterno}
     {...(expedienteId ? { expedienteId } : {})}
   />;

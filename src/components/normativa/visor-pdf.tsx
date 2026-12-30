@@ -4,7 +4,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { esDiscrepanciaVersionPdf } from "@/lib/pdfjs-version";
 import { recargarPorModuloDesactualizado } from "@/lib/modulos-dinamicos";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, Loader2, Maximize2, Printer, Search, X, ZoomIn, ZoomOut } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, ExternalLink, Loader2, Maximize2, Printer, Search, X, ZoomIn, ZoomOut } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,6 +63,9 @@ export type VisorPdfProps = {
   /** Error que impide mostrar el documento. */
   errorCarga?: ReactNode | null;
   onDescargar?: () => void;
+  /** Paquetes: todas las herramientas en una sola barra, sin pie adicional. */
+  barraUnica?: boolean;
+  onAbrir?: () => void;
   descargando?: boolean;
   /** Acciones adicionales del pie (p. ej. «Abrir en el sitio oficial»). */
   extraPie?: ReactNode;
@@ -91,6 +94,8 @@ export function VisorPdf({
   mensajeCargando = "Cargando documento…",
   errorCarga,
   onDescargar,
+  barraUnica = false,
+  onAbrir,
   descargando,
   extraPie,
   onCerrar,
@@ -99,6 +104,7 @@ export function VisorPdf({
   onListo,
 }: VisorPdfProps) {
   const motor = useRef<MotorPdfApi>(null);
+  const [zoomTexto, setZoomTexto] = useState("ancho");
   const [total, setTotal] = useState<number | null>(paginasIniciales ?? null);
   const [actual, setActual] = useState<number>(pagina ?? 1);
   const [paginaTexto, setPaginaTexto] = useState(String(pagina ?? 1));
@@ -160,9 +166,9 @@ export function VisorPdf({
 
   return (
     <div className={cn("flex min-h-0 flex-col", className)}>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-3 py-2">
+      <div data-barra-visor className={cn("shrink-0 flex items-center gap-x-2 gap-y-1 border-b px-3 py-1.5", barraUnica ? "overflow-x-auto" : "flex-wrap")}>
         <form
-          className="flex min-w-0 basis-full items-center gap-1 lg:basis-auto lg:flex-1"
+          className={cn("flex items-center gap-1", barraUnica ? "min-w-[170px] flex-1" : "min-w-0 basis-full lg:basis-auto lg:flex-1")}
           onSubmit={(e) => {
             e.preventDefault();
             motor.current?.buscar(busqueda, { repetir: true });
@@ -226,7 +232,7 @@ export function VisorPdf({
           </Button>
           <span
             className={cn(
-              "hidden min-w-[5.5rem] whitespace-nowrap text-[12px] text-muted-foreground sm:inline",
+              barraUnica ? "sr-only" : "hidden min-w-[5.5rem] whitespace-nowrap text-[12px] text-muted-foreground sm:inline",
               resultado.estado === "sin-resultados" && "text-destructive",
             )}
             aria-live="polite"
@@ -235,7 +241,7 @@ export function VisorPdf({
           </span>
         </form>
 
-        <div className="flex max-w-full flex-wrap items-center gap-1">
+        <div className={cn("flex items-center gap-1", barraUnica ? "shrink-0" : "max-w-full flex-wrap")}>
           <Button
             size="icon"
             variant="ghost"
@@ -255,7 +261,7 @@ export function VisorPdf({
               else setPaginaTexto(String(actual));
             }}
           >
-            <span className="text-muted-foreground">Página</span>
+            <span className={barraUnica ? "sr-only" : "text-muted-foreground"}>Página</span>
             <Input
               value={paginaTexto}
               onChange={(e) => setPaginaTexto(e.target.value.replace(/\D/g, ""))}
@@ -291,10 +297,26 @@ export function VisorPdf({
             title="Ajustar al ancho"
             aria-label="Ajustar al ancho"
             disabled={!listo}
-            onClick={() => motor.current?.zoom("ancho")}
+            onClick={() => { setZoomTexto("ancho"); motor.current?.zoom("ancho"); }}
           >
             <Maximize2 className="h-4 w-4" />
           </Button>
+          {barraUnica && <>
+            <select aria-label="Zoom del documento" className="h-8 w-[100px] rounded border bg-background px-1 text-[12px]" value={zoomTexto} disabled={!listo} onChange={(e) => {
+              setZoomTexto(e.target.value);
+              if (e.target.value === "ancho") motor.current?.zoom("ancho");
+              else motor.current?.establecerZoom(Number(e.target.value) / 100);
+            }}>
+              <option value="ancho">Al ancho</option>
+              {!["ancho", "100", "125", "150", "200"].includes(zoomTexto) && <option value={zoomTexto}>{zoomTexto} %</option>}
+              {[100, 125, 150, 200].map((n) => <option key={n} value={n}>{n} %</option>)}
+            </select>
+            <span className="mx-1 h-5 w-px bg-border" />
+            <Button size="icon-sm" variant="ghost" aria-label="Imprimir" disabled={!listo || !!impresion} onClick={() => void imprimir()}>{impresion ? <Loader2 className="animate-spin" /> : <Printer />}</Button>
+            {onDescargar && <Button size="icon-sm" variant="ghost" aria-label="Descargar original" onClick={onDescargar} disabled={!claveArchivo || !!errorCarga || descargando}>{descargando ? <Loader2 className="animate-spin" /> : <Download />}</Button>}
+            {onAbrir && <Button size="icon-sm" variant="ghost" aria-label="Abrir en pestaña nueva" onClick={onAbrir}><ExternalLink /></Button>}
+            {impresion && <span className="sr-only" role="status">{impresion}</span>}
+          </>}
         </div>
       </div>
 
@@ -327,6 +349,7 @@ export function VisorPdf({
               ref={motor}
               obtenerUrl={obtenerUrl}
               {...(obtenerBytes ? { obtenerBytes } : {})}
+              onZoom={(n) => setZoomTexto(n === "ancho" ? "ancho" : String(Math.round(n * 100)))}
               onPaginas={setTotal}
               onPagina={setActual}
               onError={alErrorMotor}
@@ -346,6 +369,7 @@ export function VisorPdf({
               onEstrategia={onEstrategia}
               onProgresoDescarga={onProgresoDescarga}
               paginaInicial={pagina}
+              onZoom={(n) => setZoomTexto(n === "ancho" ? "ancho" : String(Math.round(n * 100)))}
               onPaginas={setTotal}
               onPagina={setActual}
               onBusqueda={(estado, a, t) => setResultado({ estado, actual: a, total: t })}
@@ -356,7 +380,7 @@ export function VisorPdf({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5">
+      {!barraUnica && <div data-pie-visor className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => void imprimir()} disabled={!listo || !!impresion}>
             {impresion ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Printer className="mr-1 h-4 w-4" />}
@@ -375,7 +399,7 @@ export function VisorPdf({
             Cerrar
           </Button>
         )}
-      </div>
+      </div>}
     </div>
   );
 }
