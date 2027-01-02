@@ -16,6 +16,12 @@ export type FacturaComercial = {
   emitido_por?: string | null;
   orden_id?: string | null;
   created_at?: string | null;
+  /** Importes propios de la factura (solo para el Cuadre; no alimentan Valores CIF). */
+  incoterm?: string | null;
+  valor_fob?: number | null;
+  valor_flete?: number | null;
+  valor_seguro?: number | null;
+  valor_total?: number | null;
   /** Número de la Orden vinculada, cuando se leyó junto al documento. */
   orden_numero?: string | null;
   /** Pedido / PO del cliente de la Orden vinculada. */

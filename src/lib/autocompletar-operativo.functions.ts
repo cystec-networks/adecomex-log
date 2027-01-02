@@ -24,7 +24,7 @@ export const leerDocumentoOperativo = createServerFn({ method: "POST" })
   .handler(async ({ context, data }): Promise<{ datos: string; archivo: string; tipo: string; reutilizada: boolean }> => {
     const db = context.supabase;
     const { data: d, error } = await db.from("documentos")
-      .select("id, expediente_id, tipo, storage_path, lectura_operativa").eq("id", data.documentoId).maybeSingle();
+      .select("id, expediente_id, tipo, storage_path, lectura_operativa, incoterm, valor_fob, valor_flete, valor_seguro, valor_total").eq("id", data.documentoId).maybeSingle();
     if (error) throw new Error(error.message);
     if (!d) throw new Error("Documento no encontrado o sin permiso.");
     const fuente = fuenteOperativa(d.tipo);
@@ -33,7 +33,14 @@ export const leerDocumentoOperativo = createServerFn({ method: "POST" })
 
     // Una sola lectura por versión del archivo: si ya existe, se reutiliza sin gastar IA.
     const previa = d.lectura_operativa as (LecturaOperativaGuardada & { estado?: string }) | null;
+    const importesVacios = fuente === "factura" && [d.incoterm, d.valor_fob, d.valor_flete, d.valor_seguro, d.valor_total].some((v) => v == null || v === "");
     if (previa?.archivo === d.storage_path && previa.datos && Object.keys(previa.datos).length) {
+      // Importes de la factura para el Cuadre: se completan desde la lectura guardada y el texto del PDF, sin IA.
+      if (importesVacios) {
+        const { data: archivo } = await db.storage.from("documentos").download(d.storage_path);
+        const { completarImportesFactura } = await import("./factura-cuadre.server");
+        await completarImportesFactura(db, d, previa.datos as Record<string, unknown>, archivo ? new Uint8Array(await archivo.arrayBuffer()) : null);
+      }
       return { datos: JSON.stringify(previa.datos), archivo: d.storage_path, tipo: d.tipo, reutilizada: true };
     }
 
@@ -57,5 +64,9 @@ export const leerDocumentoOperativo = createServerFn({ method: "POST" })
     const { error: ue } = await db.from("documentos")
       .update({ lectura_operativa: { ...lectura, estado: "pendiente" } as never }).eq("id", d.id);
     if (ue) throw new Error(ue.message);
+    if (importesVacios) {
+      const { completarImportesFactura } = await import("./factura-cuadre.server");
+      await completarImportesFactura(db, d, lectura.datos as Record<string, unknown>, bytes);
+    }
     return { datos: JSON.stringify(lectura.datos), archivo: d.storage_path, tipo: d.tipo, reutilizada: false };
   });

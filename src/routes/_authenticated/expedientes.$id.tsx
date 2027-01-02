@@ -47,13 +47,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { BadgeAeropuerto } from "@/components/badge-aeropuerto";
 import { EndosoSection, useEndosoActivo } from "@/components/expediente-endoso";
-import { CamposFacturaComercial, DetalleFacturaComercial, PedidosSuplidoresObservaciones, SuplidorLectura, useFacturasComerciales, type DatosFacturaFormulario } from "@/components/facturas-comerciales";
+import { CamposFacturaComercial, DetalleFacturaComercial, FACTURA_FORMULARIO_VACIA, PedidosSuplidoresObservaciones, SuplidorLectura, camposFacturaParaGuardar, formularioFacturaDesdeDocumento, useFacturasComerciales, type DatosFacturaFormulario } from "@/components/facturas-comerciales";
 import { admiteVariosDocumentos, TIPO_FACTURA_COMERCIAL } from "@/lib/facturas-comerciales";
 import { CorregirClienteDialog } from "@/components/expediente-corregir-cliente";
 import { VincularOrdenExpedienteDialog, VincularOrdenExpedienteMenuItem, useOrdenVinculableExpediente } from "@/components/vincular-orden-expediente";
 import { puedeCorregirCliente } from "@/lib/corregir-cliente";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CuadreFacturas } from "@/components/cuadre-facturas";
 import { MODOS_SEGURO, modoSeguro, modoSeguroVisible, seguroDefinido, seguroEfectivo } from "@/lib/seguro-expediente";
 import { useTasaSeguroDefecto } from "@/lib/seguro-tasa-config";
 import { Switch } from "@/components/ui/switch";
@@ -4210,6 +4211,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                     <ValorCalculado total>{fmt(cif)}</ValorCalculado>
                   </CampoTarjeta>
                 </TarjetaCampos>
+                  {!isNuevo && <CuadreFacturas expedienteId={id} totalFob={fob} flete={form.flete} seguro={{ seguro_modo: (form as any).seguro_modo, seguro_tasa: (form as any).seguro_tasa, seguro: (form as any).seguro }} />}
                   <ServicioAduaneroFields
                     tarjeta
                     filas={filasServicioAduanero}
@@ -4268,7 +4270,7 @@ function TabDocumentos({ expedienteId, cargaDesdePaquete }: { expedienteId: stri
   const [tipo, setTipo] = useState(TIPOS_DOC[0]);
   const [venc, setVenc] = useState("");
   const [obs, setObs] = useState("");
-  const FACTURA_VACIA: DatosFacturaFormulario = { referencia: "", emitido_por: "", orden_id: null };
+  const FACTURA_VACIA: DatosFacturaFormulario = FACTURA_FORMULARIO_VACIA;
   const [datosFactura, setDatosFactura] = useState<DatosFacturaFormulario>(FACTURA_VACIA);
   const { data: facturasConOrden } = useFacturasComerciales(expedienteId);
   const [file, setFile] = useState<File | null>(null);
@@ -4311,7 +4313,7 @@ function TabDocumentos({ expedienteId, cargaDesdePaquete }: { expedienteId: stri
     setTipo(d.tipo ?? TIPOS_DOC[0]);
     setVenc(d.fecha_vencimiento ?? "");
     setObs(d.tipo === TIPO_CERTIFICADO_DGA ? (d.observaciones ?? "").replace(/\[Constancia de Origen DGA\][\s\S]*?\[Fin Constancia de Origen DGA\]/g, "").trim() : d.observaciones ?? "");
-    setDatosFactura({ referencia: d.referencia ?? "", emitido_por: d.emitido_por ?? "", orden_id: d.orden_id ?? null });
+    setDatosFactura(formularioFacturaDesdeDocumento(d));
     setFile(null);
     setOpen(true);
   };
@@ -4408,7 +4410,7 @@ function TabDocumentos({ expedienteId, cargaDesdePaquete }: { expedienteId: stri
       const docActual: any = editId ? (docs ?? []).find((d: any) => d.id === editId) : null;
       // Datos propios de la factura comercial; en otros tipos no se envían (quedan como estaban).
       const camposFactura = tipo === TIPO_FACTURA_COMERCIAL
-        ? { referencia: datosFactura.referencia.trim() || null, emitido_por: datosFactura.emitido_por.trim() || null, orden_id: datosFactura.orden_id }
+        ? camposFacturaParaGuardar(datosFactura)
         : {};
       const codigo = file
         ? (docActual?.codigo_siga && prefijoSiga(docActual.tipo) === prefijoSiga(tipo)
@@ -4603,7 +4605,7 @@ function TabDocumentos({ expedienteId, cargaDesdePaquete }: { expedienteId: stri
     }
   };
 
-  useBorradorExpediente([tipo, venc, obs, datosFactura.referencia, datosFactura.emitido_por, datosFactura.orden_id, file?.name, file?.lastModified], open, uploading, async () => {
+  useBorradorExpediente([tipo, venc, obs, datosFactura.referencia, datosFactura.emitido_por, datosFactura.orden_id, datosFactura.incoterm, datosFactura.valor_fob, datosFactura.valor_flete, datosFactura.valor_seguro, datosFactura.valor_total, file?.name, file?.lastModified], open, uploading, async () => {
     const ok = await upload(); if (!ok) throw new Error("Documento pendiente");
   }, documentoGuardado, () => { setOpen(false); resetForm(); });
 
@@ -4749,7 +4751,7 @@ function TabDocumentos({ expedienteId, cargaDesdePaquete }: { expedienteId: stri
                 </Select>
               </div>
               <div className="grid gap-1.5"><Label>{editId ? "Reemplazar archivo (opcional)" : "Archivo"}{(tipo === TIPO_CARTA_RUTA || tipo === TIPO_SOLICITUD_DESPACHO || tipo === TIPO_CERTIFICADO_DGA || tipo === TIPO_SEGUIMIENTO_SIGA || CHECKLIST_DOCUMENTOS_BASE.includes(tipo) || esDocumentoResultadoDga(tipo) || TIPO_DOCUMENTO_PAGO[tipo]) && <span className="text-xs text-muted-foreground ml-1">(solo PDF)</span>}</Label><Input type="file" accept={(tipo === TIPO_CARTA_RUTA || tipo === TIPO_SOLICITUD_DESPACHO || tipo === TIPO_CERTIFICADO_DGA || tipo === TIPO_SEGUIMIENTO_SIGA || CHECKLIST_DOCUMENTOS_BASE.includes(tipo) || esDocumentoResultadoDga(tipo) || TIPO_DOCUMENTO_PAGO[tipo]) ? "application/pdf,.pdf" : undefined} onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={uploading} /></div>
-              {tipo === TIPO_FACTURA_COMERCIAL && <CamposFacturaComercial expedienteId={expedienteId} valor={datosFactura} onChange={setDatosFactura} />}
+              {tipo === TIPO_FACTURA_COMERCIAL && <CamposFacturaComercial expedienteId={expedienteId} valor={datosFactura} onChange={setDatosFactura} conArchivo={!!editId && !!editPath && !file} />}
               <div className="grid gap-1.5"><Label>Fecha vencimiento</Label><Input type="date" value={venc} onChange={(e) => setVenc(e.target.value)} /></div>
               <div className="grid gap-1.5"><Label>Observaciones</Label><Textarea rows={2} value={obs} onChange={(e) => setObs(e.target.value)} /></div>
               {tipo === TIPO_CERTIFICADO_DGA && editId && leerReferenciaCertificado((docs ?? []).find((d) => d.id === editId)?.observaciones) && <div className="text-xs whitespace-pre-wrap break-words max-h-56 overflow-y-auto text-muted-foreground">{leerReferenciaCertificado((docs ?? []).find((d) => d.id === editId)?.observaciones)}</div>}

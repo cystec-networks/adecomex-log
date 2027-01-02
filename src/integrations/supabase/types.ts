@@ -3408,6 +3408,7 @@ export type Database = {
           fecha_vencimiento: string | null
           file_hash: string | null
           id: string
+          incoterm: string | null
           lectura_dua: Json | null
           lectura_operativa: Json | null
           lectura_recibo: Json | null
@@ -3420,6 +3421,10 @@ export type Database = {
           storage_path: string | null
           tipo: string
           updated_at: string
+          valor_flete: number | null
+          valor_fob: number | null
+          valor_seguro: number | null
+          valor_total: number | null
         }
         ComputedFields: never
         Insert: {
@@ -3438,6 +3443,7 @@ export type Database = {
           fecha_vencimiento?: string | null
           file_hash?: string | null
           id?: string
+          incoterm?: string | null
           lectura_dua?: Json | null
           lectura_operativa?: Json | null
           lectura_recibo?: Json | null
@@ -3450,6 +3456,10 @@ export type Database = {
           storage_path?: string | null
           tipo: string
           updated_at?: string
+          valor_flete?: number | null
+          valor_fob?: number | null
+          valor_seguro?: number | null
+          valor_total?: number | null
         }
         Update: {
           actualizado_en?: string | null
@@ -3467,6 +3477,7 @@ export type Database = {
           fecha_vencimiento?: string | null
           file_hash?: string | null
           id?: string
+          incoterm?: string | null
           lectura_dua?: Json | null
           lectura_operativa?: Json | null
           lectura_recibo?: Json | null
@@ -3479,6 +3490,10 @@ export type Database = {
           storage_path?: string | null
           tipo?: string
           updated_at?: string
+          valor_flete?: number | null
+          valor_fob?: number | null
+          valor_seguro?: number | null
+          valor_total?: number | null
         }
         Relationships: [
           {
