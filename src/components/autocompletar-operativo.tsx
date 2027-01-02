@@ -21,6 +21,8 @@ import {
 import type { OcrExtraction } from "@/lib/ai-ocr.functions";
 import { leerDocumentoOperativo } from "@/lib/autocompletar-operativo.functions";
 import type { LecturaOperativaGuardada } from "@/lib/autocompletar-operativo";
+import { avisoSinLeer, datosFacturaSinLeer } from "@/lib/factura-datos";
+import { TIPO_FACTURA_COMERCIAL } from "@/lib/facturas-comerciales";
 
 export type LecturaOperativaPendiente = {
   documentoId: string;
@@ -289,7 +291,7 @@ export function tipoOperativo(tipo: string | null | undefined): string | null {
   return (TIPOS_OPERATIVOS as readonly string[]).includes(tipo ?? "") ? (tipo as string) : null;
 }
 
-type DocOperativo = { id: string; tipo: string; storage_path?: string | null; lectura_operativa?: unknown };
+type DocOperativo = { id: string; tipo: string; storage_path?: string | null; lectura_operativa?: unknown } & Record<string, unknown>;
 
 /**
  * Línea bajo el BL/AWB o la Factura comercial: «Leer ahora» (uno por uno, también en Expedientes
@@ -299,6 +301,7 @@ export function LecturaOperativaDocumento({ doc, onRevisar }: { doc: DocOperativ
   const qc = useQueryClient();
   const leer = useServerFn(leerDocumentoOperativo);
   const [leyendo, setLeyendo] = useState(false);
+  const [verDiferencias, setVerDiferencias] = useState(true);
   if (!doc.storage_path || !tipoOperativo(doc.tipo)) return null;
   const l = doc.lectura_operativa as (LecturaOperativaGuardada & { estado?: string }) | null | undefined;
   const vigente = !!l && l.archivo === doc.storage_path;
@@ -308,6 +311,14 @@ export function LecturaOperativaDocumento({ doc, onRevisar }: { doc: DocOperativ
     try {
       const r = await leer({ data: { documentoId: doc.id, origen: "leer_ahora" } });
       qc.invalidateQueries({ queryKey: ["documentos"] });
+      // Datos propios de la factura: se nombra lo leído y lo que no se pudo leer.
+      if (r.factura) {
+        if (r.factura.completados.length) toast.success(`Datos de la factura leídos: ${r.factura.completados.join(", ")}.${r.factura.conIa.length ? ` Con lectura asistida: ${r.factura.conIa.join(", ")}.` : ""}`);
+        if (r.factura.sinLeer.length) toast.warning(`${avisoSinLeer(r.factura.sinLeer)}. Complétalo en «Editar datos».`);
+        if (r.factura.numeroDistinto) toast.warning(r.factura.numeroDistinto);
+      }
+      // Una lectura ya revisada no vuelve a abrir la vista previa: solo se completaron los datos del documento.
+      if (r.estadoPrevio === "aplicado" || r.estadoPrevio === "rechazado") return;
       onRevisar({ documentoId: doc.id, archivo: r.archivo, tipo: r.tipo, datos: JSON.parse(r.datos), origen: "leer_ahora" });
     } catch (e) {
       toast.error(`No se pudo leer el documento: ${e instanceof Error ? e.message : String(e)}`);
@@ -319,6 +330,8 @@ export function LecturaOperativaDocumento({ doc, onRevisar }: { doc: DocOperativ
     </Button>
   );
 
+  // Factura ya revisada a la que aún le faltan datos propios: se puede leer de nuevo (sin nueva lectura con IA).
+  const facturaIncompleta = doc.tipo === TIPO_FACTURA_COMERCIAL && datosFacturaSinLeer(doc).length > 0;
   let linea: ReactNode;
   if (!vigente || !l) {
     linea = <><span className="text-muted-foreground">Datos del documento sin leer.</span>{boton}</>;
@@ -336,7 +349,24 @@ export function LecturaOperativaDocumento({ doc, onRevisar }: { doc: DocOperativ
     linea = <span className="text-destructive">Datos no aplicados: el documento no corresponde a este Expediente.</span>;
   } else {
     const n = l.completados?.length ?? 0;
-    linea = <span className="text-muted-foreground">Datos detectados revisados: {n ? `${n} campo(s) completado(s)` : "sin campos vacíos que completar"}{l.alertas?.length ? ` · ${l.alertas.length} diferencia(s)` : ""}.</span>;
+    const diferencias = l.alertas ?? [];
+    linea = (
+      <>
+        <span className="text-muted-foreground">Datos detectados revisados: {n ? `${n} campo(s) completado(s)` : "sin campos vacíos que completar"}{diferencias.length ? " · " : "."}</span>
+        {diferencias.length > 0 && (
+          <button type="button" aria-expanded={verDiferencias} onClick={() => setVerDiferencias(!verDiferencias)} data-lectura-diferencias-control
+            className="rounded-sm font-medium text-destructive underline-offset-2 hover:underline outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+            {diferencias.length} diferencia(s) {verDiferencias ? "▾" : "▸"}
+          </button>
+        )}
+        {facturaIncompleta && boton}
+        {diferencias.length > 0 && verDiferencias && (
+          <ul className="basis-full list-disc pl-4 text-destructive" data-lectura-diferencias>
+            {diferencias.map((d, i) => <li key={i} className="[overflow-wrap:anywhere]">{d}</li>)}
+          </ul>
+        )}
+      </>
+    );
   }
   return <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] whitespace-normal break-words">{linea}</div>;
 }

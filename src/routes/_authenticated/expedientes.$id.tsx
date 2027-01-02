@@ -54,7 +54,7 @@ import { VincularOrdenExpedienteDialog, VincularOrdenExpedienteMenuItem, useOrde
 import { puedeCorregirCliente } from "@/lib/corregir-cliente";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CuadreFacturas } from "@/components/cuadre-facturas";
+import { CuadreFacturas, pedirDetalleCuadre, usePublicarValoresCuadre } from "@/components/cuadre-facturas";
 import { MODOS_SEGURO, modoSeguro, modoSeguroVisible, seguroDefinido, seguroEfectivo } from "@/lib/seguro-expediente";
 import { useTasaSeguroDefecto } from "@/lib/seguro-tasa-config";
 import { Switch } from "@/components/ui/switch";
@@ -2101,7 +2101,11 @@ function DetalleExpediente() {
 
 
         <TabsContent value="liqfinal" forceMount={fichasVisitadas.includes("liqfinal") ? true : undefined} className="data-[state=inactive]:hidden"><LiquidacionFinalSection exp={expData} draft={liqDraft} setDraft={setLiqDraft} /></TabsContent>
-        <TabsContent value="docs" forceMount={fichasVisitadas.includes("docs") ? true : undefined} className="data-[state=inactive]:hidden"><TabDocumentos expedienteId={id} cargaDesdePaquete={cargaDesdePaquete} /></TabsContent>
+        <TabsContent value="docs" forceMount={fichasVisitadas.includes("docs") ? true : undefined} className="data-[state=inactive]:hidden"><TabDocumentos expedienteId={id} cargaDesdePaquete={cargaDesdePaquete} onVerCuadre={() => {
+          pedirDetalleCuadre(id);
+          activarFicha("info");
+          window.dispatchEvent(new CustomEvent("expediente-resolver-campo", { detail: { seccion: "descripcion-mercancia" } }));
+        }} /></TabsContent>
 
         <TabsContent value="permisos" forceMount={fichasVisitadas.includes("permisos") ? true : undefined} className="data-[state=inactive]:hidden"><TabPermisosExp expedienteId={id} /></TabsContent>
         <TabsContent value="transportes" forceMount={fichasVisitadas.includes("transportes") ? true : undefined} className="data-[state=inactive]:hidden"><TabTransportesExp expedienteId={id} /></TabsContent>
@@ -2807,6 +2811,8 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
   }, [isNuevo, tasaSeguroDefecto.cargada, tasaSeguroDefecto.tasa]);
   const fobSeguro = isNuevo ? (productosNuevos.length ? sumFob : Number((form as any).total_fob) || 0) : sumFob;
   const seguroCalculado = seguroEfectivo(form as any, fobSeguro);
+  // Mismos Valores CIF que usa el panel «Cuadre», para el resumen de la pestaña Documentos.
+  usePublicarValoresCuadre(isNuevo ? null : exp.id, { totalFob: sumFob, flete: form.flete, seguro: { seguro_modo: (form as any).seguro_modo, seguro_tasa: (form as any).seguro_tasa, seguro: (form as any).seguro } });
 
 
   // Fecha que rige la tasa del expediente (manual o la de creación / hoy para uno nuevo).
@@ -4258,7 +4264,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
 }
 
 
-function TabDocumentos({ expedienteId, cargaDesdePaquete }: { expedienteId: string; cargaDesdePaquete: { tipo: string; seq: number } | null }) {
+function TabDocumentos({ expedienteId, cargaDesdePaquete, onVerCuadre }: { expedienteId: string; cargaDesdePaquete: { tipo: string; seq: number } | null; onVerCuadre?: () => void }) {
   const qc = useQueryClient();
   const editorOrigen = useDeclaracionOrigen();
   const editorLiquidacion = useLiquidacionDga();
@@ -4705,7 +4711,9 @@ function TabDocumentos({ expedienteId, cargaDesdePaquete }: { expedienteId: stri
     return (
       <Fragment key={item.tipo}>
         {facturasDocs.map((d, n) => filaDoc(item, d, d.id, varias ? `${item.label} ${n + 1} de ${facturasDocs.length}` : item.label,
-          varias || d.referencia || d.emitido_por || d.orden_id ? <DetalleFacturaComercial doc={d} ordenNumero={ordenDeFactura.get(d.id)} /> : undefined))}
+          <DetalleFacturaComercial expedienteId={expedienteId} doc={d} ordenNumero={ordenDeFactura.get(d.id)}
+            onVincularOrden={(ordenId) => { openEdit(d); setDatosFactura({ ...formularioFacturaDesdeDocumento(d), orden_id: ordenId }); }} />))}
+        <CuadreFacturas expedienteId={expedienteId} variante="resumen" {...(onVerCuadre ? { onVerDetalle: onVerCuadre } : {})} />
         <div className="border-b border-border/40 py-[3px] pl-4 sm:pl-[14.5rem]">
           <Button variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" onClick={() => openNuevo(TIPO_FACTURA_COMERCIAL)}>
             <Plus className="mr-0.5 h-3 w-3" />Agregar otra factura comercial

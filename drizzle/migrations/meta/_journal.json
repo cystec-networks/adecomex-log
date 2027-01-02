@@ -1310,6 +1310,13 @@
       "when": 1798915202751,
       "tag": "0186_documentos_factura_importes",
       "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "7",
+      "when": 1798917092017,
+      "tag": "0187_documentos_factura_fecha_orden_moneda",
+      "breakpoints": true
     }
   ]
 }

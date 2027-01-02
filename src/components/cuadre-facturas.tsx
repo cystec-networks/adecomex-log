@@ -1,10 +1,12 @@
 // Panel «Cuadre» del Expediente (solo lectura): compara las cifras de cada factura comercial
 // con Valores CIF. Las sumas las hace `factura-cuadre`; aquí no se escribe ni se consume IA.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Info } from "lucide-react";
 
 import { useFacturasComerciales } from "@/components/facturas-comerciales";
 import { TablaInterior } from "@/components/tabla-interior";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cuadreExpediente, dineroCuadre, TOLERANCIA_CUADRE, type ResultadoCuadre } from "@/lib/factura-cuadre";
 import type { DatosSeguro } from "@/lib/seguro-expediente";
@@ -28,17 +30,74 @@ function Semaforo({ r }: { r: ResultadoCuadre }) {
 
 const monto = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
-export function CuadreFacturas({ expedienteId, totalFob, flete, seguro }: {
+export type ValoresCuadre = { totalFob: unknown; flete: unknown; seguro: DatosSeguro };
+const claveValores = (expedienteId: string | null | undefined) => ["cuadre-valores-cif", expedienteId ?? ""] as const;
+const EVENTO_DETALLE = "cuadre-ver-detalle";
+let detallePendiente: string | null = null;
+
+/** Generales publica los Valores CIF que tiene en pantalla para que el resumen de Documentos use los mismos datos. */
+export function usePublicarValoresCuadre(expedienteId: string | null | undefined, valores: ValoresCuadre) {
+  const qc = useQueryClient();
+  const firma = JSON.stringify(valores);
+  useEffect(() => {
+    if (expedienteId) qc.setQueryData(claveValores(expedienteId), JSON.parse(firma) as ValoresCuadre);
+  }, [qc, expedienteId, firma]);
+}
+
+/** Desde el resumen: pide abrir el panel de Generales (se atiende aunque el panel aún no esté montado). */
+export function pedirDetalleCuadre(expedienteId: string) {
+  detallePendiente = expedienteId;
+  window.dispatchEvent(new CustomEvent(EVENTO_DETALLE, { detail: expedienteId }));
+}
+
+export function CuadreFacturas({ expedienteId, variante = "panel", onVerDetalle, ...propios }: {
   expedienteId: string | null | undefined;
-  /** Total FOB y Flete de Valores CIF, tal como se ven en pantalla. */
-  totalFob: unknown; flete: unknown; seguro: DatosSeguro;
+  /** «resumen»: una línea para la pestaña Documentos, con los valores publicados por Generales. */
+  variante?: "panel" | "resumen";
+  onVerDetalle?: () => void;
+  /** Total FOB y Flete de Valores CIF, tal como se ven en pantalla (obligatorios en el panel). */
+  totalFob?: unknown; flete?: unknown; seguro?: DatosSeguro;
 }) {
   const { data } = useFacturasComerciales(expedienteId);
+  const { data: publicados } = useQuery({ queryKey: claveValores(expedienteId), queryFn: () => null as ValoresCuadre | null, enabled: false, staleTime: Infinity });
   const [abierto, setAbierto] = useState(false);
+  const raiz = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (variante !== "panel" || !expedienteId) return;
+    const abrir = () => {
+      if (detallePendiente !== expedienteId) return;
+      detallePendiente = null;
+      setAbierto(true);
+      requestAnimationFrame(() => { raiz.current?.scrollIntoView({ block: "center" }); raiz.current?.querySelector("button")?.focus({ preventScroll: true }); });
+    };
+    abrir();
+    window.addEventListener(EVENTO_DETALLE, abrir);
+    return () => window.removeEventListener(EVENTO_DETALLE, abrir);
+  }, [variante, expedienteId, data?.length]);
   const facturas = data ?? [];
   if (!facturas.length) return null;
-  const c = cuadreExpediente(facturas, { totalFob, flete, seguro });
+  const valores: ValoresCuadre | null = variante === "panel"
+    ? { totalFob: propios.totalFob, flete: propios.flete, seguro: propios.seguro ?? {} as DatosSeguro }
+    : publicados ?? null;
+  const totalFob = valores?.totalFob, flete = valores?.flete;
+  const c = cuadreExpediente(facturas, { totalFob, flete, seguro: valores?.seguro });
   const pendientes = c.diferencias + c.sinDatos;
+  const estadoGeneral: ResultadoCuadre = pendientes
+    ? { estado: c.diferencias ? "diferencia" : "sin_datos", diferencia: null, texto: [c.diferencias ? `${c.diferencias} con diferencia` : "", c.sinDatos ? `${c.sinDatos} sin datos` : ""].filter(Boolean).join(" · ") }
+    : { estado: "cuadra", diferencia: null, texto: facturas.length === 1 ? "Cuadra" : "Todo cuadra" };
+  if (variante === "resumen") {
+    // Etiqueta del total: el Incoterm común de las facturas (CFR, CIF…); si difieren, «Total».
+    const terminos = new Set(facturas.map((f) => f.incoterm || ""));
+    const etiquetaTotal = terminos.size === 1 && [...terminos][0] ? [...terminos][0] : "Total";
+    return (
+      <div data-cuadre-resumen className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border/40 py-1 pl-4 text-[11px] sm:pl-[14.5rem]">
+        <span className="font-medium">Cuadre:</span>
+        <span className="tabular-nums text-muted-foreground">FOB {monto(c.sumaFob)} · Flete {monto(c.sumaFlete)} · {etiquetaTotal} {monto(c.sumaTotal)}</span>
+        {valores ? <Semaforo r={estadoGeneral} /> : null}
+        {onVerDetalle && <Button type="button" variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" onClick={onVerDetalle}>Ver detalle</Button>}
+      </div>
+    );
+  }
   const visible = abierto;
   const Flecha = visible ? ChevronDown : ChevronRight;
   const th = "px-2 py-1 text-[11px] font-medium text-muted-foreground";
@@ -53,16 +112,14 @@ export function CuadreFacturas({ expedienteId, totalFob, flete, seguro }: {
     </li>
   );
   return (
-    <Card data-cuadre-facturas className="min-w-0">
+    <Card ref={raiz} data-cuadre-facturas className="min-w-0">
       <button type="button" aria-expanded={visible} onClick={() => setAbierto(!visible)}
         className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-xl px-3 py-2 text-left outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
         <Flecha className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
         <span className="tc-titulo truncate">Cuadre de facturas comerciales</span>
         <span className="flex items-center gap-2">
           <span className="hidden text-[11px] text-muted-foreground sm:inline">{facturas.length} factura{facturas.length === 1 ? "" : "s"}</span>
-          <Semaforo r={pendientes
-            ? { estado: c.diferencias ? "diferencia" : "sin_datos", diferencia: null, texto: [c.diferencias ? `${c.diferencias} con diferencia` : "", c.sinDatos ? `${c.sinDatos} sin datos` : ""].filter(Boolean).join(" · ") }
-            : { estado: "cuadra", diferencia: null, texto: "Todo cuadra" }} />
+          <Semaforo r={estadoGeneral} />
         </span>
       </button>
       {visible && (

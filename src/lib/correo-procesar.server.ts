@@ -341,12 +341,13 @@ export async function procesarCorreo(db: any, normal: Record<string, unknown> | 
     const importesFacturas = new Map<AdjuntoProcesado, Record<string, unknown>>();
     for (const a of insertar) if (a.tipo === TIPO_FACTURA_COMERCIAL && a.storage_path) importesFacturas.set(a, await importesFacturaNueva(a.datos as Record<string, unknown> | null, a.bytes).catch(() => ({})));
     const filas = insertar.filter((a) => a.storage_path).map((a) => ({
-      ...(importesFacturas.get(a) ?? {}),
       expediente_id: exp.id, tipo: a.tipo, storage_path: a.storage_path, estado: "recibido", fecha_recepcion: hoy,
       file_hash: hashes[sueltos.indexOf(a)] ?? null,
       observaciones: `Adjunto de correo: ${a.nombre}${notaRemitente}`.slice(0, 500),
       // Factura comercial: N.º de factura y suplidor leídos, para el documento propio en el XML de la DGA.
       ...(a.tipo === TIPO_FACTURA_COMERCIAL ? datosFacturaDesdeLectura({ ...(a.datos ?? {}), factura_comercial: a.factura_comercial ?? null }) : {}),
+      // Reglas fijas sobre el texto del PDF (N.º, emisor, fecha, orden de compra, moneda e importes): prevalecen sobre la lectura.
+      ...(importesFacturas.get(a) ?? {}),
     }));
     let insertados: Array<{ id: string; tipo: string; storage_path: string | null }> = [];
     if (filas.length) {

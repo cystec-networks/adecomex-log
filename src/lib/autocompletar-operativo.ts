@@ -1,3 +1,4 @@
+import { mismoNumeroFactura } from "./factura-datos";
 import type { OcrExtraction } from "./ai-ocr.functions";
 
 /**
@@ -226,7 +227,7 @@ export function decidirAutocompletadoOperativo(p: {
         else destino.push(`${campo.etiqueta}: el Expediente tiene ${a} y el documento ${valor}.`);
       } else {
         const destino = esDiferenciaAlerta(campo.columna) ? alertas : notas;
-        if (mismoTexto(texto(previo), valor as string)) coincidencias.push(campo.columna);
+        if (mismoTexto(texto(previo), valor as string) || (campo.clave === "factura_comercial" && mismoNumeroFactura(previo, valor))) coincidencias.push(campo.columna);
         else if (campo.tipo === "fecha") destino.push(`${campo.etiqueta}: el Expediente tiene ${fechaVisible(texto(previo))} y el documento ${fechaVisible(valor as string)}.`);
         else destino.push(`${campo.etiqueta}: el Expediente tiene «${texto(previo)}» y el documento «${valor}».`);
       }

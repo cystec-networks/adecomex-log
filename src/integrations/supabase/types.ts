@@ -3404,6 +3404,7 @@ export type Database = {
           enviado_por: string | null
           estado: Database["public"]["Enums"]["doc_estado"]
           expediente_id: string
+          fecha_emision: string | null
           fecha_recepcion: string | null
           fecha_vencimiento: string | null
           file_hash: string | null
@@ -3413,7 +3414,9 @@ export type Database = {
           lectura_operativa: Json | null
           lectura_recibo: Json | null
           lectura_siga: Json | null
+          moneda: string | null
           observaciones: string | null
+          orden_compra: string | null
           orden_id: string | null
           origen_cambio: string | null
           referencia: string | null
@@ -3439,6 +3442,7 @@ export type Database = {
           enviado_por?: string | null
           estado?: Database["public"]["Enums"]["doc_estado"]
           expediente_id: string
+          fecha_emision?: string | null
           fecha_recepcion?: string | null
           fecha_vencimiento?: string | null
           file_hash?: string | null
@@ -3448,7 +3452,9 @@ export type Database = {
           lectura_operativa?: Json | null
           lectura_recibo?: Json | null
           lectura_siga?: Json | null
+          moneda?: string | null
           observaciones?: string | null
+          orden_compra?: string | null
           orden_id?: string | null
           origen_cambio?: string | null
           referencia?: string | null
@@ -3473,6 +3479,7 @@ export type Database = {
           enviado_por?: string | null
           estado?: Database["public"]["Enums"]["doc_estado"]
           expediente_id?: string
+          fecha_emision?: string | null
           fecha_recepcion?: string | null
           fecha_vencimiento?: string | null
           file_hash?: string | null
@@ -3482,7 +3489,9 @@ export type Database = {
           lectura_operativa?: Json | null
           lectura_recibo?: Json | null
           lectura_siga?: Json | null
+          moneda?: string | null
           observaciones?: string | null
+          orden_compra?: string | null
           orden_id?: string | null
           origen_cambio?: string | null
           referencia?: string | null

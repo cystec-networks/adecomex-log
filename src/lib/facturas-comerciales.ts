@@ -16,6 +16,10 @@ export type FacturaComercial = {
   emitido_por?: string | null;
   orden_id?: string | null;
   created_at?: string | null;
+  /** Datos impresos en la factura: fecha de emisión, orden de compra del cliente y moneda. */
+  fecha_emision?: string | null;
+  orden_compra?: string | null;
+  moneda?: string | null;
   /** Importes propios de la factura (solo para el Cuadre; no alimentan Valores CIF). */
   incoterm?: string | null;
   valor_fob?: number | null;
