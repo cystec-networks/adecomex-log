@@ -2812,7 +2812,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
   const fobSeguro = isNuevo ? (productosNuevos.length ? sumFob : Number((form as any).total_fob) || 0) : sumFob;
   const seguroCalculado = seguroEfectivo(form as any, fobSeguro);
   // Mismos Valores CIF que usa el panel «Cuadre», para el resumen de la pestaña Documentos.
-  usePublicarValoresCuadre(isNuevo ? null : exp.id, { totalFob: sumFob, flete: form.flete, seguro: { seguro_modo: (form as any).seguro_modo, seguro_tasa: (form as any).seguro_tasa, seguro: (form as any).seguro } });
+  usePublicarValoresCuadre(isNuevo ? null : exp.id, { totalFob: sumFob, flete: form.flete, seguro: { seguro_modo: (form as any).seguro_modo, seguro_tasa: (form as any).seguro_tasa, seguro: (form as any).seguro }, pesoNeto: form.peso_neto, pesoBruto: form.peso_bruto, bultos: form.cantidad_bultos });
 
 
   // Fecha que rige la tasa del expediente (manual o la de creación / hoy para uno nuevo).
@@ -4217,7 +4217,7 @@ function TabInfo({ id, exp, modoEdicion, setModoEdicion, canEdit, nuevo, isNuevo
                     <ValorCalculado total>{fmt(cif)}</ValorCalculado>
                   </CampoTarjeta>
                 </TarjetaCampos>
-                  {!isNuevo && <CuadreFacturas expedienteId={id} totalFob={fob} flete={form.flete} seguro={{ seguro_modo: (form as any).seguro_modo, seguro_tasa: (form as any).seguro_tasa, seguro: (form as any).seguro }} />}
+                  {!isNuevo && <CuadreFacturas expedienteId={id} totalFob={fob} flete={form.flete} seguro={{ seguro_modo: (form as any).seguro_modo, seguro_tasa: (form as any).seguro_tasa, seguro: (form as any).seguro }} pesoNeto={form.peso_neto} pesoBruto={form.peso_bruto} bultos={form.cantidad_bultos} />}
                   <ServicioAduaneroFields
                     tarjeta
                     filas={filasServicioAduanero}
@@ -4694,10 +4694,10 @@ function TabDocumentos({ expedienteId, cargaDesdePaquete, onVerCuadre }: { exped
       extra={detalle ? <div className="grid gap-0.5">{detalle}{conPartes(doc, esTipoLecturaDua(item.tipo) && doc ? <LecturaDuaDocumento expedienteId={expedienteId} doc={doc} />
         : item.tipo === TIPO_SEGUIMIENTO_SIGA && doc ? <LecturaSigaDocumento expedienteId={expedienteId} doc={doc} />
           : item.tipo === TIPO_RECIBO_DGA && doc ? <LecturaReciboDocumento expedienteId={expedienteId} doc={doc} />
-            : tipoOperativo(item.tipo) && doc ? <LecturaOperativaDocumento doc={doc} onRevisar={setRevisionOperativo} /> : undefined)}</div> : conPartes(doc, esTipoLecturaDua(item.tipo) && doc ? <LecturaDuaDocumento expedienteId={expedienteId} doc={doc} />
+            : tipoOperativo(item.tipo) && doc ? <LecturaOperativaDocumento doc={doc} onRevisar={setRevisionOperativo} variasFacturas={facturasDocs.length > 1} /> : undefined)}</div> : conPartes(doc, esTipoLecturaDua(item.tipo) && doc ? <LecturaDuaDocumento expedienteId={expedienteId} doc={doc} />
         : item.tipo === TIPO_SEGUIMIENTO_SIGA && doc ? <LecturaSigaDocumento expedienteId={expedienteId} doc={doc} />
           : item.tipo === TIPO_RECIBO_DGA && doc ? <LecturaReciboDocumento expedienteId={expedienteId} doc={doc} />
-            : tipoOperativo(item.tipo) && doc ? <LecturaOperativaDocumento doc={doc} onRevisar={setRevisionOperativo} /> : undefined)}
+            : tipoOperativo(item.tipo) && doc ? <LecturaOperativaDocumento doc={doc} onRevisar={setRevisionOperativo} variasFacturas={facturasDocs.length > 1} /> : undefined)}
     />
   );
 
@@ -4834,7 +4834,7 @@ function TabDocumentos({ expedienteId, cargaDesdePaquete, onVerCuadre }: { exped
                     onEstado={(v) => cambiarEstado(d.id, v)}
                     onEliminar={() => eliminar(d)}
                     onCambiarTipo={() => setAMover(d)}
-                    extra={conPartes(d, tipoOperativo(d.tipo) ? <LecturaOperativaDocumento doc={d} onRevisar={setRevisionOperativo} /> : esTipoPaquete(d.tipo) ? <EstadoEnvioPaquete doc={d} expedienteId={expedienteId} /> : undefined)}
+                    extra={conPartes(d, tipoOperativo(d.tipo) ? <LecturaOperativaDocumento doc={d} onRevisar={setRevisionOperativo} variasFacturas={facturasDocs.length > 1} /> : esTipoPaquete(d.tipo) ? <EstadoEnvioPaquete doc={d} expedienteId={expedienteId} /> : undefined)}
                   />
                 ))}
               </div>

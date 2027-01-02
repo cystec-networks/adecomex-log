@@ -3,6 +3,7 @@
 import {
   decidirAutocompletadoOperativo,
   fuenteOperativa,
+  TIPO_FACTURA_COMERCIAL,
   type DecisionOperativa,
   type FuenteOperativa,
   type LecturaOperativaGuardada,
@@ -112,6 +113,12 @@ export async function evaluarAutocompletadoOperativo(
   catalogo.pais_procedencia = pp;
 
   const actual = { ...exp, ...(p.visible ?? {}) } as Record<string, unknown>;
+  let variasFacturas = false;
+  if (fuente === "factura") {
+    const { data: facturasDocs } = await db.from("documentos").select("id")
+      .eq("expediente_id", p.expedienteId).eq("tipo", TIPO_FACTURA_COMERCIAL);
+    variasFacturas = (facturasDocs ?? []).length > 1;
+  }
   const decision = decidirAutocompletadoOperativo({
     actual,
     datos: p.datos,
@@ -119,6 +126,7 @@ export async function evaluarAutocompletadoOperativo(
     consignatarioCoincide: coincide,
     catalogo,
     contenedoresActuales: (contenedores ?? []).length,
+    variasFacturas,
   });
 
   // Validaciones cruzadas: solo alertas.
@@ -128,7 +136,7 @@ export async function evaluarAutocompletadoOperativo(
       .order("fecha_recepcion", { ascending: false }).limit(1).maybeSingle();
     const lecturaBl = (otroBl?.lectura_operativa as { datos?: Datos } | null)?.datos ?? null;
     if (lecturaBl) {
-      decision.alertas.push(...alertasBlContraFactura({ bl: lecturaBl, factura: p.datos, consignatarioCoincide: coincide }));
+      decision.alertas.push(...alertasBlContraFactura({ bl: lecturaBl, factura: p.datos, consignatarioCoincide: coincide, variasFacturas }));
       decision.notas.push(...notasBlContraFactura({ bl: lecturaBl, factura: p.datos }));
     }
     if (exp.orden_id) {
@@ -151,6 +159,7 @@ export async function evaluarAutocompletadoOperativo(
         totalFob: typeof p.datos.fob_total === "number" ? p.datos.fob_total : Number(p.datos.fob_total ?? 0) || null,
         lineas: lineasFactura,
         orden: orden ? { suplidor: texto(orden.cot_suplidor), total: sumaLineas || (orden.tarifa_propuesta ?? null), lineas: lineasOrden } : null,
+        variasFacturas,
       }));
     }
   }

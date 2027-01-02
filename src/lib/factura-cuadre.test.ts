@@ -54,19 +54,30 @@ describe("lectura de importes de la factura comercial", () => {
 });
 
 describe("cuadre de facturas comerciales", () => {
-  const facturas = TEXTOS.map((t) => importesFacturaDesdeLectura({}, t));
+  const facturas = TEXTOS.map((t, i) => ({
+    ...importesFacturaDesdeLectura({}, t),
+    lectura_operativa: { datos: {
+      peso_neto_kg: [4569.12, 778.80, 2545.08, 313.92][i],
+      peso_bruto_kg: [5332.27, 938.03, 2927.32, 386.48][i],
+      cantidad: [100, 120, 150, 214][i],
+    } },
+  }));
 
   it("(a) FOB + Flete + Seguro = Total por factura, con tolerancia de US$ 0.05", () => {
     expect(facturas.map((f) => cuadreFactura(f).estado)).toEqual(["cuadra", "cuadra", "cuadra", "cuadra"]);
     expect(cuadreFactura({ valor_fob: 100, valor_flete: 10, valor_total: 110.05 }).estado).toBe("cuadra");
-    expect(cuadreFactura({ valor_fob: 100, valor_flete: 10, valor_total: 110.06 })).toMatchObject({ estado: "diferencia", texto: "Diferencia US$ 0.06" });
+    expect(cuadreFactura({ valor_fob: 100, valor_flete: 10, valor_total: 110.06 })).toMatchObject({ estado: "redondeo", texto: "Redondeo US$ 0.06" });
+    expect(cuadreFactura({ valor_fob: 100, valor_flete: 10, valor_total: 110.51 })).toMatchObject({ estado: "diferencia", texto: "Diferencia US$ 0.51" });
     expect(cuadreFactura({ valor_fob: 100 })).toMatchObject({ estado: "sin_datos", texto: "Falta Total" });
   });
 
   it("(b) y (c): las cuatro facturas suman FOB 303,557.09, Flete 595.15 y CFR 304,152.24", () => {
-    const c = cuadreExpediente(facturas, { totalFob: 303557.09, flete: 595.15, seguro: { seguro_modo: "sin_seguro", seguro: 0 } });
+    const c = cuadreExpediente(facturas, { totalFob: 303557.09, flete: 595.15, seguro: { seguro_modo: "sin_seguro", seguro: 0 }, pesoNeto: 8206.92, pesoBruto: 9584.10, bultos: 584 });
     expect([c.sumaFob, c.sumaFlete, c.sumaTotal]).toEqual([303557.09, 595.15, 304152.24]);
     expect([c.fob.estado, c.flete.estado, c.seguro.estado, c.diferencias, c.sinDatos]).toEqual(["cuadra", "cuadra", "cuadra", 0, 0]);
+    expect([c.sumaPesoNeto, c.sumaPesoBruto, c.sumaBultos]).toEqual([8206.92, 9584.10, 584]);
+    expect([c.pesoNeto.estado, c.pesoBruto.estado, c.bultos.estado]).toEqual(["cuadra", "cuadra", "cuadra"]);
+    expect(cuadreExpediente(facturas, { totalFob: 303557.17, flete: 595.15, seguro: { seguro_modo: "sin_seguro", seguro: 0 }, pesoNeto: 8206.92, pesoBruto: 9584.10, bultos: 584 }).fob).toMatchObject({ estado: "redondeo", texto: "Redondeo US$ 0.08" });
   });
 
   it("(b) marca la diferencia de FOB y (c) muestra el flete adicional como informativo", () => {
@@ -75,6 +86,15 @@ describe("cuadre de facturas comerciales", () => {
     expect(c.flete).toMatchObject({ estado: "informativo", texto: "Flete adicional US$ 1,000.00" });
     expect(cuadreExpediente(facturas, { totalFob: 303557.09, flete: 500, seguro: null }).flete.estado).toBe("diferencia");
     expect(cuadreExpediente([...facturas, { valor_total: 5 }], { totalFob: 1, flete: 0, seguro: null }).fob).toMatchObject({ estado: "sin_datos", texto: "1 factura sin FOB" });
+  });
+
+  it("marca pesos incompletos y bultos incompletos sin inventar una suma", () => {
+    const incompletas = facturas.map((f, i) => i === 0 ? { ...f, lectura_operativa: { datos: { peso_bruto_kg: 5332.27 } } } : f);
+    const c = cuadreExpediente(incompletas, { totalFob: 303557.09, flete: 595.15, seguro: null, pesoNeto: 8206.92, pesoBruto: 9584.10, bultos: 584 });
+    expect(c.sumaPesoNeto).toBeNull();
+    expect(c.sumaBultos).toBeNull();
+    expect(c.pesoNeto.estado).toBe("sin_datos");
+    expect(c.bultos).toMatchObject({ estado: "informativo", texto: "Incompleto" });
   });
 
   it("(d) Seguro contra su modo, sin mirar las facturas", () => {

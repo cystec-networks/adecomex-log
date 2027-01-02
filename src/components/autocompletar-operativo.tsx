@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
-  ETIQUETA_AUTO_OPERATIVO, TIPOS_OPERATIVOS, esAutomaticoOperativo, esDocumentoOperativo,
+  ETIQUETA_AUTO_OPERATIVO, TIPOS_OPERATIVOS, alertasVisiblesFacturaConsolidada, esAutomaticoOperativo, esDocumentoOperativo,
   etiquetaCampoOperativo, type DecisionOperativa, type FuenteOperativa,
 } from "@/lib/autocompletar-operativo";
 import {
@@ -297,7 +297,7 @@ type DocOperativo = { id: string; tipo: string; storage_path?: string | null; le
  * Línea bajo el BL/AWB o la Factura comercial: «Leer ahora» (uno por uno, también en Expedientes
  * anteriores), «Revisar datos detectados» cuando la lectura espera la vista previa, o el resultado.
  */
-export function LecturaOperativaDocumento({ doc, onRevisar }: { doc: DocOperativo; onRevisar: (l: LecturaOperativaPendiente) => void }) {
+export function LecturaOperativaDocumento({ doc, onRevisar, variasFacturas = false }: { doc: DocOperativo; onRevisar: (l: LecturaOperativaPendiente) => void; variasFacturas?: boolean }) {
   const qc = useQueryClient();
   const leer = useServerFn(leerDocumentoOperativo);
   const [leyendo, setLeyendo] = useState(false);
@@ -349,7 +349,7 @@ export function LecturaOperativaDocumento({ doc, onRevisar }: { doc: DocOperativ
     linea = <span className="text-destructive">Datos no aplicados: el documento no corresponde a este Expediente.</span>;
   } else {
     const n = l.completados?.length ?? 0;
-    const diferencias = l.alertas ?? [];
+    const diferencias = alertasVisiblesFacturaConsolidada(l.alertas, doc.tipo === TIPO_FACTURA_COMERCIAL && variasFacturas);
     linea = (
       <>
         <span className="text-muted-foreground">Datos detectados revisados: {n ? `${n} campo(s) completado(s)` : "sin campos vacíos que completar"}{diferencias.length ? " · " : "."}</span>

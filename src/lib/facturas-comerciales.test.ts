@@ -32,6 +32,14 @@ describe("facturas comerciales de un Expediente consolidado", () => {
     ];
     expect(textoPedidosSuplidores(f)).toBe("PED. PO-7781-202612I402-C-300, Uno, Dos, Tres");
   });
+  it("elimina pedidos repetidos aunque cambien las barras o los guiones", () => {
+    const f = [
+      { ...F("10564", "Bayer S.A."), ordenes: { numero: "O1", pedido_cliente: "2883/2026" } },
+      { ...F("10565", "Bayer S.A."), ordenes: { numero: "O2", pedido_cliente: "2883-2026" } },
+      { ...F("10566", "Bayer S.A."), ordenes: { numero: "O3", pedido_cliente: " 2883 / 2026 " } },
+    ];
+    expect(textoPedidosSuplidores(f)).toBe("PED. 2883/2026, Bayer S.A.");
+  });
   it("el texto de pedidos reemplaza a EMB. y FACTURA; sin él, el texto de siempre", () => {
     const e = { tipo_carga: "FCL", contenedores: "1X40", descripcion: "500 cajas", embarcador: "Suplidor Uno LLC" };
     expect(normalizarRemarkSiga(construirObservaciones({ ...e, pedidos_suplidores: "PED. a-b-c, Suplidor 1, Suplidor 2" }, "A-100", "E1")))

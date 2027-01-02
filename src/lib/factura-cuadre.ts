@@ -5,6 +5,9 @@ import { modoSeguro, montoSeguroPorTasa, type DatosSeguro } from "./seguro-exped
 
 /** Diferencia máxima (US$) para considerar que dos importes cuadran. */
 export const TOLERANCIA_CUADRE = 0.05;
+/** Diferencia absoluta que todavía puede ser redondeo; también se admite 0,01 % del FOB. */
+export const TOLERANCIA_REDONDEO = 0.50;
+export const TOLERANCIA_REDONDEO_FOB_PCT = 0.0001;
 
 export type ImportesFactura = {
   incoterm: string | null;
@@ -114,16 +117,23 @@ export function importesSinLeer(f: Partial<Record<keyof ImportesFactura, unknown
   return (["valor_fob", "valor_total"] as const).filter((c) => vacio(f[c])).map((c) => ETIQUETA_IMPORTE[c]);
 }
 
-export type EstadoCuadre = "cuadra" | "diferencia" | "informativo" | "sin_datos";
+export type EstadoCuadre = "cuadra" | "redondeo" | "diferencia" | "informativo" | "sin_datos";
 export type ResultadoCuadre = { estado: EstadoCuadre; texto: string; diferencia: number | null; detalle?: string };
 
 export const dineroCuadre = (n: number) => `US$ ${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const num = (v: unknown) => (vacio(v) || !Number.isFinite(Number(v)) ? null : Number(v));
-const comparar = (diferencia: number, detalle?: string): ResultadoCuadre => {
+/** El tramo ámbar usa el límite más permisivo entre US$ 0,50 y 0,01 % del FOB. */
+export const limiteRedondeoCuadre = (fob: unknown): number =>
+  Math.max(TOLERANCIA_REDONDEO, Math.abs(num(fob) ?? 0) * TOLERANCIA_REDONDEO_FOB_PCT);
+const comparar = (diferencia: number, detalle?: string, fob?: unknown): ResultadoCuadre => {
   const d = redondear(diferencia);
-  return Math.abs(d) <= TOLERANCIA_CUADRE + 1e-9
-    ? { estado: "cuadra", texto: "Cuadra", diferencia: d, ...(detalle ? { detalle } : {}) }
-    : { estado: "diferencia", texto: `Diferencia ${dineroCuadre(d)}`, diferencia: d, ...(detalle ? { detalle } : {}) };
+  if (Math.abs(d) <= TOLERANCIA_CUADRE + 1e-9) {
+    return { estado: "cuadra", texto: "Cuadra", diferencia: d, ...(detalle ? { detalle } : {}) };
+  }
+  if (Math.abs(d) <= limiteRedondeoCuadre(fob) + 1e-9) {
+    return { estado: "redondeo", texto: `Redondeo ${dineroCuadre(d)}`, diferencia: d, ...(detalle ? { detalle } : {}) };
+  }
+  return { estado: "diferencia", texto: `Diferencia ${dineroCuadre(d)}`, diferencia: d, ...(detalle ? { detalle } : {}) };
 };
 
 /** (a) Por factura: FOB + Flete + Seguro = Total. Flete y Seguro vacíos cuentan como cero. */
@@ -131,15 +141,23 @@ export function cuadreFactura(f: Partial<Record<keyof ImportesFactura, unknown>>
   const faltan = importesSinLeer(f);
   if (faltan.length) return { estado: "sin_datos", texto: `Falta ${faltan.join(" y ")}`, diferencia: null };
   const suma = (num(f.valor_fob) ?? 0) + (num(f.valor_flete) ?? 0) + (num(f.valor_seguro) ?? 0);
-  return comparar((num(f.valor_total) ?? 0) - suma);
+  return comparar((num(f.valor_total) ?? 0) - suma, undefined, num(f.valor_fob));
 }
+
+export type FacturaCuadre = Partial<Record<keyof ImportesFactura, unknown>> & {
+  /** Datos físicos directos, si existen; el respaldo es la lectura operativa guardada. */
+  peso_neto?: unknown; peso_bruto?: unknown; bultos?: unknown;
+  lectura_operativa?: unknown;
+};
 
 export type CuadreExpediente = {
   facturas: ResultadoCuadre[];
   sumaFob: number; sumaFlete: number; sumaSeguro: number; sumaTotal: number;
+  sumaPesoNeto: number | null; sumaPesoBruto: number | null; sumaBultos: number | null;
   fob: ResultadoCuadre; flete: ResultadoCuadre; seguro: ResultadoCuadre;
-  /** Cuenta de comprobaciones con diferencia o sin datos (para el resumen de una línea). */
-  diferencias: number; sinDatos: number;
+  pesoNeto: ResultadoCuadre; pesoBruto: ResultadoCuadre; bultos: ResultadoCuadre;
+  /** Cuentas para el resumen de una línea. */
+  diferencias: number; redondeos: number; sinDatos: number;
 };
 
 /** (d) Seguro contra su modo actual; nunca se compara con las facturas. */
@@ -150,37 +168,83 @@ export function cuadreSeguro(seguro: DatosSeguro | null | undefined, totalFob: u
     const tasa = num(seguro?.seguro_tasa);
     if (tasa == null) return { estado: "sin_datos", texto: "Falta la tasa", diferencia: null, detalle: "% del FOB" };
     const esperado = montoSeguroPorTasa(totalFob, tasa);
-    return comparar((monto ?? 0) - esperado, `% del FOB: ${tasa} % de ${dineroCuadre(num(totalFob) ?? 0)} = ${dineroCuadre(esperado)}; guardado ${dineroCuadre(monto ?? 0)}`);
+    return comparar((monto ?? 0) - esperado, `% del FOB: ${tasa} % de ${dineroCuadre(num(totalFob) ?? 0)} = ${dineroCuadre(esperado)}; guardado ${dineroCuadre(monto ?? 0)}`, totalFob);
   }
-  if (modo === "sin_seguro") return comparar(monto ?? 0, "Sin seguro: el monto debe ser cero");
+  if (modo === "sin_seguro") return comparar(monto ?? 0, "Sin seguro: el monto debe ser cero", totalFob);
   if (monto == null) return { estado: "sin_datos", texto: "No calculado", diferencia: null, detalle: "Sin modo ni monto de seguro" };
   return { estado: "informativo", texto: `Póliza ${dineroCuadre(monto)}`, diferencia: null,
     detalle: modo === "fijo" ? "Monto fijo (póliza): no se recalcula" : "Monto guardado sin modo: se trata como monto fijo" };
 }
 
-/** (a)–(d) del panel «Cuadre». `flete` y `totalFob` son los de Valores CIF. */
+/** (a)–(d) del panel «Cuadre», más pesos y bultos informativos. */
+type ClaveFisica = "peso_neto" | "peso_bruto" | "bultos";
+const CLAVE_LECTURA_FISICA: Record<ClaveFisica, string> = {
+  peso_neto: "peso_neto_kg", peso_bruto: "peso_bruto_kg", bultos: "cantidad",
+};
+function datoFisico(f: FacturaCuadre, campo: ClaveFisica): number | null {
+  const lectura = (f.lectura_operativa as { datos?: Record<string, unknown> } | null | undefined)?.datos;
+  return num(f[campo] ?? lectura?.[CLAVE_LECTURA_FISICA[campo]]);
+}
+function sumaFisica(facturas: readonly FacturaCuadre[], campo: ClaveFisica): { suma: number | null; faltantes: number } {
+  const valores = facturas.map((f) => datoFisico(f, campo));
+  const faltantes = valores.filter((v) => v == null).length;
+  return { suma: faltantes ? null : redondear(valores.reduce<number>((s, v) => s + (v ?? 0), 0)), faltantes };
+}
+const medida = (n: number) => Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function cuadrePeso(facturas: readonly FacturaCuadre[], datos: { suma: number | null; faltantes: number }, esperado: unknown, etiqueta: string): ResultadoCuadre {
+  if (!facturas.length) return { estado: "sin_datos", texto: "Sin facturas", diferencia: null };
+  if (datos.faltantes) return { estado: "sin_datos", texto: `Incompleto: ${datos.faltantes} sin ${etiqueta.toLowerCase()}`, diferencia: null };
+  const actual = num(esperado);
+  if (actual == null) return { estado: "sin_datos", texto: `Falta ${etiqueta} del Expediente`, diferencia: null };
+  const d = redondear(actual - (datos.suma ?? 0));
+  // Se conserva la tolerancia operativa existente de 1 % para pesos.
+  const tolerancia = Math.max(Math.abs(actual), Math.abs(datos.suma ?? 0)) * 0.01;
+  return Math.abs(d) <= tolerancia + 1e-9
+    ? { estado: "cuadra", texto: "Cuadra", diferencia: d }
+    : { estado: "diferencia", texto: `Diferencia ${medida(d)} kg`, diferencia: d };
+}
+function cuadreBultos(facturas: readonly FacturaCuadre[], datos: { suma: number | null; faltantes: number }, esperado: unknown): ResultadoCuadre {
+  if (!facturas.length) return { estado: "sin_datos", texto: "Sin facturas", diferencia: null };
+  if (datos.faltantes) return { estado: "informativo", texto: "Incompleto", diferencia: null, detalle: `${datos.faltantes} factura${datos.faltantes === 1 ? "" : "s"} sin bultos` };
+  const actual = num(esperado);
+  if (actual == null) return { estado: "sin_datos", texto: "Faltan bultos del Expediente", diferencia: null };
+  const d = redondear(actual - (datos.suma ?? 0));
+  return d === 0
+    ? { estado: "cuadra", texto: "Cuadra", diferencia: d }
+    : { estado: "diferencia", texto: `Diferencia ${Math.abs(d).toLocaleString("en-US", { maximumFractionDigits: 0 })} bultos`, diferencia: d };
+}
+
 export function cuadreExpediente(
-  facturas: ReadonlyArray<Partial<Record<keyof ImportesFactura, unknown>>>,
-  exp: { totalFob: unknown; flete: unknown; seguro: DatosSeguro | null | undefined },
+  facturas: ReadonlyArray<FacturaCuadre>,
+  exp: { totalFob: unknown; flete: unknown; seguro: DatosSeguro | null | undefined; pesoNeto?: unknown; pesoBruto?: unknown; bultos?: unknown },
 ): CuadreExpediente {
   const sumar = (c: CampoImporte) => redondear(facturas.reduce((s, f) => s + (num(f[c]) ?? 0), 0));
   const porFactura = facturas.map(cuadreFactura);
   const sinFob = facturas.filter((f) => num(f.valor_fob) == null).length;
   const sumaFob = sumar("valor_fob"), sumaFlete = sumar("valor_flete");
+  const referenciaFob = num(exp.totalFob) ?? sumaFob;
   const fob: ResultadoCuadre = !facturas.length || sinFob
     ? { estado: "sin_datos", texto: facturas.length ? `${sinFob} factura${sinFob === 1 ? "" : "s"} sin FOB` : "Sin facturas", diferencia: null }
-    : comparar((num(exp.totalFob) ?? 0) - sumaFob);
+    : comparar((num(exp.totalFob) ?? 0) - sumaFob, undefined, referenciaFob);
   const difFlete = redondear((num(exp.flete) ?? 0) - sumaFlete);
+  const fleteComparado = comparar(difFlete, undefined, referenciaFob);
   const flete: ResultadoCuadre = !facturas.length
     ? { estado: "sin_datos", texto: "Sin facturas", diferencia: null }
-    : Math.abs(difFlete) <= TOLERANCIA_CUADRE + 1e-9 ? { estado: "cuadra", texto: "Cuadra", diferencia: difFlete }
-      : difFlete > 0 ? { estado: "informativo", texto: `Flete adicional ${dineroCuadre(difFlete)}`, diferencia: difFlete, detalle: "Flete de Valores CIF por encima del flete de las facturas (informativo)" }
-        : { estado: "diferencia", texto: `Diferencia ${dineroCuadre(difFlete)}`, diferencia: difFlete, detalle: "El flete de las facturas supera el Flete de Valores CIF" };
+    : fleteComparado.estado === "diferencia" && difFlete > 0
+      ? { estado: "informativo", texto: `Flete adicional ${dineroCuadre(difFlete)}`, diferencia: difFlete, detalle: "Flete de Valores CIF por encima del flete de las facturas (informativo)" }
+      : { ...fleteComparado, ...(difFlete < 0 && fleteComparado.estado === "diferencia" ? { detalle: "El flete de las facturas supera el Flete de Valores CIF" } : {}) };
   const seguro = cuadreSeguro(exp.seguro, exp.totalFob);
-  const todos = [...porFactura, fob, flete, seguro];
+  const neto = sumaFisica(facturas, "peso_neto"), bruto = sumaFisica(facturas, "peso_bruto"), bultosSuma = sumaFisica(facturas, "bultos");
+  const pesoNeto = cuadrePeso(facturas, neto, exp.pesoNeto, "Peso neto");
+  const pesoBruto = cuadrePeso(facturas, bruto, exp.pesoBruto, "Peso bruto");
+  const bultos = cuadreBultos(facturas, bultosSuma, exp.bultos);
+  const todos = [...porFactura, fob, flete, seguro, pesoNeto, pesoBruto, bultos];
   return {
-    facturas: porFactura, sumaFob, sumaFlete, sumaSeguro: sumar("valor_seguro"), sumaTotal: sumar("valor_total"), fob, flete, seguro,
+    facturas: porFactura, sumaFob, sumaFlete, sumaSeguro: sumar("valor_seguro"), sumaTotal: sumar("valor_total"),
+    sumaPesoNeto: neto.suma, sumaPesoBruto: bruto.suma, sumaBultos: bultosSuma.suma,
+    fob, flete, seguro, pesoNeto, pesoBruto, bultos,
     diferencias: todos.filter((r) => r.estado === "diferencia").length,
+    redondeos: todos.filter((r) => r.estado === "redondeo").length,
     sinDatos: todos.filter((r) => r.estado === "sin_datos").length,
   };
 }

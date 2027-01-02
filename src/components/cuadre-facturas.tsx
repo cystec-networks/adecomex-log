@@ -2,7 +2,7 @@
 // con Valores CIF. Las sumas las hace `factura-cuadre`; aquí no se escribe ni se consume IA.
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Info } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Info } from "lucide-react";
 
 import { useFacturasComerciales } from "@/components/facturas-comerciales";
 import { TablaInterior } from "@/components/tabla-interior";
@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 
 const ESTILO: Record<ResultadoCuadre["estado"], { clase: string; Icono: typeof Info }> = {
   cuadra: { clase: "border-success/40 bg-success/10 text-foreground [&_svg]:text-success", Icono: CircleCheck },
+  redondeo: { clase: "border-warning/50 bg-warning/10 text-[var(--warning-text)]", Icono: AlertTriangle },
   diferencia: { clase: "border-destructive/40 bg-destructive/10 text-destructive", Icono: CircleAlert },
   informativo: { clase: "border-border bg-muted text-foreground [&_svg]:text-muted-foreground", Icono: Info },
   sin_datos: { clase: "border-warning/50 bg-warning/10 text-[var(--warning-text)]", Icono: CircleHelp },
@@ -30,7 +31,7 @@ function Semaforo({ r }: { r: ResultadoCuadre }) {
 
 const monto = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
-export type ValoresCuadre = { totalFob: unknown; flete: unknown; seguro: DatosSeguro };
+export type ValoresCuadre = { totalFob: unknown; flete: unknown; seguro: DatosSeguro; pesoNeto?: unknown; pesoBruto?: unknown; bultos?: unknown };
 const claveValores = (expedienteId: string | null | undefined) => ["cuadre-valores-cif", expedienteId ?? ""] as const;
 const EVENTO_DETALLE = "cuadre-ver-detalle";
 let detallePendiente: string | null = null;
@@ -57,6 +58,8 @@ export function CuadreFacturas({ expedienteId, variante = "panel", onVerDetalle,
   onVerDetalle?: () => void;
   /** Total FOB y Flete de Valores CIF, tal como se ven en pantalla (obligatorios en el panel). */
   totalFob?: unknown; flete?: unknown; seguro?: DatosSeguro;
+  /** Datos físicos del Expediente, solo para las filas informativas del Cuadre. */
+  pesoNeto?: unknown; pesoBruto?: unknown; bultos?: unknown;
 }) {
   const { data } = useFacturasComerciales(expedienteId);
   const { data: publicados } = useQuery({ queryKey: claveValores(expedienteId), queryFn: () => null as ValoresCuadre | null, enabled: false, staleTime: Infinity });
@@ -77,14 +80,17 @@ export function CuadreFacturas({ expedienteId, variante = "panel", onVerDetalle,
   const facturas = data ?? [];
   if (!facturas.length) return null;
   const valores: ValoresCuadre | null = variante === "panel"
-    ? { totalFob: propios.totalFob, flete: propios.flete, seguro: propios.seguro ?? {} as DatosSeguro }
+    ? { totalFob: propios.totalFob, flete: propios.flete, seguro: propios.seguro ?? {} as DatosSeguro, pesoNeto: propios.pesoNeto, pesoBruto: propios.pesoBruto, bultos: propios.bultos }
     : publicados ?? null;
   const totalFob = valores?.totalFob, flete = valores?.flete;
-  const c = cuadreExpediente(facturas, { totalFob, flete, seguro: valores?.seguro });
-  const pendientes = c.diferencias + c.sinDatos;
-  const estadoGeneral: ResultadoCuadre = pendientes
-    ? { estado: c.diferencias ? "diferencia" : "sin_datos", diferencia: null, texto: [c.diferencias ? `${c.diferencias} con diferencia` : "", c.sinDatos ? `${c.sinDatos} sin datos` : ""].filter(Boolean).join(" · ") }
-    : { estado: "cuadra", diferencia: null, texto: facturas.length === 1 ? "Cuadra" : "Todo cuadra" };
+  const c = cuadreExpediente(facturas, { totalFob, flete, seguro: valores?.seguro, pesoNeto: valores?.pesoNeto, pesoBruto: valores?.pesoBruto, bultos: valores?.bultos });
+  const estadoGeneral: ResultadoCuadre = c.diferencias
+    ? { estado: "diferencia", diferencia: null, texto: [`${c.diferencias} con diferencia`, c.redondeos ? `${c.redondeos} redondeo${c.redondeos === 1 ? "" : "s"}` : "", c.sinDatos ? `${c.sinDatos} sin datos` : ""].filter(Boolean).join(" · ") }
+    : c.sinDatos
+      ? { estado: "sin_datos", diferencia: null, texto: [c.redondeos ? `${c.redondeos} redondeo${c.redondeos === 1 ? "" : "s"}` : "", `${c.sinDatos} sin datos`].filter(Boolean).join(" · ") }
+      : c.redondeos
+        ? { estado: "redondeo", diferencia: null, texto: c.redondeos === 1 ? "Redondeo" : `${c.redondeos} redondeos` }
+        : { estado: "cuadra", diferencia: null, texto: facturas.length === 1 ? "Cuadra" : "Todo cuadra" };
   if (variante === "resumen") {
     // Etiqueta del total: el Incoterm común de las facturas (CFR, CIF…); si difieren, «Total».
     const terminos = new Set(facturas.map((f) => f.incoterm || ""));
@@ -92,7 +98,7 @@ export function CuadreFacturas({ expedienteId, variante = "panel", onVerDetalle,
     return (
       <div data-cuadre-resumen className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border/40 py-1 pl-4 text-[11px] sm:pl-[14.5rem]">
         <span className="font-medium">Cuadre:</span>
-        <span className="tabular-nums text-muted-foreground">FOB {monto(c.sumaFob)} · Flete {monto(c.sumaFlete)} · {etiquetaTotal} {monto(c.sumaTotal)}</span>
+        <span className="tabular-nums text-muted-foreground">FOB {monto(c.sumaFob)} · Flete {monto(c.sumaFlete)} · {etiquetaTotal} {monto(c.sumaTotal)} · Neto {monto(c.sumaPesoNeto)} kg · Bruto {monto(c.sumaPesoBruto)} kg · Bultos {c.sumaBultos == null ? "incompleto" : c.sumaBultos}</span>
         {valores ? <Semaforo r={estadoGeneral} /> : null}
         {onVerDetalle && <Button type="button" variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" onClick={onVerDetalle}>Ver detalle</Button>}
       </div>
@@ -102,6 +108,7 @@ export function CuadreFacturas({ expedienteId, variante = "panel", onVerDetalle,
   const Flecha = visible ? ChevronDown : ChevronRight;
   const th = "px-2 py-1 text-[11px] font-medium text-muted-foreground";
   const td = "px-2 py-1 text-xs";
+  const medida = (v: unknown, unidad = "") => v === null || v === undefined || v === "" ? "—" : `${Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${unidad}`;
   const filaResumen = (clave: string, etiqueta: string, detalle: string, r: ResultadoCuadre) => (
     <li data-cuadre-fila={clave} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-border/50 py-1.5">
       <div className="min-w-0">
@@ -170,8 +177,11 @@ export function CuadreFacturas({ expedienteId, variante = "panel", onVerDetalle,
             {filaResumen("fob", "FOB de las facturas contra Total FOB del Expediente", `Facturas ${dineroCuadre(c.sumaFob)} · Expediente ${dineroCuadre(Number(totalFob) || 0)}`, c.fob)}
             {filaResumen("flete", "Flete de las facturas contra Flete de Valores CIF", `Facturas ${dineroCuadre(c.sumaFlete)} · Valores CIF ${dineroCuadre(Number(flete) || 0)}`, { ...c.flete, detalle: `Facturas ${dineroCuadre(c.sumaFlete)} · Valores CIF ${dineroCuadre(Number(flete) || 0)}${c.flete.detalle ? ` · ${c.flete.detalle}` : ""}` })}
             {filaResumen("seguro", "Seguro según su modo actual", "No se compara con las facturas", c.seguro)}
+            {filaResumen("peso-neto", "Peso neto de las facturas contra el Expediente", `Facturas ${medida(c.sumaPesoNeto, " kg")} · Expediente ${medida(valores?.pesoNeto, " kg")} · tolerancia 1 %`, c.pesoNeto)}
+            {filaResumen("peso-bruto", "Peso bruto de las facturas contra el Expediente", `Facturas ${medida(c.sumaPesoBruto, " kg")} · Expediente ${medida(valores?.pesoBruto, " kg")} · tolerancia 1 %`, c.pesoBruto)}
+            {filaResumen("bultos", "Bultos de las facturas contra el Expediente", c.sumaBultos == null ? `Incompleto: ${c.bultos.detalle ?? "faltan bultos en una o más facturas"}` : `Facturas ${c.sumaBultos} · Expediente ${valores?.bultos ?? "—"}`, c.bultos)}
           </ul>
-          <p className="text-[11px] text-muted-foreground">Solo comprobación, con tolerancia de US$ {TOLERANCIA_CUADRE.toFixed(2)}: no cambia Valores CIF ni la Liquidación. Los importes de cada factura se corrigen en Documentos → «Editar datos».</p>
+          <p className="text-[11px] text-muted-foreground">Solo comprobación: hasta US$ {TOLERANCIA_CUADRE.toFixed(2)} «Cuadra»; el tramo ámbar «Redondeo» llega hasta US$ 0.50 o 0,01 % del FOB. No cambia Valores CIF ni la Liquidación. Los importes de cada factura se corrigen en Documentos → «Editar datos».</p>
         </CardContent>
       )}
     </Card>

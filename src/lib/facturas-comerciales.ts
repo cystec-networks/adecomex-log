@@ -31,6 +31,8 @@ export type FacturaComercial = {
   /** Pedido / PO del cliente de la Orden vinculada. */
   orden_pedido?: string | null;
   ordenes?: { numero?: string | null; pedido_cliente?: string | null } | null;
+  /** Datos físicos leídos del PDF, usados solo para el Cuadre informativo. */
+  lectura_operativa?: { datos?: Record<string, unknown> } | null;
 };
 
 const limpio = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim();
@@ -90,7 +92,9 @@ export function textoPedidosSuplidores(facturas: readonly FacturaComercial[], mo
     const orden = limpio(f.orden_pedido ?? f.ordenes?.pedido_cliente) || limpio(f.orden_numero ?? f.ordenes?.numero);
     const factura = limpio(f.referencia);
     const p = modo === "factura" ? factura : modo === "orden" ? orden : orden || factura;
-    if (p && !pedidos.some((x) => clave(x) === clave(p))) pedidos.push(p);
+    // Un mismo pedido puede llegar con barras, guiones o espacios distintos.
+    const clavePedido = (v: string) => clave(v).replace(/[^A-Z0-9]/g, "");
+    if (p && !pedidos.some((x) => clavePedido(x) === clavePedido(p))) pedidos.push(p);
   }
   const partes = [pedidos.length ? `PED. ${pedidos.join("-")}` : "", ...suplidoresFacturas(facturas)].filter(Boolean);
   return partes.join(", ");

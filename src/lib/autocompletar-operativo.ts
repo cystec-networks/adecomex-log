@@ -57,6 +57,17 @@ const CAMPOS_ALERTA = new Set([
 
 export const esDiferenciaAlerta = (columna: string): boolean => CAMPOS_ALERTA.has(columna);
 
+/** En un consolidado estas cifras se comparan una sola vez con la suma, en «Cuadre». */
+const CAMPOS_SUMABLES_FACTURA = new Set([
+  "total_fob", "flete", "seguro", "otros", "peso_neto", "peso_bruto", "cantidad_bultos",
+]);
+const ALERTA_SUMABLE_FACTURA = /^(?:Peso neto|Peso bruto|Bultos|FOB total|Flete|Seguro|Otros CIF|Total distinto|Cantidad distinta|Precio unitario distinto)\b/i;
+/** Filtra también lecturas guardadas antes de esta regla, sin modificar el JSON histórico. */
+export function alertasVisiblesFacturaConsolidada(alertas: readonly string[] | null | undefined, variasFacturas: boolean): string[] {
+  const lista = [...(alertas ?? [])];
+  return variasFacturas ? lista.filter((a) => !ALERTA_SUMABLE_FACTURA.test(a)) : lista;
+}
+
 /** Diferencias aceptadas antes de mostrar una alerta (confirmadas por el usuario). */
 export const TOLERANCIAS_OPERATIVO = {
   /** Porcentaje de diferencia admitido en pesos (1 %). */
@@ -190,6 +201,8 @@ export function decidirAutocompletadoOperativo(p: {
   catalogo?: Record<string, { nombre: string | null; codigo: string | null }>;
   /** Contenedores ya guardados en el Expediente (se respetan siempre). */
   contenedoresActuales?: number;
+  /** Con varias facturas, los totales y cantidades se comparan solo por su suma en «Cuadre». */
+  variasFacturas?: boolean;
 }): DecisionOperativa {
   const cambios: Record<string, unknown> = {};
   const completados: string[] = [];
@@ -218,6 +231,7 @@ export function decidirAutocompletadoOperativo(p: {
 
     if (valor === null || valor === undefined || valor === "") continue;
     if (!vacioEn(p.actual, campo.columna)) {
+      if (p.fuente === "factura" && p.variasFacturas && CAMPOS_SUMABLES_FACTURA.has(campo.columna)) continue;
       const previo = p.actual[campo.columna];
       if (campo.tipo === "numero") {
         const a = numero(previo);
@@ -279,18 +293,20 @@ export function alertasBlContraFactura(p: {
   bl: Partial<OcrExtraction> & Record<string, unknown>;
   factura: Partial<OcrExtraction> & Record<string, unknown>;
   consignatarioCoincide: boolean;
+  /** En consolidado, pesos y bultos se revisan con la suma en «Cuadre». */
+  variasFacturas?: boolean;
 }): string[] {
   const out: string[] = [];
   const t = (v: unknown) => texto(v);
   if (t(p.bl.cliente) && t(p.factura.cliente) && !p.consignatarioCoincide) {
     out.push(`Consignatario del BL «${t(p.bl.cliente)}» no coincide con el de la factura «${t(p.factura.cliente)}».`);
   }
-  if (difiere(numero(p.bl.peso_bruto_kg), numero(p.factura.peso_bruto_kg), TOLERANCIAS_OPERATIVO.pesoPct)) {
+  if (!p.variasFacturas && difiere(numero(p.bl.peso_bruto_kg), numero(p.factura.peso_bruto_kg), TOLERANCIAS_OPERATIVO.pesoPct)) {
     out.push(`Peso bruto distinto: BL ${numero(p.bl.peso_bruto_kg)} kg, factura ${numero(p.factura.peso_bruto_kg)} kg.`);
   }
   const bultosBl = numero(p.bl.cantidad);
   const bultosFac = numero(p.factura.cantidad);
-  if (bultosBl !== null && bultosFac !== null && bultosBl !== bultosFac) {
+  if (!p.variasFacturas && bultosBl !== null && bultosFac !== null && bultosBl !== bultosFac) {
     out.push(`Bultos distintos: BL ${bultosBl}, factura ${bultosFac}.`);
   }
   return out;
@@ -316,9 +332,11 @@ export function alertasFacturaContraOrden(p: {
   totalFob: number | null;
   lineas: LineaComparables[];
   orden: { suplidor: string | null; total: number | null; lineas: LineaComparables[] } | null;
+  /** Una Orden de cabecera no es el total de cada factura de un consolidado. */
+  variasFacturas?: boolean;
 }): string[] {
   const out: string[] = [];
-  if (!p.orden) return out;
+  if (!p.orden || p.variasFacturas) return out;
   const o = p.orden;
   if (difiere(p.totalFob, o.total, TOLERANCIAS_OPERATIVO.montoPct, TOLERANCIAS_OPERATIVO.montoMinimo)) {
     out.push(`Total distinto: factura US$${p.totalFob}, Orden US$${o.total}.`);

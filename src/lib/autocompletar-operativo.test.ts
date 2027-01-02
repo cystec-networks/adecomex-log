@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   TIPO_BL, TIPO_FACTURA_COMERCIAL,
-  alertasBlContraFactura, alertasFacturaContraOrden,
+  alertasBlContraFactura, alertasFacturaContraOrden, alertasVisiblesFacturaConsolidada,
   decidirAutocompletadoOperativo, esAutomaticoOperativo, esExpedienteNuevoOperativo, esVacioOperativo,
   etiquetaCampoOperativo, fuenteOperativa, notasBlContraFactura, notasFacturaContraOrden,
 } from "./autocompletar-operativo";
@@ -104,6 +104,21 @@ describe("autocompletado operativo: alerta visible o nota gris", () => {
     expect(notasBlContraFactura({ bl: { descripcion_mercancia: "SILLAS" }, factura: { descripcion_mercancia: "MESAS" } })).toHaveLength(1);
     expect(alertasFacturaContraOrden({ suplidor: "OTRO", totalFob: 100, lineas: [], orden: { suplidor: "ACME", total: 100, lineas: [] } })).toHaveLength(0);
     expect(notasFacturaContraOrden({ suplidor: "OTRO", orden: { suplidor: "ACME" } }).join(" ")).toContain("no es el de la Orden");
+  });
+});
+
+describe("autocompletado operativo: varias facturas", () => {
+  it("no compara por factura los datos que se suman, pero conserva los demás avisos", () => {
+    const r = factura(
+      { fob_total: 1000, flete: 50, peso_neto_kg: 100, peso_bruto_kg: 110, cantidad: 10 },
+      { total_fob: 900, flete: 60, peso_neto: 90, peso_bruto: 100, cantidad_bultos: 9 },
+      { variasFacturas: true },
+    );
+    expect(r.alertas).toHaveLength(0);
+    expect(alertasBlContraFactura({ bl: { peso_bruto_kg: 100, cantidad: 10 }, factura: { peso_bruto_kg: 200, cantidad: 20 }, consignatarioCoincide: true, variasFacturas: true })).toHaveLength(0);
+    expect(alertasFacturaContraOrden({ suplidor: "ACME", totalFob: 1000, lineas: [], orden: { suplidor: "ACME", total: 2000, lineas: [] }, variasFacturas: true })).toHaveLength(0);
+    expect(alertasVisiblesFacturaConsolidada(["Peso neto: el Expediente tiene 10 y el documento 5.", "Incoterm: el Expediente tiene FOB y el documento CFR."], true)).toEqual(["Incoterm: el Expediente tiene FOB y el documento CFR."]);
+    expect(alertasVisiblesFacturaConsolidada(["Peso neto: el Expediente tiene 10 y el documento 5."], false)).toHaveLength(1);
   });
 });
 
